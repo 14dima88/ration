@@ -1,6 +1,6 @@
 // network first, cached copy when offline
-const CACHE = "ration-3";
-const FILES = ["./","index.html","ai.js","zxing.js","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
+const CACHE = "ration-4";
+const FILES = ["./","index.html","ai.js","sync.js","zxing.js","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {

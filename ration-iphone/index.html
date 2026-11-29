@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Рацион">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://world.openfoodfacts.org https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://world.openfoodfacts.org https://generativelanguage.googleapis.com https://*.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0e0f13">
 <style>
 /* layout: app shell — week pills, calorie gauge, macro tiles, meal cards, bottom tab bar with a central add button, bottom sheets */
@@ -226,6 +226,17 @@ video{width:100%;aspect-ratio:3/4;max-height:55vh;object-fit:cover;border-radius
       <div class="small" id="keyStatus" role="status"></div>
       <div class="small">Ключ хранится только в этом браузере и не попадает в резервную копию. Фото, голос, сообщения и записи дневника за 14 дней при обращении к AI отправляются в Google.</div>
     </section>
+  <section class="card" id="syncCard"><h2>Связь с Claude</h2>
+    <div class="small">Нужен твой сервер на Cloudflare. Тогда дневник, цель и свои продукты копируются туда, и Claude может их читать и менять.</div>
+    <label>Адрес сервера<input id="srvUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://ration.имя.workers.dev"></label>
+    <label>Код доступа<input id="srvCode" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь или создай код"></label>
+    <div class="row"><button id="codeNew">Создать код</button><button id="codeCopy">Скопировать код</button></div>
+    <button class="primary" id="srvSave">Подключить и синхронизировать</button>
+    <button id="mcpCopy" hidden>Скопировать адрес для Claude</button>
+    <button class="danger" id="srvOff" hidden>Отключить</button>
+    <div class="small" id="srvStatus" role="status"></div>
+    <div class="small">Код и адрес для Claude работают как пароль: никому их не показывай.</div>
+  </section>
 </div></dialog>
 
 <dialog id="goalDlg" aria-label="Изменить цель"><div>
@@ -272,6 +283,7 @@ video{width:100%;aspect-ratio:3/4;max-height:55vh;object-fit:cover;border-radius
 
 <script src="zxing.js"></script>
 <script src="ai.js"></script>
+<script src="sync.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const MEALS = [["breakfast","Завтрак"],["lunch","Обед"],["dinner","Ужин"],["snack","Перекус"]];
@@ -294,7 +306,7 @@ const total = list => list.reduce((s,i) => ({kcal:s.kcal+num(i.kcal), p:s.p+num(
 function banner(msg){ $("banner").textContent = msg || ""; $("banner").hidden = !msg; }
 
 function write(id, data){
-  store = {...store, [id]:data}; render();
+  store = {...store, [id]:data}; render(); RationSync.soon();
   try { localStorage.setItem(KEY, JSON.stringify(store)); banner(""); }
   catch { banner("Не удалось сохранить: проверь, что на телефоне есть свободное место и выключен частный доступ."); }
 }
@@ -810,10 +822,45 @@ $("setClose").onclick = () => $("setDlg").close();
 showKey();
 wireDictation(GeminiAI.dictation());
 
+function showSync(){
+  const c = RationSync.config();
+  $("srvUrl").value = c.url; $("srvCode").value = c.code;
+  $("srvOff").hidden = $("mcpCopy").hidden = !c.on;
+}
+const cleanUrl = v => { try { const u = new URL(v.trim()); return u.protocol === "https:" && u.hostname.endsWith(".workers.dev") ? u.origin : ""; } catch { return ""; } };
+async function copy(value, done){
+  try { await navigator.clipboard.writeText(value); $("srvStatus").textContent = done; }
+  catch { $("srvStatus").textContent = "Не получилось скопировать. Разреши доступ к буферу обмена."; }
+}
+$("codeNew").onclick = () => {
+  const c = RationSync.config();
+  if (c.code && $("codeNew").textContent !== "Заменить код?") { $("codeNew").textContent = "Заменить код?"; return; }
+  RationSync.save({...c, code:RationSync.makeCode(), on:false}); showSync(); $("codeNew").textContent = "Создать код";
+  $("srvStatus").textContent = "Новый код создан и сохранён. Скопируй его в Cloudflare (секрет CODE).";
+};
+$("codeCopy").onclick = () => { const v = $("srvCode").value.trim(); if (v) copy(v, "Код скопирован."); else $("srvStatus").textContent = "Сначала создай или вставь код."; };
+$("mcpCopy").onclick = () => { const c = RationSync.config(); copy(c.url+"/mcp/"+c.code, "Адрес для Claude скопирован."); };
+$("srvSave").onclick = () => {
+  const url = cleanUrl($("srvUrl").value), code = $("srvCode").value.trim();
+  if (!url) { $("srvStatus").textContent = "Адрес должен выглядеть так: https://ration.имя.workers.dev"; return; }
+  if (!/^[\w-]{32,}$/.test(code)) { $("srvStatus").textContent = "Код должен быть не короче 32 символов: буквы, цифры, - и _."; return; }
+  if (!RationSync.save({url, code, on:true})) { $("srvStatus").textContent = "Не удалось сохранить: выключи частный доступ."; return; }
+  showSync(); RationSync.now();
+};
+$("srvOff").onclick = () => { RationSync.save({...RationSync.config(), on:false}); showSync(); $("srvStatus").textContent = "Отключено. Записи на телефоне остались."; };
+showSync();
+
+let loadFailed = false;
 try { const saved = JSON.parse(localStorage.getItem(KEY) || "{}"); if (saved && typeof saved === "object") store = saved; }
-catch { banner("Не удалось прочитать дневник. Восстанови его из копии в разделе «История»."); }
+catch { loadFailed = true; banner("Не удалось прочитать дневник. Восстанови его из копии в разделе «История»."); }
 render();
 navigator.storage?.persist?.().catch(()=>{});
+RationSync.start({
+  get: () => store, ready: () => !loadFailed,
+  saved: () => !!localStorage.getItem(KEY),
+  set: next => { try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { return false; } store = next; render(); return true; },
+  status: msg => { $("srvStatus").textContent = msg; }
+});
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>

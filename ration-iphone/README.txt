@@ -19,7 +19,21 @@
   python3 -m http.server 8000 --bind 127.0.0.1
 и открой http://localhost:8000 . Закончить: Control + C.
 
-Репозиторий открытый: код увидят все. Дневник в него не попадает, он хранится только на телефоне.
+Связь с Claude (по желанию, бесплатно, банковская карта не нужна)
+1. Зарегистрируйся на dash.cloudflare.com.
+2. Создай базу D1 с названием ration.
+3. Workers & Pages > Create application > Start with Hello World! > имя ration > Deploy.
+4. Edit code: удали всё, вставь содержимое worker.js > Deploy.
+5. Bindings > Add binding > D1 database: Variable name DB, база ration.
+6. В приложении: настройки > Связь с Claude > Создать код > Скопировать код.
+7. Cloudflare: Settings > Variables and Secrets > Add: тип Secret, имя CODE, значение - этот код > Deploy.
+8. В приложении впиши адрес вида https://ration.имя.workers.dev > Подключить и синхронизировать.
+9. Нажми "Скопировать адрес для Claude". В Claude: Customize > Connectors > + Add > Add custom connector,
+   вставь адрес, в Authentication выбери "No sign in".
+Код и адрес для Claude работают как пароль. worker.js в GitHub загружать не нужно.
+С этого момента копия дневника хранится в твоей базе на Cloudflare.
+
+Репозиторий открытый: код увидят все. Дневник в него не попадает: он хранится на телефоне и, если включена связь с Claude, в твоей базе Cloudflare.
 Никогда не загружай в репозиторий пароли и API-ключи.
 
 Данные о продуктах из интернета: Open Food Facts (openfoodfacts.org), лицензия ODbL.
