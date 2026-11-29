@@ -18,11 +18,11 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:radial-gradient(120% 50% at 50% 0%,#252029 0%,var(--bg) 70%) var(--bg);background-repeat:no-repeat;color:var(--ink);font:500 15px/1.4 var(--font);font-variant-numeric:tabular-nums;min-height:100vh}
 main{max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(112px + env(safe-area-inset-bottom))}
-.view{display:flex;flex-direction:column;gap:14px;animation:in .25s ease}
+.view{display:flex;flex-direction:column;gap:14px;animation:in .12s ease}
 @keyframes in{from{transform:translateY(8px)}to{transform:none}}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:var(--card2);border-radius:16px;padding:12px 16px;font-weight:700;min-height:48px;transition:transform .1s}
-button:active{transform:scale(.97)}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;border:0;background:var(--card2);border-radius:16px;padding:12px 16px;font-weight:700;min-height:48px}
+button:active{transform:scale(.96);filter:brightness(1.25)}
 button.primary{background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on)}
 button.danger{color:var(--bad);background:transparent}
 button:disabled{opacity:.4;cursor:default}
@@ -87,14 +87,14 @@ img.preview{width:100%;max-height:240px;border-radius:18px;object-fit:cover}
 .chart div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;font-size:9px;color:var(--mute);min-width:0}
 .chart i{width:100%;border-radius:6px;background:linear-gradient(var(--accent2),var(--accent));min-height:4px}
 .chart i.none{background:var(--line)}
-nav{position:fixed;left:0;right:0;bottom:0;background:rgba(20,22,28,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav{position:fixed;left:0;right:0;bottom:0;background:#14161c;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav>div{max-width:464px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
 nav button{background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;color:var(--mute)}
 nav button[aria-current="page"]{color:var(--accent2)}
 nav button.fab{justify-self:center;width:62px;height:62px;border-radius:50%;margin-top:-30px;justify-content:center;background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on);box-shadow:0 8px 24px rgba(255,122,69,.45)}
 nav .fab svg{width:30px;height:30px;stroke-width:2.6}
 dialog{background:var(--card);color:var(--ink);border:0;border-radius:28px 28px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:92vh;margin:auto auto 0;overflow:auto}
-dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}
+dialog[open]{animation:up .16s cubic-bezier(.2,.8,.2,1)}
 @keyframes up{from{transform:translateY(60px)}to{transform:none}}
 dialog::backdrop{background:rgba(0,0,0,.65)}
 dialog::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 14px}
@@ -107,7 +107,21 @@ dialog>div,#review{display:flex;flex-direction:column;gap:12px}
 #chat{display:flex;flex-direction:column;gap:8px}
 .msg{border-radius:18px;padding:10px 14px;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card2);align-self:flex-start;display:flex;flex-direction:column;gap:8px}
 .msg.me{align-self:flex-end;background:var(--accent);color:var(--on);font-weight:700}
-.mic{width:64px;min-height:64px;border-radius:50%;padding:0;display:grid;place-items:center}
+.mic{width:56px;min-height:56px;border-radius:50%;padding:0;display:grid;place-items:center}
+dialog{overscroll-behavior:contain}
+body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+#askSheet[open]{display:flex;flex-direction:column;overflow:hidden;height:92vh;height:92dvh}
+#askSheet>div{flex:1 1 auto;min-height:0}
+#askSheet #chat{overflow-y:auto;min-height:60px;flex:1 1 auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#chat>*{flex-shrink:0}
+#composer{display:flex;flex-direction:column;gap:10px;flex:0 0 auto}
+#askStatus:empty{display:none}
+#sendBtn{min-width:0;padding-left:8px;padding-right:8px}
+@media (max-width:359px){#composer .mic{width:48px;min-height:48px}}
+#askPic,#askVoice{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#askPic[hidden],#askVoice[hidden]{display:none}
+#askPic img{width:72px;height:72px;object-fit:cover;border-radius:14px}
+.msg img{width:180px;max-width:100%;border-radius:12px;display:block}
 .mic[aria-pressed="true"]{background:var(--bad);color:#fff;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,90,82,.2)}}
 video{width:100%;aspect-ratio:3/4;max-height:55vh;object-fit:cover;border-radius:20px;background:#000}
@@ -132,7 +146,7 @@ video{width:100%;aspect-ratio:3/4;max-height:55vh;object-fit:cover;border-radius
       </div>
     </section>
     <div class="macros" id="macros"></div>
-    <button class="ask" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span><span><b>AI-ассистент</b><div class="small">Скажи: «Добавь вчерашний завтрак»</div></span></button>
+    <button class="ask" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span><span><b>AI-ассистент</b><div class="small">Голосом, фото или текстом</div></span></button>
     <div id="meals" style="display:flex;flex-direction:column;gap:10px"></div>
   </div>
 
@@ -202,11 +216,17 @@ video{width:100%;aspect-ratio:3/4;max-height:55vh;object-fit:cover;border-radius
 
 <dialog id="askSheet" aria-label="AI-ассистент"><div>
   <div class="row"><h2>AI-ассистент</h2><button class="fit round" id="askClose" aria-label="Закрыть">✕</button></div>
-  <div id="chat"><div class="msg">Напиши или скажи, что сделать. Например: «Добавь на сегодня то же, что было вчера на завтрак», «Я съел 200 г творога и банан» или «Сколько белка осталось?»</div></div>
+  <div id="chat"><div class="msg">Напиши, надиктуй или пришли фото еды. Например: «Добавь на сегодня то же, что было вчера на завтрак», «Я съел 200 г творога и банан» или «Сколько белка осталось?»</div></div>
+  <div id="composer">
   <div class="small" id="askStatus" role="status"></div>
+  <button id="micCancel" hidden>Отменить запись</button>
   <button class="toKey">Вставить ключ AI</button>
+  <div id="askPic" hidden><img id="askImg" alt="Выбранное фото"><span class="small">Можно добавить слова или сразу отправить.</span><button class="fit round" id="askPicDel" aria-label="Убрать фото">✕</button></div>
+  <div id="askVoice" hidden><span class="small">🎤 Голосовое готово, нажми «Отправить».</span><button class="fit round" id="askVoiceDel" aria-label="Убрать голосовое">✕</button></div>
   <textarea id="askText" aria-label="Сообщение ассистенту" placeholder="Что сделать?"></textarea>
-  <div class="row"><button class="fit mic" id="micBtn" aria-label="Диктовать" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="primary" id="sendBtn">Отправить</button></div>
+  <input type="file" id="askCamFile" accept="image/*" capture="environment" hidden><input type="file" id="askGalFile" accept="image/*" hidden>
+  <div class="row"><button class="fit mic" id="askCam" aria-label="Сделать фото"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="fit mic" id="askGal" aria-label="Фото из галереи"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></button><button class="fit mic" id="micBtn" aria-label="Голосовое сообщение" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="primary" id="sendBtn">Отправить</button></div>
+  </div>
 </div></dialog>
 
 <dialog id="camDlg" aria-label="Сканер"><div>
@@ -281,7 +301,7 @@ video{width:100%;aspect-ratio:3/4;max-height:55vh;object-fit:cover;border-radius
   <button class="danger" id="pDel">Удалить из каталога</button>
 </div></dialog>
 
-<script src="zxing.js"></script>
+<script src="zxing.js" defer></script>
 <script src="ai.js"></script>
 <script src="sync.js"></script>
 <script>
@@ -672,7 +692,7 @@ $("next").onclick = () => { if (sel<today) { sel = shift(sel,1); render(); } };
 document.addEventListener("visibilitychange", () => { const now = key(new Date()); if (!document.hidden && now!==today) { if (sel===today) sel=now; today=now; render(); } });
 
 // assistant: the model proposes actions, the page checks and applies them
-let dictation = null, history_ = [], askCtl = null;
+let dictation = null, history_ = [], askCtl = null, askPhoto = null, askVoice = null, recTimer = 0;
 const MEAL_NAME = Object.fromEntries(MEALS);
 const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const okDate = d => typeof d==="string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d+"T12:00:00")) && d<=today;
@@ -726,7 +746,7 @@ function apply(actions, box){
 }
 async function send(){
   if (dictation?.active()) await dictation.stop().catch(()=>{});
-  const msg = $("askText").value.trim(); if (!msg || $("sendBtn").disabled) return;
+  const msg = $("askText").value.trim(), pic = askPhoto, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
   if (!sample) { $("askStatus").textContent = ERR.not_granted; return; }
   if (!ready) { $("askStatus").textContent = "Дневник ещё загружается. Повтори через пару секунд."; return; }
   const diary = {}; for (let n=0;n<14;n++) { const d = shift(today,-n), l = items(d); if (l.length) diary[d] = l.map(({meal,name,g,kcal,p,f,c})=>({meal,name,g,kcal,p,f,c})); }
@@ -739,31 +759,36 @@ async function send(){
     '{"type":"copy","fromDate":"ГГГГ-ММ-ДД","fromMeal":"breakfast|lunch|dinner|snack|all","toDate":"ГГГГ-ММ-ДД","toMeal":"приём пищи или пусто, чтобы оставить тот же"} - повторить записи из дневника;\n'+
     '{"type":"add","date":"...","meal":"...","items":[{"name":"","grams":0,"kcal":0,"protein":0,"fat":0,"carbs":0}]} - добавить новую еду, числа на всю порцию;\n'+
     '{"type":"delete","date":"...","meal":"... или all","name":"точное название или пусто"};\n{"type":"set_goal","kcal":0,"p":0,"f":0,"c":0}.\n'+
-    "Если дата не названа, это сегодня. Действия делай только когда пользователь об этом просит. Если непонятно, что или сколько, задай вопрос и верни пустой actions. "+
-    "Страница сама выполнит действия и покажет результат, поэтому в reply не перечисляй их и не пиши, что уже сделано.\nСообщение пользователя: "+msg;
-  const mine = bubble(msg, true); $("askText").value = ""; $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController();
+    "Если дата не названа, это сегодня. Действия делай только когда пользователь об этом просит. Присланное без возражений фото еды считай просьбой записать эту еду. Если непонятно, что или сколько, задай вопрос и верни пустой actions. "+
+    "Страница сама выполнит действия и покажет результат, поэтому в reply не перечисляй их и не пиши, что уже сделано.\nСообщение пользователя: "+(msg || (voice ? "(голосовое сообщение приложено)" : "(без текста, только фото)"))+(voice ? '\nПриложено голосовое сообщение, обычно по-русски и о еде: выполни то, что в нём сказано. Добавь в JSON поле "heard" с дословными словами из записи. Если речи нет, heard пустой и actions пустой.' : "")+(pic ? "\nК сообщению приложено фото. Определи еду или продукт и съеденное количество (с этикетки бери значения с упаковки). Если пользователь только спрашивает или просит не записывать, actions пустой; иначе добавь действием add, приём пищи из сообщения, а если не назван, "+mealByHour()+". В reply коротко напиши, что видно, и что вес и цифры это оценка. Если на фото не еда, скажи об этом и верни пустой actions." : "");
+  const mine = bubble(msg || (voice ? "🎤 Голосовое сообщение" : ""), true); setAskVoice(null); if (pic) mine.prepend(el("img",{src:pic.url, alt:"Отправленное фото"})); setAskPhoto(null); $("askText").value = ""; mine.scrollIntoView({block:"nearest"}); $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController();
   try {
-    const res = await sample.json(prompt, {signal:askCtl.signal, cache:false});
+    const res = await sample.json(prompt, {signal:askCtl.signal, cache:false, ...(pic ? {images:pic.blob} : {}), ...(voice ? {audio:voice} : {})});
+    const heard = voice ? String(res.heard || "").trim() : "";
+    if (voice && !heard && !msg && !pic) { mine.remove(); $("askStatus").textContent = MIC_ERR.silent; return; }
+    if (heard) mine.textContent = (msg ? msg+" " : "")+heard, pic && mine.prepend(el("img",{src:pic.url, alt:"Отправленное фото"}));
     const reply = String(res?.reply || ""), actions = Array.isArray(res?.actions) ? res.actions : [];
     const box = bubble(reply || (actions.length ? "Вот что получилось:" : "Не понял запрос. Скажи по-другому."));
     apply(actions, box); box.scrollIntoView({block:"nearest"});
-    history_.push({user:msg, assistant:reply}); $("askStatus").textContent = "";
+    history_.push({user:(pic?"[фото] ":"")+[msg,heard].filter(Boolean).join(" "), assistant:reply}); $("askStatus").textContent = "";
   } catch (e) {
-    mine.remove(); $("askText").value = msg; $("askStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
+    mine.remove(); if (!$("askText").value) $("askText").value = msg; if (pic && !askPhoto) setAskPhoto(pic); if (voice && !askVoice) setAskVoice(voice); $("askStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
   } finally { $("sendBtn").disabled = false; }
 }
 const KEYBOARD_MIC = "Здесь кнопка диктовки недоступна. Нажми на значок микрофона на клавиатуре телефона и говори.";
-const MIC_ERR = {processing:"", no_key:ERR.not_granted, silent:"Речь не расслышана. Попробуй ещё раз.", done:"Готово. Проверь текст и нажми «Отправить».", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
+const MIC_ERR = {processing:"", no_key:ERR.not_granted, silent:"Речь не расслышана. Попробуй ещё раз.", done:"", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
 function wireDictation(d){
   dictation = d; if (!d) return;
   d.onPartial(({text}) => { if (text) $("askStatus").textContent = "Слышу: "+text; });
+  d.onAudio(wav => { if ($("askSheet").open) { setAskVoice(wav); send(); } });
   d.onFinal(({text}) => { $("askText").value = ($("askText").value + text).trimStart(); });
   d.onState(({state,reason}) => {
     $("micBtn").setAttribute("aria-pressed", state!=="idle");
-    if (state==="listening") $("askStatus").textContent = "Слушаю… нажми на микрофон, чтобы остановить.";
+    $("micCancel").hidden = state!=="listening"; clearInterval(recTimer);
+    if (state==="listening") { const from = Date.now(); const tick = () => { const n = Math.floor((Date.now()-from)/1000); $("askStatus").textContent = "Записываю 0:"+String(Math.min(n,59)).padStart(2,"0")+". Нажми на микрофон, чтобы отправить."; }; tick(); recTimer = setInterval(tick, 500); }
     if (state==="processing") $("askStatus").textContent = "Распознаю речь…";
     $("sendBtn").dataset.mic = state;
-    if (state==="idle") $("askStatus").textContent = MIC_ERR[reason] || "";
+    if (state==="idle") { $("askStatus").textContent = MIC_ERR[reason] || ""; }
   });
 }
 $("micBtn").onclick = () => {
@@ -775,6 +800,32 @@ $("askBtn").onclick = () => $("askSheet").showModal();
 $("askClose").onclick = () => $("askSheet").close();
 $("askSheet").addEventListener("close", () => { dictation?.cancel(); });
 $("sendBtn").onclick = send;
+function setAskVoice(v){ askVoice = v; $("askVoice").hidden = !v; }
+$("askVoiceDel").onclick = () => setAskVoice(null);
+$("micCancel").onclick = () => dictation?.cancel();
+// the page behind an open sheet stays where it is
+let lockY = null;
+function lockPage(){
+  const open = !!document.querySelector("dialog[open]"), b = document.body;
+  if (open && lockY === null) { lockY = scrollY; b.style.top = -lockY+"px"; b.classList.add("locked"); }
+  else if (!open && lockY !== null) { b.classList.remove("locked"); b.style.top = ""; scrollTo(0, lockY); lockY = null; }
+}
+const lockWatch = new MutationObserver(lockPage);
+document.querySelectorAll("dialog").forEach(d => lockWatch.observe(d, {attributes:true, attributeFilter:["open"]}));
+document.addEventListener("touchstart", () => {}, {passive:true});
+let askPickRun = 0;
+function setAskPhoto(p){ askPhoto = p; $("askPic").hidden = !p; if (p) $("askImg").src = p.url; else $("askImg").removeAttribute("src"); }
+async function pickAskPhoto(input){
+  const file = input.files[0]; input.value = ""; if (!file) return;
+  const run = ++askPickRun;
+  try {
+    const cv = await toCanvas(file,1280,false), blob = await new Promise(ok => cv.toBlob(ok,"image/jpeg",.8));
+    if (run !== askPickRun) return;
+    setAskPhoto({blob, url:cv.toDataURL("image/jpeg",.6)}); $("askStatus").textContent = ""; $("askPic").scrollIntoView({block:"nearest"});
+  } catch { $("askStatus").textContent = "Не удалось открыть фото. Выбери другое."; }
+}
+for (const [btn,input] of [["askCam","askCamFile"],["askGal","askGalFile"]]) { $(btn).onclick = () => $(input).click(); $(input).onchange = () => pickAskPhoto($(input)); }
+$("askPicDel").onclick = () => { askPickRun++; setAskPhoto(null); };
 
 async function searchNet(){
   const q = $("search").value.trim();
