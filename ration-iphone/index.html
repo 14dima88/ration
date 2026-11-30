@@ -8,15 +8,17 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Рацион">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://world.openfoodfacts.org https://generativelanguage.googleapis.com https://*.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0e0f13">
+<script>try { const t = localStorage.getItem("ration-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 <style>
 /* layout: app shell — week pills, calorie gauge, macro tiles, meal cards, bottom tab bar with a central add button, bottom sheets */
 :root{--bg:#0e0f13;--card:#181a21;--card2:#22252e;--ink:#f4f2ee;--mute:#979cab;--line:#2a2e39;--accent:#ff7a45;--accent2:#ffab5e;--on:#1d0d05;
---p:#ff6384;--f:#ffc94d;--c:#55b8ff;--bad:#ff5a52;--font:-apple-system,system-ui,sans-serif;color-scheme:dark}
+--glass:rgba(38,40,50,.66);--glassline:rgba(255,255,255,.13);--sel:rgba(255,255,255,.12);--hi:#ffab5e;--bar:#14161c;--p:#ff6384;--f:#ffc94d;--c:#55b8ff;--bad:#ff5a52;--font:-apple-system,system-ui,sans-serif;color-scheme:dark}
+:root[data-theme="light"]{--glass:rgba(255,255,255,.68);--glassline:rgba(0,0,0,.09);--sel:rgba(0,0,0,.07);--bg:#f2f1f6;--card:#ffffff;--card2:#ebeaf0;--ink:#17181c;--mute:#5f6472;--line:#dedde5;--hi:#b8430f;--p:#d6335c;--f:#a87400;--c:#1170bd;--bad:#c92a22;--bar:#fbfafd;color-scheme:light}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--glass:rgba(255,255,255,.68);--glassline:rgba(0,0,0,.09);--sel:rgba(0,0,0,.07);--bg:#f2f1f6;--card:#ffffff;--card2:#ebeaf0;--ink:#17181c;--mute:#5f6472;--line:#dedde5;--hi:#b8430f;--p:#d6335c;--f:#a87400;--c:#1170bd;--bad:#c92a22;--bar:#fbfafd;color-scheme:light}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:radial-gradient(120% 50% at 50% 0%,#252029 0%,var(--bg) 70%) var(--bg);background-repeat:no-repeat;color:var(--ink);font:500 15px/1.4 var(--font);font-variant-numeric:tabular-nums;min-height:100vh}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 var(--font);font-variant-numeric:tabular-nums;min-height:100vh}
 main{max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(112px + env(safe-area-inset-bottom))}
 .view{display:flex;flex-direction:column;gap:14px;animation:in .12s ease}
 @keyframes in{from{transform:translateY(8px)}to{transform:none}}
@@ -65,7 +67,7 @@ header h1{flex:1;min-width:0;font-size:22px}
 .mealhead>.ico{flex:0 0 44px}
 .ico{width:44px;height:44px;border-radius:15px;background:var(--card2);display:grid;place-items:center;flex:0 0 auto}
 .ico svg,nav svg,.tile svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.plus{width:40px;min-height:40px;padding:0;border-radius:50%;font-size:22px;color:var(--accent2)}
+.plus{width:40px;min-height:40px;padding:0;border-radius:50%;font-size:22px;color:var(--hi)}
 .item{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border-top:1px solid var(--line);border-radius:0;padding:12px 0;background:none;font-weight:600}
 .item b{white-space:nowrap;font-weight:800}
 .item span{min-width:0;overflow-wrap:anywhere}
@@ -75,7 +77,7 @@ header h1{flex:1;min-width:0;font-size:22px}
 .list>div{padding:16px 0}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 4px;font-size:13px;background:var(--card2);border-radius:20px}
-.tile svg{width:30px;height:30px;color:var(--accent2)}
+.tile svg{width:30px;height:30px;color:var(--hi)}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .grid4 input{padding:12px 4px;text-align:center}
 .food{background:var(--card2);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -87,10 +89,10 @@ img.preview{width:100%;max-height:240px;border-radius:18px;object-fit:cover}
 .chart div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;font-size:9px;color:var(--mute);min-width:0}
 .chart i{width:100%;border-radius:6px;background:linear-gradient(var(--accent2),var(--accent));min-height:4px}
 .chart i.none{background:var(--line)}
-nav{position:fixed;left:0;right:0;bottom:0;background:#14161c;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav>div{max-width:464px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
 nav button{background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;color:var(--mute)}
-nav button[aria-current="page"]{color:var(--accent2)}
+nav button[aria-current="page"]{color:var(--hi)}
 nav button.fab{justify-self:center;width:62px;height:62px;border-radius:50%;margin-top:-30px;justify-content:center;background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on);box-shadow:0 8px 24px rgba(255,122,69,.45)}
 nav .fab svg{width:30px;height:30px;stroke-width:2.6}
 dialog{background:var(--card);color:var(--ink);border:0;border-radius:28px 28px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:92vh;margin:auto auto 0;overflow:auto}
@@ -127,25 +129,79 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 video{width:100%;aspect-ratio:3/4;max-height:55vh;object-fit:cover;border-radius:20px;background:#000}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:99px;padding:10px 18px;font-weight:800;font-size:13px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#topbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:5}
+#setDlg[open]{height:92vh;height:92dvh}
+.menu{background:var(--card2)}
+.menu .item{min-height:62px}
+.menu .item>span{flex:1}
+.menu .item>b{color:var(--mute);font-size:20px}
+.avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on)}
+.page{display:flex;flex-direction:column;gap:12px}
+.page .card{padding:0}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card2);border-radius:20px;padding:6px}
+.seg button{background:transparent;padding:10px 4px}
+.seg button[aria-pressed="true"]{background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on)}
+a{color:var(--hi)}
+.glass{background:var(--glass);border:1px solid var(--glassline);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:0 8px 30px rgba(0,0,0,.18),inset 0 1px 0 var(--glassline)}
+main{padding-bottom:calc(122px + env(safe-area-inset-bottom))}
+header h1{font-size:28px}
+.pillbar{display:flex;border-radius:99px;padding:0 4px}
+.pillbar button{background:none;width:42px;min-height:44px;padding:0;font-size:24px;border-radius:99px}
+#setBtn{min-height:46px;width:46px;flex:0 0 46px;padding:0;font-size:15px}
+.day b{width:36px;height:36px}
+.day{background:transparent}
+.day[aria-pressed="true"]{background:transparent;color:var(--ink);font-weight:800}
+.day[aria-pressed="true"] b{background:var(--accent);color:var(--on)}
+.streak{display:flex;align-items:center;gap:8px;margin:-4px 2px 0}
+.streak b{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:3px 10px;color:var(--hi)}
+.summary{gap:14px}
+.sumtop{display:flex;align-items:center;gap:12px}
+.sumtext{flex:1;min-width:0}
+.big{font-size:44px}
+.gauge{width:92px;margin:0;aspect-ratio:1;flex:0 0 92px}
+.gauge circle{stroke-width:22}
+.macros{gap:12px}
+.macro{background:none;padding:0;border-radius:0;align-items:stretch;gap:4px;text-align:left;font-size:12.5px}
+.macro i{width:auto;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--col) var(--part),var(--line) 0)}
+.macro b{font-size:15px}
+.meal{padding:6px 8px 6px 6px;gap:0;border-radius:22px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.mealhead{gap:4px}
+.mealtoggle{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;background:none;padding:10px;min-height:60px}
+.mealtoggle:active{transform:none}
+.mealtoggle>span:not(.mealicon){min-width:0;flex:1}
+.mealtoggle h2{font-size:18px}
+.mealicon{width:32px;height:32px;flex:0 0 32px}
+.mealicon svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.chev{width:9px;height:9px;flex:0 0 9px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:rotate(45deg) translate(-2px,-2px)}
+.mealtoggle[aria-expanded="true"] .chev{transform:rotate(225deg) translate(-2px,-2px)}
+.plus{background:none;width:52px;min-height:52px;flex:0 0 52px;font-size:36px;font-weight:500;line-height:1}
+.mealitems{padding:0 10px 4px}
+nav{background:none;border:0;left:12px;right:12px;bottom:max(10px,calc(env(safe-area-inset-bottom) - 12px));padding:0;z-index:4}
+nav>div{border-radius:99px;padding:6px;gap:2px}
+nav button{min-height:54px;border-radius:99px;color:var(--ink);justify-content:center;font-weight:700;min-width:0;padding:5px 0}
+nav button[aria-current="page"]{background:var(--sel);color:var(--hi)}
+nav button.fab{width:54px;height:54px;margin-top:0;box-shadow:0 4px 16px rgba(255,122,69,.4)}
+.toast{bottom:calc(100px + env(safe-area-inset-bottom))}
+@media (max-width:359px){nav{left:6px;right:6px}header h1{font-size:23px}}
 </style>
 </head>
 <body>
+<div id="topbar" aria-hidden="true"></div>
 <main>
   <div class="banner" id="banner" role="status" hidden></div>
 
   <div class="view" id="view-today">
-    <header><h1 id="dateLabel"></h1><button class="round" id="setBtn" aria-label="Настройки"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button><button class="round" id="prev" aria-label="Предыдущий день">‹</button><button class="round" id="next" aria-label="Следующий день">›</button></header>
+    <header><h1 id="dateLabel"></h1><div class="pillbar glass"><button id="prev" aria-label="Предыдущий день">‹</button><button id="next" aria-label="Следующий день">›</button></div><button class="avatar" id="setBtn" aria-label="Настройки">Я</button></header>
     <div class="week" id="week"></div>
-    <section>
-      <div class="gauge">
-        <svg viewBox="0 0 200 180" aria-hidden="true">
+    <div class="streak small" id="streak" hidden></div>
+    <section class="card summary">
+      <div class="sumtop"><div class="sumtext"><div class="big" id="left"></div><div id="leftLabel"></div><div class="small" id="eaten"></div></div>
+      <div class="gauge"><svg viewBox="0 0 200 200" aria-hidden="true">
           <defs><linearGradient id="grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent2)"/></linearGradient></defs>
           <g transform="rotate(135 100 100)"><circle cx="100" cy="100" r="88" stroke="var(--card2)" stroke-dasharray="414.7 600"/><circle id="ring" cx="100" cy="100" r="88"/></g>
-        </svg>
-        <div class="in"><div class="big" id="left"></div><div id="leftLabel"></div><div class="pill" id="eaten"></div></div>
-      </div>
+        </svg></div></div>
+      <div class="macros" id="macros"></div>
     </section>
-    <div class="macros" id="macros"></div>
     <button class="ask" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span><span><b>AI-ассистент</b><div class="small">Голосом, фото или текстом</div></span></button>
     <div id="meals" style="display:flex;flex-direction:column;gap:10px"></div>
   </div>
@@ -175,8 +231,8 @@ video{width:100%;aspect-ratio:3/4;max-height:55vh;object-fit:cover;border-radius
   </div>
 </main>
 
-<nav aria-label="Разделы"><div>
-  <button data-view="today" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Сегодня</button>
+<nav aria-label="Разделы"><div class="glass">
+  <button data-view="today" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Дневник</button>
   <button data-view="catalog"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 5v14M11 5v14M15 5v14M20 5v14"/></svg>Каталог</button>
   <button class="fab" id="addBtn" aria-label="Добавить еду"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button data-view="history"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>История</button>
@@ -237,17 +293,41 @@ video{width:100%;aspect-ratio:3/4;max-height:55vh;object-fit:cover;border-radius
 </div></dialog>
 
 <dialog id="setDlg" aria-label="Настройки"><div>
-  <div class="row"><h2>Настройки</h2><button class="fit round" id="setClose" aria-label="Закрыть">✕</button></div>
-    <section class="card" id="aiCard"><h2>Настройки AI-ассистента</h2>
-      <div class="small" id="keyState"></div>
+  <div class="row"><button class="fit round" id="setBack" aria-label="Назад" hidden>‹</button><h2 id="setTitle">Настройки</h2><button class="fit round" id="setClose" aria-label="Закрыть">✕</button></div>
+  <div class="page" id="set-menu">
+    <div class="list menu"><button class="item" id="navProfile"><i class="avatar" id="avatar" aria-hidden="true"></i><span>Профиль<div class="small" id="navProfileSub"></div></span><b>›</b></button></div>
+    <div class="list menu"><button class="item" id="navGoal"><span>Цель на день<div class="small" id="navGoalSub"></div></span><b>›</b></button><button class="item" id="navTheme"><span>Тема<div class="small" id="navThemeSub"></div></span><b>›</b></button></div>
+    <div class="list menu"><button class="item" id="navApi"><span>AI-ассистент (API)<div class="small" id="navApiSub"></div></span><b>›</b></button><button class="item" id="navSync"><span>Связь с Claude<div class="small" id="navSyncSub"></div></span><b>›</b></button></div>
+    <div class="list menu"><button class="item" id="navData"><span>Резервная копия<div class="small" id="navDataSub"></div></span><b>›</b></button></div>
+  </div>
+  <div class="page" id="set-profile" hidden>
+    <div class="row"><label>Имя<input id="prName" autocomplete="given-name" maxlength="40"></label><label>Фамилия<input id="prLast" autocomplete="family-name" maxlength="40"></label></div>
+    <div class="row"><label>Пол<select id="prSex"><option value="">Не указан</option><option value="m">Мужской</option><option value="w">Женский</option></select></label><label>Возраст, лет<input id="prAge" inputmode="numeric"></label></div>
+    <div class="row"><label>Рост, см<input id="prHeight" inputmode="decimal"></label><label>Вес, кг<input id="prWeight" inputmode="decimal"></label></div>
+    <label>Активность<select id="prActivity"><option value="1.2">Мало двигаюсь</option><option value="1.375">Тренировки 1–3 раза в неделю</option><option value="1.55">Тренировки 3–5 раз в неделю</option><option value="1.725">Тренировки почти каждый день</option></select></label>
+    <label>Чего хочу<select id="prAim"><option value="keep">Держать вес, рекомпозиция</option><option value="lose">Похудеть</option><option value="gain">Набрать массу</option></select></label>
+    <button class="primary" id="prSave">Сохранить профиль</button>
+    <button id="prCalc">Рассчитать норму</button>
+    <div class="small" id="prStatus" role="status"></div>
+    <button id="prUse" hidden>Поставить эту цель</button>
+    <div class="small">Профиль хранится на этом телефоне и входит в резервную копию. Расчёт примерный и не заменяет врача.</div>
+  </div>
+  <div class="page" id="set-theme" hidden>
+    <div class="seg" role="group" aria-label="Тема"><button data-theme-pick="light">Светлая</button><button data-theme-pick="dark">Тёмная</button><button data-theme-pick="auto">Авто</button></div>
+    <div class="small">«Авто» повторяет тему телефона.</div>
+  </div>
+  <div class="page" id="set-api" hidden>
+    <section class="card" id="aiCard">      <div class="small" id="keyState"></div>
       <label>Введите API-ключ (Google AI Studio)<input id="keyInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ сюда"></label>
       <button class="primary" id="keySave">Сохранить и проверить</button>
       <button class="danger" id="keyDel" hidden>Удалить ключ с этого телефона</button>
       <div class="small" id="keyStatus" role="status"></div>
       <div class="small">Ключ хранится только в этом браузере и не попадает в резервную копию. Фото, голос, сообщения и записи дневника за 14 дней при обращении к AI отправляются в Google.</div>
+      <div class="small">Бесплатный ключ создаётся на <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</div>
     </section>
-  <section class="card" id="syncCard"><h2>Связь с Claude</h2>
-    <div class="small">Нужен твой сервер на Cloudflare. Тогда дневник, цель и свои продукты копируются туда, и Claude может их читать и менять.</div>
+  </div>
+  <div class="page" id="set-sync" hidden>
+    <section class="card" id="syncCard">    <div class="small">Нужен твой сервер на Cloudflare. Тогда дневник, цель и свои продукты копируются туда, и Claude может их читать и менять.</div>
     <label>Адрес сервера<input id="srvUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://ration.имя.workers.dev"></label>
     <label>Код доступа<input id="srvCode" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь или создай код"></label>
     <div class="row"><button id="codeNew">Создать код</button><button id="codeCopy">Скопировать код</button></div>
@@ -257,6 +337,7 @@ video{width:100%;aspect-ratio:3/4;max-height:55vh;object-fit:cover;border-radius
     <div class="small" id="srvStatus" role="status"></div>
     <div class="small">Код и адрес для Claude работают как пароль: никому их не показывай.</div>
   </section>
+  </div>
 </div></dialog>
 
 <dialog id="goalDlg" aria-label="Изменить цель"><div>
@@ -335,6 +416,11 @@ const ICONS = {breakfast:'<path d="M12 3v3M5.6 8.6l2 2M18.4 8.6l-2 2M3 17h18M7 1
   lunch:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   dinner:'<path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z"/>',
   snack:'<path d="M12 8c-5-3-8 1-7 6s4 8 7 6c3 2 6-1 7-6s-2-9-7-6zM12 8c0-3 1-4 3-5"/>'};
+const MEAL_COLOR = {breakfast:"#f2a91f", lunch:"#2f9ff0", dinner:"#ee7d5a", snack:"#9b66d6"};
+// which meals are unfolded is remembered on this phone
+const openMeals = new Set((() => { try { const a = JSON.parse(localStorage.getItem("ration-open")); return Array.isArray(a) ? a : []; } catch { return []; } })());
+function keepOpen(){ try { localStorage.setItem("ration-open", JSON.stringify([...openMeals])); } catch {} }
+function openMeal(m){ openMeals.add(m); keepOpen(); }
 function renderHistory(g){
   const days = [...Array(14)].map((_,n) => shift(today, n-13)), sums = days.map(d => total(items(d)));
   const max = Math.max(g.kcal, ...sums.map(x=>x.kcal));
@@ -373,20 +459,32 @@ function render(){
   $("ring").style.visibility = part ? "visible" : "hidden";
   $("ring").style.stroke = left < -100 ? "var(--bad)" : "url(#grad)";
   $("macros").replaceChildren(...[["Белки","p"],["Жиры","f"],["Углеводы","c"]].map(([name,k]) => {
-    const ring = el("i",{textContent:r0(t[k])});
+    const ring = el("i");
     ring.style.setProperty("--part", Math.min(100, t[k]/(g[k]||1)*100)+"%"); ring.style.setProperty("--col", "var(--"+k+")");
-    return el("div",{className:"macro"}, ring, el("div",{textContent:name}), el("div",{className:"small",textContent:"из "+g[k]+" г"}));
+    return el("div",{className:"macro"}, el("div",{textContent:name}), ring, el("div",{}, el("b",{textContent:r0(t[k])}), el("span",{className:"small",textContent:" / "+g[k]+" г"})));
   }));
   $("meals").replaceChildren(...MEALS.map(([m,name]) => {
-    const own = list.filter(i => i.meal===m), ico = el("div",{className:"ico"});
+    const own = list.filter(i => i.meal===m), ico = el("span",{className:"mealicon"}), open = openMeals.has(m);
     ico.innerHTML = '<svg viewBox="0 0 24 24">'+ICONS[m]+'</svg>'; // fixed icons only
+    ico.style.color = MEAL_COLOR[m];
+    const sum = total(own);
+    const toggle = el("button",{className:"mealtoggle",onclick:()=>{ openMeals.has(m) ? openMeals.delete(m) : openMeals.add(m); keepOpen(); render(); }},
+      ico, el("span",{}, el("h2",{textContent:name}), el("div",{className:"small",textContent: own.length ? r0(sum.kcal)+" ккал · Б "+r0(sum.p)+" · Ж "+r0(sum.f)+" · У "+r0(sum.c) : ""})), el("i",{className:"chev"}));
+    toggle.setAttribute("aria-expanded", open); toggle.dataset.meal = m;
     const plus = el("button",{className:"plus",textContent:"+",onclick:()=>openAdd(m)}); plus.setAttribute("aria-label","Добавить: "+name);
-    const card = el("section",{className:"card meal"}, el("div",{className:"mealhead"}, ico, el("div",{}, el("h2",{textContent:name}), el("div",{className:"small",textContent: own.length ? r0(total(own).kcal)+" ккал" : "пока пусто"})), plus));
-    for (const i of own) card.append(el("button",{className:"item",onclick:()=>openEdit(i.id)},
+    const body = el("div",{className:"mealitems",hidden:!open});
+    for (const i of own) body.append(el("button",{className:"item",onclick:()=>openEdit(i.id)},
       el("span",{}, String(i.name), el("div",{className:"small",textContent:r0(num(i.g))+" г · Б "+r1(num(i.p))+" · Ж "+r1(num(i.f))+" · У "+r1(num(i.c))})),
       el("b",{textContent:r0(num(i.kcal))})));
-    return card;
+    if (!own.length) body.append(el("div",{className:"item small",textContent:"Пока пусто. Нажми «+», чтобы добавить."}));
+    return el("section",{className:"card meal"}, el("div",{className:"mealhead"}, toggle, plus), body);
   }));
+  // days in a row with at least one entry; an empty today does not break the row yet
+  let run = 0; for (let d = items(today).length ? today : shift(today,-1); items(d).length && run < 999; d = shift(d,-1)) run++;
+  $("streak").hidden = run < 2;
+  $("streak").replaceChildren(el("b",{textContent:run+" 🔥"}), el("span",{textContent:"Записываешь еду без перерыва: "+run+" дн."}));
+  const p_ = store.profile || {};
+  $("setBtn").textContent = ((p_.name||"")[0]||"") + ((p_.last||"")[0]||"") || "Я";
   const days = [...Array(7)].map((_,n) => shift(today, n-6));
   $("week").replaceChildren(...days.map(d => {
     const k = total(items(d)).kcal, date = new Date(d+"T12:00:00"), num_ = el("b",{textContent:date.getDate()});
@@ -424,7 +522,7 @@ function showDrafts(){
 }
 function clearAdd(){ drafts=[]; photo=null; $("preview").hidden=true; $("text").value=""; $("fix").value=""; $("file").value=""; $("aiStatus").textContent=""; showDrafts(); }
 
-const ERR = {not_granted:"Сначала вставь ключ Gemini: кнопка настроек на главном экране.",
+const ERR = {not_granted:"Сначала вставь ключ Gemini: Настройки, «AI-ассистент (API)».",
   bad_key:"Google не принял ключ. Проверь, что он скопирован целиком, или создай новый.",
   region:"Google не разрешает бесплатный доступ из этого региона. Нужен платный тариф или другой сервис.",
   rate_limited:"Бесплатный лимит Gemini на сейчас исчерпан. Попробуй позже.", no_model:"Ни одна из моделей Gemini не ответила. Попробуй позже.",
@@ -477,14 +575,14 @@ $("cancelBtn").onclick = clearAdd;
 $("repeatBtn").onclick = () => {
   const meal = $("meal").value, src = items(shift(sel,-1)).filter(i=>i.meal===meal);
   if (!src.length) { $("aiStatus").textContent = "В этом приёме пищи за предыдущий день записей нет."; return; }
-  write("d-"+sel, {items:[...items(sel), ...src.map(i=>({...i, id:Date.now().toString(36)+Math.random().toString(36).slice(2,7)}))]});
+  openMeal(meal); write("d-"+sel, {items:[...items(sel), ...src.map(i=>({...i, id:Date.now().toString(36)+Math.random().toString(36).slice(2,7)}))]});
   clearAdd(); $("addSheet").close(); show("today"); toast("Добавлено: "+src.length);
 };
 $("saveBtn").onclick = () => {
   if (!ready || !drafts.length) return;
   const meal = $("meal").value;
   const add = drafts.map(d => ({...d, name:d.name.trim()||"Еда", meal, id:Date.now().toString(36)+Math.random().toString(36).slice(2,7)}));
-  write("d-"+sel, {items:[...items(sel), ...add]}); clearAdd(); $("addSheet").close(); show("today"); toast("Сохранено в дневник");
+  openMeal(meal); write("d-"+sel, {items:[...items(sel), ...add]}); clearAdd(); $("addSheet").close(); show("today"); toast("Сохранено в дневник");
 };
 
 for (const [v,n] of MEALS) for (const id of ["meal","editMeal","uMeal"]) $(id).append(el("option",{value:v,textContent:n}));
@@ -635,6 +733,7 @@ $("uClose").onclick = () => $("useDlg").close();
 $("uEdit").onclick = () => { $("useDlg").close(); openProduct(using); };
 $("uAdd").onclick = () => {
   const g = num($("uG").value); if (!ready || !g) return;
+  openMeal($("uMeal").value);
   write("d-"+sel, {items:[...items(sel), {...portionOf(using,g), meal:$("uMeal").value, id:Date.now().toString(36)+Math.random().toString(36).slice(2,7)}]});
   $("useDlg").close(); show("today"); toast("Добавлено в дневник");
 };
@@ -867,8 +966,8 @@ $("keySave").onclick = async () => {
   finally { $("keySave").disabled = false; }
 };
 $("keyDel").onclick = () => { GeminiAI.setKey(""); showKey(); $("keyStatus").textContent = "Ключ удалён."; };
-document.querySelectorAll(".toKey").forEach(b => b.onclick = () => { $("addSheet").close(); $("askSheet").close(); $("setDlg").showModal(); $("keyInput").focus(); });
-$("setBtn").onclick = () => $("setDlg").showModal();
+document.querySelectorAll(".toKey").forEach(b => b.onclick = () => { $("addSheet").close(); $("askSheet").close(); $("setDlg").showModal(); setPage("api"); $("keyInput").focus(); });
+$("setBtn").onclick = () => { setPage("menu"); $("setDlg").showModal(); };
 $("setClose").onclick = () => $("setDlg").close();
 showKey();
 wireDictation(GeminiAI.dictation());
@@ -900,6 +999,76 @@ $("srvSave").onclick = () => {
 };
 $("srvOff").onclick = () => { RationSync.save({...RationSync.config(), on:false}); showSync(); $("srvStatus").textContent = "Отключено. Записи на телефоне остались."; };
 showSync();
+
+const TITLES = {menu:"Настройки", profile:"Профиль", theme:"Тема", api:"AI-ассистент (API)", sync:"Связь с Claude"};
+const THEMES = {light:"Светлая", dark:"Тёмная", auto:"Авто, как на телефоне"};
+const profile = () => store.profile || {};
+function themeNow(){ const t = document.documentElement.dataset.theme; return t === "light" || t === "dark" ? t : "auto"; }
+function paintBar(){ document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); }
+function paintTheme(){ document.querySelectorAll("[data-theme-pick]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themePick === themeNow())); paintBar(); }
+function setTheme(t){
+  if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("ration-theme", t); } catch {}
+  paintTheme();
+}
+document.querySelectorAll("[data-theme-pick]").forEach(b => b.onclick = () => setTheme(b.dataset.themePick));
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", paintBar);
+function paintMenu(){
+  const p = profile(), g = goal(), name = [p.name, p.last].filter(Boolean).join(" ");
+  $("avatar").textContent = ((p.name || "")[0] || "") + ((p.last || "")[0] || "") || "Я";
+  $("navProfileSub").textContent = name || "Имя, рост, вес";
+  $("navGoalSub").textContent = g.kcal+" ккал · Б "+g.p+" · Ж "+g.f+" · У "+g.c;
+  $("navThemeSub").textContent = THEMES[themeNow()];
+  $("navApiSub").textContent = GeminiAI.key() ? "Ключ сохранён" : "Ключ не введён";
+  $("navSyncSub").textContent = RationSync.config().on ? "Включена" : "Выключена";
+  $("navDataSub").textContent = "Сохранить или восстановить дневник";
+}
+const PROFILE = {prName:"name", prLast:"last", prSex:"sex", prAge:"age", prHeight:"height", prWeight:"weight", prActivity:"activity", prAim:"aim"};
+let advised = null;
+function fillProfile(){
+  const p = {activity:"1.55", aim:"keep", ...profile()};
+  for (const [id,k] of Object.entries(PROFILE)) $(id).value = p[k] ?? "";
+  advised = null; $("prUse").hidden = true; $("prStatus").textContent = "";
+}
+const readProfile = () => Object.fromEntries(Object.entries(PROFILE).map(([id,k]) => [k, $(id).value.trim()]));
+function setPage(page){
+  for (const k in TITLES) $("set-"+k).hidden = k !== page;
+  $("setTitle").textContent = TITLES[page]; $("setBack").hidden = page === "menu";
+  if (page === "menu") paintMenu();
+  if (page === "profile") fillProfile();
+  if (page === "theme") paintTheme();
+  $("setDlg").scrollTop = 0;
+}
+$("setBack").onclick = () => setPage("menu");
+for (const [id,page] of [["navProfile","profile"],["navTheme","theme"],["navApi","api"],["navSync","sync"]]) $(id).onclick = () => setPage(page);
+$("navGoal").onclick = () => $("goalBtn").click();
+$("goalDlg").addEventListener("close", paintMenu);
+$("navData").onclick = () => { $("setDlg").close(); show("history"); setTimeout(() => $("exportBtn").scrollIntoView({block:"center"}), 50); };
+$("prSave").onclick = () => {
+  if (!ready || loadFailed) return;
+  write("profile", readProfile()); $("prStatus").textContent = "Профиль сохранён.";
+};
+// Mifflin-St Jeor estimate; for adults only
+function advise(p){
+  const age = num(p.age), h = num(p.height), w = num(p.weight);
+  if (!p.sex || !age || !h || !w) return {error:"Заполни пол, возраст, рост и вес."};
+  if (age < 18) return {error:"Расчёт подходит только для взрослых. Норму лучше подобрать с врачом."};
+  if (age > 100 || h < 120 || h > 230 || w < 35 || w > 250) return {error:"Проверь возраст, рост и вес: числа выглядят необычно."};
+  const rest = 10*w + 6.25*h - 5*age + (p.sex === "m" ? 5 : -161), all = rest * (num(p.activity) || 1.55);
+  const kcal = Math.round(Math.max(rest, all * ({lose:.85, gain:1.1}[p.aim] || 1)) / 10) * 10;
+  const protein = r0(Math.min(w * (p.aim === "lose" ? 2 : 1.8), kcal * .35 / 4)), fat = r0(Math.min(w * .9, kcal * .35 / 9));
+  return {goal:{kcal, p:protein, f:fat, c:Math.max(0, r0((kcal - protein*4 - fat*9) / 4))}};
+}
+$("prCalc").onclick = () => {
+  const res = advise(readProfile()); advised = res.goal || null; $("prUse").hidden = !advised;
+  $("prStatus").textContent = res.error || "Примерная норма: "+advised.kcal+" ккал · белки "+advised.p+" г · жиры "+advised.f+" г · углеводы "+advised.c+" г.";
+};
+for (const id in PROFILE) $(id).addEventListener("input", () => { advised = null; $("prUse").hidden = true; });
+$("prUse").onclick = () => {
+  if (!advised || !ready || loadFailed) return;
+  write("profile", readProfile()); write("goal", advised); advised = null; $("prUse").hidden = true; $("prStatus").textContent = "Цель обновлена, профиль сохранён.";
+};
+paintTheme();
 
 let loadFailed = false;
 try { const saved = JSON.parse(localStorage.getItem(KEY) || "{}"); if (saved && typeof saved === "object") store = saved; }
