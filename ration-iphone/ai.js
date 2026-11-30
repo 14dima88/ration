@@ -1,9 +1,9 @@
 // Gemini with the user's own key. The key is kept apart from the diary, so backups never contain it.
 const GeminiAI = (() => {
   const STORE = "tarelka-gemini";
-  // the quick model answers words and voice; photos go to the stronger one. Both think as little as allowed.
+  // the quickest model goes first, for words, voice and photos alike; all think as little as allowed
   const MODELS = {quick: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"],
-                  photo: ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-flash-lite"]};
+                  photo: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"]};
   const THINK = m => m === "gemini-3.8-flash" ? "low" : "minimal";
   const good = {}, missing = new Set();
   let used = "";
@@ -17,8 +17,33 @@ const GeminiAI = (() => {
     try { return JSON.parse(text.slice(a, z + 1)); } catch { throw fail("invalid_json"); }
   }
 
+  const words = body => (body?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
+  // reads the answer piece by piece and reports the text received so far
+  async function stream(r, onText){
+    let rest = "", all = "";
+    const take = line => {
+      if (!line.startsWith("data:")) return;
+      let piece = ""; try { piece = words(JSON.parse(line.slice(5))); } catch {}
+      if (piece) { all += piece; try { onText(all); } catch {} }
+    };
+    const feed = chunk => { const lines = (rest + chunk).split("\n"); rest = lines.pop(); lines.forEach(take); };
+    if (r.body?.getReader) {
+      const reader = r.body.getReader(), decode = new TextDecoder();
+      for (;;) { const {done, value} = await reader.read(); if (done) break; feed(decode.decode(value, {stream: true})); }
+      feed(decode.decode());
+    } else feed(await r.text());
+    take(rest); return all;
+  }
+
+  // the value of a text field in JSON that is still arriving
+  function peek(text, field){
+    const m = text.match(new RegExp('"' + field + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)'));
+    if (!m) return "";
+    try { return JSON.parse('"' + m[1].replace(/\\u[0-9a-fA-F]{0,3}$/, "") + '"'); } catch { return ""; }
+  }
+
   // tries the models in turn: a missing, busy or exhausted one hands over to the next
-  async function ask(parts, signal, {kind = "quick", asJson = false} = {}){
+  async function ask(parts, signal, {kind = "quick", asJson = false, onText = null} = {}){
     if (!key()) throw fail("not_granted");
     let last = fail("no_model");
     const list = MODELS[kind].filter(m => !missing.has(m));
@@ -29,19 +54,19 @@ const GeminiAI = (() => {
       signal?.addEventListener("abort", abort);
       try {
         if (signal?.aborted) throw fail("cancelled");
-        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + (onText ? ":streamGenerateContent?alt=sse" : ":generateContent"), {
           method: "POST", signal: stop.signal,
           headers: {"Content-Type": "application/json", "x-goog-api-key": key()},
           body: JSON.stringify({contents: [{role: "user", parts}],
             generationConfig: {thinkingConfig: {thinkingLevel: THINK(model)}, ...(asJson ? {responseMimeType: "application/json"} : {})}})
         });
-        const body = await r.json().catch(() => null);
+        const body = r.ok && onText ? null : await r.json().catch(() => null);
         if (r.ok) {
-          const text = (body?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
+          const text = onText ? await stream(r, onText) : words(body);
           if (!text) throw fail("request");
           used = good[kind] = model; return text;
         }
-        const msg = String(body?.error?.message || "").slice(0, 200);
+        const msg = String((Array.isArray(body) ? body[0] : body)?.error?.message || "").slice(0, 200);
         if (/location is not supported/i.test(msg)) throw fail("region", msg);
         if (r.status === 401 || /api key/i.test(msg)) throw fail("bad_key", msg);
         if (r.status === 429) { last = fail("rate_limited", msg); continue; }
@@ -63,7 +88,13 @@ const GeminiAI = (() => {
     if (opts.images) parts.push({inline_data: {mime_type: opts.images.type || "image/jpeg", data: await base64(opts.images)}});
     if (opts.audio) parts.push({inline_data: {mime_type: "audio/wav", data: await base64(opts.audio)}});
     parts.push({text: prompt});
-    return parse(await ask(parts, opts.signal, {kind: opts.images ? "photo" : "quick", asJson: true}));
+    return parse(await ask(parts, opts.signal, {kind: opts.images ? "photo" : "quick", asJson: true, onText: opts.onText}));
+  }
+
+  async function transcribe(wav, signal){
+    const text = (await ask([{inline_data: {mime_type: "audio/wav", data: await base64(wav)}},
+      {text: "Запиши дословно, что сказано. Обычно это русская речь о еде. Верни только текст без кавычек и пояснений. Если речи нет, верни слово ПУСТО."}], signal)).trim();
+    return text === "ПУСТО" ? "" : text;
   }
 
   // recording -> 16 kHz mono WAV, a format Gemini accepts from every browser
@@ -108,10 +139,9 @@ const GeminiAI = (() => {
             const wav = await toWav(new Blob(chunks, {type: rec.mimeType}));
             // one request is twice as quick as writing the words down first
             if (on.audio) { set("idle", "done"); if (!drop) on.audio(wav); return done(); }
-            const text = await ask([{inline_data: {mime_type: "audio/wav", data: await base64(wav)}},
-              {text: "Запиши дословно, что сказано. Обычно это русская речь о еде. Верни только текст без кавычек и пояснений. Если речи нет, верни слово ПУСТО."}]);
-            if (text.trim() !== "ПУСТО") on.final({text: " " + text.trim()});
-            set("idle", text.trim() === "ПУСТО" ? "silent" : "done");
+            const text = await transcribe(wav);
+            if (text) on.final({text: " " + text});
+            set("idle", text ? "done" : "silent");
           } catch { set("idle", "upstream_error"); }
           done();
         });
@@ -123,5 +153,5 @@ const GeminiAI = (() => {
     };
   }
 
-  return {key, setKey, json, dictation, model: () => used};
+  return {key, setKey, json, dictation, transcribe, peek, model: () => used};
 })();

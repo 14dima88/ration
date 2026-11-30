@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Рацион</title>
+<link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -183,6 +184,18 @@ nav button[aria-current="page"]{background:var(--sel);color:var(--hi)}
 nav button.fab{width:54px;height:54px;margin-top:0;box-shadow:0 4px 16px rgba(255,122,69,.4)}
 .toast{bottom:calc(100px + env(safe-area-inset-bottom))}
 @media (max-width:359px){nav{left:6px;right:6px}header h1{font-size:23px}}
+#askPic .round,#askVoice .round{align-self:center;width:44px;height:44px;min-height:44px;padding:0}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card2);border-radius:99px;padding:4px}
+.chips button{background:none;padding:6px 2px;min-height:38px;font-size:13px;border-radius:99px}
+.chips button[aria-pressed="true"]{background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on)}
+.typing{align-items:flex-end}
+.typing textarea{min-height:50px;height:50px;max-height:120px;resize:none;border-radius:25px;padding:13px 16px}
+#sendBtn{width:50px;min-height:50px;border-radius:50%;padding:0;font-size:22px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;font-size:11.5px;min-height:62px;border-radius:18px;min-width:0}
+.tool svg{width:24px;height:24px;fill:none;stroke:var(--hi);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool[aria-pressed="true"]{background:var(--bad);color:#fff;animation:pulse 1.2s infinite}
+.tool[aria-pressed="true"] svg{stroke:#fff}
 </style>
 </head>
 <body>
@@ -240,48 +253,19 @@ nav button.fab{width:54px;height:54px;margin-top:0;box-shadow:0 4px 16px rgba(25
 </div></nav>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<dialog id="addSheet" aria-label="Добавить еду"><div>
-  <div class="row"><h2>Добавить еду</h2><button class="fit round" id="addClose" aria-label="Закрыть">✕</button></div>
-  <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
-  <div class="tiles">
-    <button class="tile" id="photoBtn"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="4"/></svg>Фото еды</button>
-    <button class="tile" id="sheetScan"><svg viewBox="0 0 24 24"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M8 8v8M12 8v8M16 8v8"/></svg>Штрихкод</button>
-    <button class="tile" id="sheetCatalog"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>Каталог</button>
-    <button class="tile" id="manualBtn"><svg viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16zM14 6l4 4"/></svg>Вручную</button>
-  </div>
-  <button id="repeatBtn">Повторить вчерашний приём пищи</button>
-  <label>Приём пищи<select id="meal"></select></label>
-  <img class="preview" id="preview" alt="Выбранное фото" hidden>
-  <label>Комментарий или описание без фото<textarea id="text" placeholder="Например: 2 рисовых хлебца и 30 г арахисовой пасты"></textarea></label>
-  <button class="primary" id="calcBtn">Посчитать с AI</button>
-  <button id="stopBtn" hidden>Остановить</button>
-  <div class="small" id="aiStatus" role="status"></div>
-  <button class="toKey">Вставить ключ AI</button>
-  <section id="review" hidden>
-    <h2>Проверь и сохрани</h2>
-    <div class="small" id="aiNote"></div>
-    <div id="drafts" style="display:flex;flex-direction:column;gap:10px"></div>
-    <div id="fixBox" style="display:flex;flex-direction:column;gap:8px">
-      <label>Что исправить<input id="fix" placeholder="Например: хлебцев было два"></label>
-      <button id="fixBtn">Пересчитать с поправкой</button>
-    </div>
-    <button class="primary" id="saveBtn">Сохранить в дневник</button>
-    <button class="danger" id="cancelBtn">Отменить</button>
-  </section>
-</div></dialog>
-
 <dialog id="askSheet" aria-label="AI-ассистент"><div>
   <div class="row"><h2>AI-ассистент</h2><button class="fit round" id="askClose" aria-label="Закрыть">✕</button></div>
-  <div id="chat"><div class="msg">Напиши, надиктуй или пришли фото еды. Например: «Добавь на сегодня то же, что было вчера на завтрак», «Я съел 200 г творога и банан» или «Сколько белка осталось?»</div></div>
+  <div class="chips" id="askMeals" role="group" aria-label="Приём пищи"><button data-ask-meal="breakfast" aria-pressed="false">Завтрак</button><button data-ask-meal="lunch" aria-pressed="false">Обед</button><button data-ask-meal="dinner" aria-pressed="false">Ужин</button><button data-ask-meal="snack" aria-pressed="false">Перекус</button></div>
+  <div id="chat"><div class="msg">Скажи, напиши или сфотографируй, что ты съел. Приём пищи отмечен сверху. Например: «200 г творога и банан» или «то же, что было вчера».</div></div>
   <div id="composer">
   <div class="small" id="askStatus" role="status"></div>
   <button id="micCancel" hidden>Отменить запись</button>
   <button class="toKey">Вставить ключ AI</button>
   <div id="askPic" hidden><img id="askImg" alt="Выбранное фото"><span class="small">Можно добавить слова или сразу отправить.</span><button class="fit round" id="askPicDel" aria-label="Убрать фото">✕</button></div>
   <div id="askVoice" hidden><span class="small">🎤 Голосовое готово, нажми «Отправить».</span><button class="fit round" id="askVoiceDel" aria-label="Убрать голосовое">✕</button></div>
-  <textarea id="askText" aria-label="Сообщение ассистенту" placeholder="Что сделать?"></textarea>
+  <div class="row typing"><textarea id="askText" rows="1" aria-label="Сообщение ассистенту" placeholder="Что ты съел?"></textarea><button class="fit primary" id="sendBtn" aria-label="Отправить">↑</button></div>
   <input type="file" id="askCamFile" accept="image/*" capture="environment" hidden><input type="file" id="askGalFile" accept="image/*" hidden>
-  <div class="row"><button class="fit mic" id="askCam" aria-label="Сделать фото"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="fit mic" id="askGal" aria-label="Фото из галереи"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></button><button class="fit mic" id="micBtn" aria-label="Голосовое сообщение" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="primary" id="sendBtn">Отправить</button></div>
+  <div class="tools"><button class="tool" id="askCam" aria-label="Фото еды"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Фото еды</span></button><button class="tool" id="askGal" aria-label="Фото из галереи"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Галерея</span></button><button class="tool" id="askScan" aria-label="Штрихкод"><svg viewBox="0 0 24 24"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M8 8v8M12 8v8M16 8v8"/></svg><span>Штрихкод</span></button><button class="tool" id="micBtn" aria-label="Голосовое сообщение" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Голос</span></button></div>
   </div>
 </div></dialog>
 
@@ -399,7 +383,7 @@ const shift = (k,n) => { const d = new Date(k+"T12:00:00"); d.setDate(d.getDate(
 let today = key(new Date()), sel = today;
 let store = {};            // doc id -> data
 const KEY = "tarelka-v1";
-let ready = true, drafts = [], editing = null, photo = null, ctl = null, sample = null, canImages = false;
+let ready = true, editing = null, sample = null, canImages = false;
 
 const goal = () => ({...DEFAULT_GOAL, ...(store.goal || {})});
 const items = day => { const a = store["d-"+day]?.items; return Array.isArray(a) ? a : []; };
@@ -442,7 +426,9 @@ function show(view){
   window.scrollTo(0,0);
 }
 const mealByHour = () => { const h = new Date().getHours(); return h<11 ? "breakfast" : h<16 ? "lunch" : h<21 ? "dinner" : "snack"; };
-function openAdd(m){ $("meal").value = m || mealByHour(); $("addSheet").showModal(); }
+let addMeal = null;   // the meal chosen for what is being added
+function setAskMeal(m){ addMeal = m; document.querySelectorAll("[data-ask-meal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.askMeal === m)); }
+function openAdd(m){ setAskMeal(m || mealByHour()); $("askSheet").showModal(); $("chat").scrollTop = $("chat").scrollHeight; }
 let toastTimer;
 function toast(msg){ $("toast").textContent = msg; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(()=>$("toast").hidden=true, 2500); }
 
@@ -494,7 +480,7 @@ function render(){
   }));
   renderHistory(g);
   renderCatalog();
-  $("saveBtn").disabled = $("goalBtn").disabled = $("eSave").disabled = $("eDel").disabled = !ready;
+  $("goalBtn").disabled = $("eSave").disabled = $("eDel").disabled = !ready;
 }
 
 // editable food card; changing grams rescales the rest
@@ -516,12 +502,6 @@ function foodCard(d, onRemove){
   return box;
 }
 
-function showDrafts(){
-  $("review").hidden = !drafts.length;
-  $("drafts").replaceChildren(...drafts.map(d => foodCard(d, () => { drafts = drafts.filter(x=>x!==d); showDrafts(); })));
-}
-function clearAdd(){ drafts=[]; photo=null; $("preview").hidden=true; $("text").value=""; $("fix").value=""; $("file").value=""; $("aiStatus").textContent=""; showDrafts(); }
-
 const ERR = {not_granted:"Сначала вставь ключ Gemini: Настройки, «AI-ассистент (API)».",
   bad_key:"Google не принял ключ. Проверь, что он скопирован целиком, или создай новый.",
   region:"Google не разрешает бесплатный доступ из этого региона. Нужен платный тариф или другой сервис.",
@@ -529,63 +509,7 @@ const ERR = {not_granted:"Сначала вставь ключ Gemini: Наст�
   offline:"Нет связи с Google. Проверь интернет.", image_rejected:"Это фото не подходит. Выбери другое.",
   invalid_json:"Ответ пришёл в неверном виде. Повтори ещё раз.", request:"Google отклонил запрос. Повтори или попробуй другое фото."};
 
-async function analyze(correction){
-  const text = $("text").value.trim();
-  if (!photo && !text) { $("aiStatus").textContent = "Добавь фото или напиши, что ты съел."; return; }
-  if (!sample) { $("aiStatus").textContent = ERR.not_granted; return; }
-  if (photo && !canImages) { $("aiStatus").textContent = ERR.images_unavailable; if (!text) return; }
-  const prompt = "Ты помощник в дневнике питания. Определи еду" + (photo && canImages ? " на фото" : "") + " и оцени, сколько съедено. " +
-    "Если в комментарии указаны вес или количество, они важнее оценки по фото. Если видна этикетка с составом, используй её цифры. " +
-    "Числа kcal, protein, fat, carbs давай на всю порцию, а не на 100 г. Названия по-русски. Если еды нет, верни пустой список items и объясни в note.\n" +
-    'Ответь только JSON: {"items":[{"name":"Рисовый хлебец","grams":8,"kcal":31,"protein":0.6,"fat":0.2,"carbs":6.4}],"note":"что оценено примерно, одно короткое предложение"}\n' +
-    "Комментарий пользователя: " + (text || "нет") +
-    (correction ? "\nПредыдущий расчёт: " + JSON.stringify(drafts) + "\nПоправка пользователя, учти её и верни полный новый список: " + correction : "");
-  ctl = new AbortController();
-  $("calcBtn").disabled = $("fixBtn").disabled = $("saveBtn").disabled = true; $("stopBtn").hidden = false;
-  $("aiStatus").textContent = "Считаю… это может занять до минуты.";
-  try {
-    const opts = {signal:ctl.signal, cache:false};
-    if (photo && canImages) opts.images = photo;
-    const res = await sample.json(prompt, opts);
-    const out = (Array.isArray(res?.items) ? res.items : []).slice(0,20).map(i => ({name:String(i.name||"Еда"), g:r0(num(i.grams)), kcal:r0(num(i.kcal)), p:r1(num(i.protein)), f:r1(num(i.fat)), c:r1(num(i.carbs))}));
-    if (!out.length) { $("aiStatus").textContent = String(res?.note || "Еду распознать не получилось. Попробуй другое фото или опиши словами."); }
-    else { drafts = out; $("aiNote").textContent = "Это оценка. " + String(res.note||""); $("fix").value=""; $("fixBox").hidden=false; $("aiStatus").textContent=""; showDrafts(); $("review").scrollIntoView({behavior:"smooth"}); }
-  } catch (e) {
-    $("aiStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось посчитать. Попробуй ещё раз.");
-  } finally { $("calcBtn").disabled = $("fixBtn").disabled = false; $("stopBtn").hidden = true; render(); }
-}
-
-$("photoBtn").onclick = () => $("file").click();
-$("file").onchange = async () => {
-  const f = $("file").files[0]; if (!f) return;
-  drafts = []; showDrafts();
-  try {
-    const bmp = await createImageBitmap(f), k = Math.min(1, 1400/Math.max(bmp.width,bmp.height));
-    const cv = el("canvas",{width:r0(bmp.width*k), height:r0(bmp.height*k)});
-    cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);
-    photo = await new Promise(ok => cv.toBlob(ok,"image/jpeg",.85));
-    $("preview").src = cv.toDataURL("image/jpeg",.7); $("preview").hidden = false; $("aiStatus").textContent = "Фото готово. Нажми «Посчитать».";
-  } catch { photo = null; $("preview").hidden = true; $("aiStatus").textContent = "Не удалось открыть фото. Выбери другое."; }
-};
-$("calcBtn").onclick = () => analyze("");
-$("fixBtn").onclick = () => { const v = $("fix").value.trim(); if (v) analyze(v); };
-$("stopBtn").onclick = () => ctl?.abort();
-$("manualBtn").onclick = () => { drafts.push({name:"",g:100,kcal:0,p:0,f:0,c:0}); $("aiNote").textContent="Впиши цифры на всю порцию."; $("fixBox").hidden=true; showDrafts(); $("review").scrollIntoView({behavior:"smooth"}); };
-$("cancelBtn").onclick = clearAdd;
-$("repeatBtn").onclick = () => {
-  const meal = $("meal").value, src = items(shift(sel,-1)).filter(i=>i.meal===meal);
-  if (!src.length) { $("aiStatus").textContent = "В этом приёме пищи за предыдущий день записей нет."; return; }
-  openMeal(meal); write("d-"+sel, {items:[...items(sel), ...src.map(i=>({...i, id:Date.now().toString(36)+Math.random().toString(36).slice(2,7)}))]});
-  clearAdd(); $("addSheet").close(); show("today"); toast("Добавлено: "+src.length);
-};
-$("saveBtn").onclick = () => {
-  if (!ready || !drafts.length) return;
-  const meal = $("meal").value;
-  const add = drafts.map(d => ({...d, name:d.name.trim()||"Еда", meal, id:Date.now().toString(36)+Math.random().toString(36).slice(2,7)}));
-  openMeal(meal); write("d-"+sel, {items:[...items(sel), ...add]}); clearAdd(); $("addSheet").close(); show("today"); toast("Сохранено в дневник");
-};
-
-for (const [v,n] of MEALS) for (const id of ["meal","editMeal","uMeal"]) $(id).append(el("option",{value:v,textContent:n}));
+for (const [v,n] of MEALS) for (const id of ["editMeal","uMeal"]) $(id).append(el("option",{value:v,textContent:n}));
 // catalog: values per 100 g
 const BASIC = [["Рисовый хлебец",385,8,3,80,8],["Рис белый, сухой",350,7,1,78,80],["Рис варёный",130,2.7,0.3,28,200],["Макароны, сухие",360,12.5,1.5,72,100],
   ["Овсяные хлопья",370,13,7,60,60],["Картофель варёный",80,2,0.1,17,250],["Куриная грудка, сырая",110,23,1.5,0,200],["Яйцо куриное",145,12.5,10,1,55],
@@ -616,7 +540,7 @@ function sum(){ const d = portionOf(using, num($("uG").value)); $("uSum").textCo
 function openUse(x){
   using = x; $("uName").textContent = x.name;
   $("uPer").textContent = "На 100 г: "+num(x.kcal)+" ккал · Б "+num(x.p)+" · Ж "+num(x.f)+" · У "+num(x.c);
-  $("uG").value = num(x.portion) || 100; $("uMeal").value = $("meal").value || mealByHour(); $("uAdd").disabled = $("uEdit").disabled = !ready; sum(); $("useDlg").showModal();
+  $("uG").value = num(x.portion) || 100; $("uMeal").value = addMeal || mealByHour(); $("uAdd").disabled = $("uEdit").disabled = !ready; sum(); $("useDlg").showModal();
 }
 const P = {name:"pName",code:"pCode",kcal:"pKcal",p:"pP",f:"pF",c:"pC",portion:"pPortion"};
 function openProduct(x, status){
@@ -751,11 +675,11 @@ $("pDel").onclick = () => {
   write("catalog", {items: prodId.startsWith("b") ? [...rest, {id:prodId, hidden:true}] : rest}); $("prodDlg").close();
 };
 
-document.querySelectorAll("nav [data-view]").forEach(b => b.onclick = () => show(b.dataset.view));
+document.querySelectorAll("nav [data-view]").forEach(b => b.onclick = () => { addMeal = null; show(b.dataset.view); });
 $("addBtn").onclick = () => openAdd();
-$("addClose").onclick = () => { ctl?.abort(); $("addSheet").close(); };
-$("sheetScan").onclick = () => { $("addSheet").close(); show("catalog"); startCamera(); };
-$("sheetCatalog").onclick = () => { $("addSheet").close(); show("catalog"); };
+
+
+
 
 function openEdit(id){
   const i = items(sel).find(x=>x.id===id); if (!i) return;
@@ -843,35 +767,58 @@ function apply(actions, box){
     }
   }
 }
+function say(node, text){
+  let part = node.querySelector(".say"); if (!part) { part = el("span",{className:"say"}); node.prepend(part); const img = node.querySelector("img"); if (img) node.prepend(img); }
+  part.textContent = text;
+}
+const toEnd = () => { $("chat").scrollTop = $("chat").scrollHeight; };
 async function send(){
   if (dictation?.active()) await dictation.stop().catch(()=>{});
   const msg = $("askText").value.trim(), pic = askPhoto, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
   if (!sample) { $("askStatus").textContent = ERR.not_granted; return; }
   if (!ready) { $("askStatus").textContent = "Дневник ещё загружается. Повтори через пару секунд."; return; }
-  const diary = {}; for (let n=0;n<14;n++) { const d = shift(today,-n), l = items(d); if (l.length) diary[d] = l.map(({meal,name,g,kcal,p,f,c})=>({meal,name,g,kcal,p,f,c})); }
-  const catalog = products().slice(0,80).map(({name,kcal,p,f,c})=>({name,kcal,p,f,c}));
-  const prompt = "Ты ассистент в личном дневнике питания. Отвечай по-русски, коротко. Сегодня "+today+", вчера "+shift(today,-1)+". На экране открыт день "+sel+".\n"+
+  const meal = addMeal || mealByHour();
+  const diary = {}; for (let n=0;n<7;n++) { const d = shift(today,-n), l = items(d); if (l.length) diary[d] = l.map(({meal,name,g,kcal,p,f,c})=>({meal,name,g,kcal,p,f,c})); }
+  if (!diary[sel] && items(sel).length) diary[sel] = items(sel).map(({meal,name,g,kcal,p,f,c})=>({meal,name,g,kcal,p,f,c}));
+  const catalog = products().slice(0,40).map(({name,kcal,p,f,c})=>({name,kcal,p,f,c}));
+  const prompt = "Ты ассистент в личном дневнике питания. Отвечай по-русски, одним-двумя короткими предложениями. Сегодня "+today+", вчера "+shift(today,-1)+". На экране открыт день "+sel+", выбран приём пищи "+meal+".\n"+
     "Приёмы пищи: breakfast (завтрак), lunch (обед), dinner (ужин), snack (перекус).\n"+
-    "Цель на день: "+JSON.stringify(goal())+"\nДневник за 14 дней: "+JSON.stringify(diary)+"\nКаталог (на 100 г): "+JSON.stringify(catalog)+"\n"+
-    "Предыдущие сообщения: "+JSON.stringify(history_.slice(-6))+"\n"+
-    'Ответь только JSON {"reply":"...","actions":[]}. Виды actions:\n'+
+    "Цель на день: "+JSON.stringify(goal())+"\nДневник за 7 дней: "+JSON.stringify(diary)+"\nКаталог (на 100 г): "+JSON.stringify(catalog)+"\n"+
+    "Предыдущие сообщения: "+JSON.stringify(history_.slice(-4))+"\n"+
+    (voice ? 'Ответь только JSON, поля строго в этом порядке: {"heard":"дословные слова из голосового","reply":"...","actions":[]}.' : 'Ответь только JSON, поля в этом порядке: {"reply":"...","actions":[]}.')+' Виды actions:\n'+
     '{"type":"copy","fromDate":"ГГГГ-ММ-ДД","fromMeal":"breakfast|lunch|dinner|snack|all","toDate":"ГГГГ-ММ-ДД","toMeal":"приём пищи или пусто, чтобы оставить тот же"} - повторить записи из дневника;\n'+
     '{"type":"add","date":"...","meal":"...","items":[{"name":"","grams":0,"kcal":0,"protein":0,"fat":0,"carbs":0}]} - добавить новую еду, числа на всю порцию;\n'+
     '{"type":"delete","date":"...","meal":"... или all","name":"точное название или пусто"};\n{"type":"set_goal","kcal":0,"p":0,"f":0,"c":0}.\n'+
-    "Если дата не названа, это сегодня. Действия делай только когда пользователь об этом просит. Присланное без возражений фото еды считай просьбой записать эту еду. Если непонятно, что или сколько, задай вопрос и верни пустой actions. "+
-    "Страница сама выполнит действия и покажет результат, поэтому в reply не перечисляй их и не пиши, что уже сделано.\nСообщение пользователя: "+(msg || (voice ? "(голосовое сообщение приложено)" : "(без текста, только фото)"))+(voice ? '\nПриложено голосовое сообщение, обычно по-русски и о еде: выполни то, что в нём сказано. Добавь в JSON поле "heard" с дословными словами из записи. Если речи нет, heard пустой и actions пустой.' : "")+(pic ? "\nК сообщению приложено фото. Определи еду или продукт и съеденное количество (с этикетки бери значения с упаковки). Если пользователь только спрашивает или просит не записывать, actions пустой; иначе добавь действием add, приём пищи из сообщения, а если не назван, "+mealByHour()+". В reply коротко напиши, что видно, и что вес и цифры это оценка. Если на фото не еда, скажи об этом и верни пустой actions." : "");
-  const mine = bubble(msg || (voice ? "🎤 Голосовое сообщение" : ""), true); setAskVoice(null); if (pic) mine.prepend(el("img",{src:pic.url, alt:"Отправленное фото"})); setAskPhoto(null); $("askText").value = ""; mine.scrollIntoView({block:"nearest"}); $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController();
+    "Если дата не названа, это открытый на экране день. Если приём пищи не назван, это выбранный приём пищи. Рассказ о съеденной еде считай просьбой записать её. Присланное без возражений фото еды тоже. Остальные действия делай только по просьбе. Если непонятно, что или сколько, задай вопрос и верни пустой actions. "+
+    "Страница сама выполнит действия и покажет результат, поэтому в reply не перечисляй их и не пиши, что уже сделано.\nСообщение пользователя: "+(msg || (voice ? "(голосовое сообщение приложено)" : "(без текста, только фото)"))+
+    (voice ? "\nПриложено голосовое сообщение, обычно по-русски и о еде: выполни то, что в нём сказано. Если речи нет, heard пустой и actions пустой." : "")+
+    (pic ? "\nК сообщению приложено фото. Определи еду или продукт и съеденное количество (с этикетки бери значения с упаковки). Если пользователь только спрашивает или просит не записывать, actions пустой; иначе добавь действием add. В reply коротко напиши, что видно, и что вес и цифры это оценка. Если на фото не еда, скажи об этом и верни пустой actions." : "");
+  const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Распознаю…" : ""));
+  if (pic) mine.prepend(el("img",{src:pic.url, alt:"Отправленное фото"}));
+  setAskVoice(null); setAskPhoto(null); $("askText").value = ""; $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
+  let box = null, heard = "";
+  const spoken = text => { heard = text; say(mine, [msg, text].filter(Boolean).join(" ")); };
+  const onText = text => {
+    if (voice) { const h = GeminiAI.peek(text,"heard"); if (h) spoken(h); }
+    const r = GeminiAI.peek(text,"reply"); if (r) { box ||= bubble(""); say(box, r); $("askStatus").textContent = ""; }
+    toEnd();
+  };
   try {
-    const res = await sample.json(prompt, {signal:askCtl.signal, cache:false, ...(pic ? {images:pic.blob} : {}), ...(voice ? {audio:voice} : {})});
-    const heard = voice ? String(res.heard || "").trim() : "";
-    if (voice && !heard && !msg && !pic) { mine.remove(); $("askStatus").textContent = MIC_ERR.silent; return; }
-    if (heard) mine.textContent = (msg ? msg+" " : "")+heard, pic && mine.prepend(el("img",{src:pic.url, alt:"Отправленное фото"}));
+    const res = await sample.json(prompt, {signal:askCtl.signal, cache:false, onText, ...(pic ? {images:pic.blob} : {}), ...(voice ? {audio:voice} : {})});
     const reply = String(res?.reply || ""), actions = Array.isArray(res?.actions) ? res.actions : [];
-    const box = bubble(reply || (actions.length ? "Вот что получилось:" : "Не понял запрос. Скажи по-другому."));
-    apply(actions, box); box.scrollIntoView({block:"nearest"});
+    if (voice) {
+      const said = String(res?.heard || "").trim();
+      if (said) spoken(said);
+      else if (res?.heard === "" && !actions.length && !msg && !pic) { mine.remove(); box?.remove(); $("askStatus").textContent = MIC_ERR.silent; return; }
+      // the model skipped the words: write them down separately, without holding up the answer
+      else { say(mine, msg || "🎤 Голосовое сообщение"); sample.transcribe(voice).then(t => { if (t) spoken(t); }).catch(()=>{}); }
+    }
+    box ||= bubble(""); say(box, reply || (actions.length ? "Вот что получилось:" : "Не понял запрос. Скажи по-другому."));
+    for (const a of actions) if (a?.type === "add") openMeal(a.meal);
+    apply(actions, box); toEnd();
     history_.push({user:(pic?"[фото] ":"")+[msg,heard].filter(Boolean).join(" "), assistant:reply}); $("askStatus").textContent = "";
   } catch (e) {
-    mine.remove(); if (!$("askText").value) $("askText").value = msg; if (pic && !askPhoto) setAskPhoto(pic); if (voice && !askVoice) setAskVoice(voice); $("askStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
+    mine.remove(); box?.remove(); if (!$("askText").value) $("askText").value = msg; if (pic && !askPhoto) setAskPhoto(pic); if (voice && !askVoice) setAskVoice(voice); $("askStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
   } finally { $("sendBtn").disabled = false; }
 }
 const KEYBOARD_MIC = "Здесь кнопка диктовки недоступна. Нажми на значок микрофона на клавиатуре телефона и говори.";
@@ -895,7 +842,9 @@ $("micBtn").onclick = () => {
   if (dictation.active()) dictation.stop().catch(()=>{});
   else dictation.start().catch(e => { if (MIC_ERR[e.code]) $("askStatus").textContent = MIC_ERR[e.code]; });
 };
-$("askBtn").onclick = () => $("askSheet").showModal();
+$("askBtn").onclick = () => openAdd();
+document.querySelectorAll("[data-ask-meal]").forEach(b => b.onclick = () => setAskMeal(b.dataset.askMeal));
+$("askScan").onclick = () => { $("askSheet").close(); show("catalog"); startCamera(); };
 $("askClose").onclick = () => $("askSheet").close();
 $("askSheet").addEventListener("close", () => { dictation?.cancel(); });
 $("sendBtn").onclick = send;
@@ -918,7 +867,7 @@ async function pickAskPhoto(input){
   const file = input.files[0]; input.value = ""; if (!file) return;
   const run = ++askPickRun;
   try {
-    const cv = await toCanvas(file,1280,false), blob = await new Promise(ok => cv.toBlob(ok,"image/jpeg",.8));
+    const cv = await toCanvas(file,1024,false), blob = await new Promise(ok => cv.toBlob(ok,"image/jpeg",.8));
     if (run !== askPickRun) return;
     setAskPhoto({blob, url:cv.toDataURL("image/jpeg",.6)}); $("askStatus").textContent = ""; $("askPic").scrollIntoView({block:"nearest"});
   } catch { $("askStatus").textContent = "Не удалось открыть фото. Выбери другое."; }
@@ -966,7 +915,7 @@ $("keySave").onclick = async () => {
   finally { $("keySave").disabled = false; }
 };
 $("keyDel").onclick = () => { GeminiAI.setKey(""); showKey(); $("keyStatus").textContent = "Ключ удалён."; };
-document.querySelectorAll(".toKey").forEach(b => b.onclick = () => { $("addSheet").close(); $("askSheet").close(); $("setDlg").showModal(); setPage("api"); $("keyInput").focus(); });
+document.querySelectorAll(".toKey").forEach(b => b.onclick = () => { $("askSheet").close(); $("setDlg").showModal(); setPage("api"); $("keyInput").focus(); });
 $("setBtn").onclick = () => { setPage("menu"); $("setDlg").showModal(); };
 $("setClose").onclick = () => $("setDlg").close();
 showKey();
