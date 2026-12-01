@@ -1,11 +1,19 @@
 // Gemini with the user's own key. The key is kept apart from the diary, so backups never contain it.
 const GeminiAI = (() => {
   const STORE = "tarelka-gemini";
-  // the quickest model goes first, for words, voice and photos alike; all think as little as allowed
-  const MODELS = {quick: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"],
-                  photo: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"]};
-  const THINK = m => m === "gemini-3.8-flash" ? "low" : "minimal";
-  const good = {}, missing = new Set();
+  // "smart" asks the strongest free model first and lets it think; "fast" asks the quickest one
+  const SMART = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+  const FAST = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
+  const MODE = "ration-ai-mode";
+  const mode = () => { try { return localStorage.getItem(MODE) === "fast" ? "fast" : "smart"; } catch { return "smart"; } };
+  const setMode = m => { try { localStorage.setItem(MODE, m); } catch {} };
+  function think(model, smart, photo){
+    if (model === "gemini-4-hydrogen") return photo ? "medium" : "low";
+    if (model === "gemini-3.8-flash") return smart && photo ? "medium" : "low";
+    return smart && photo ? "low" : "minimal";
+  }
+  // a model that is missing or out of quota rests for a while, then is asked again
+  const rest_ = new Map(), missing = new Set();
   let used = "";
   const key = () => { try { return localStorage.getItem(STORE) || ""; } catch { return ""; } };
   const setKey = v => { try { v ? localStorage.setItem(STORE, v) : localStorage.removeItem(STORE); return true; } catch { return false; } };
@@ -46,11 +54,13 @@ const GeminiAI = (() => {
   async function ask(parts, signal, {kind = "quick", asJson = false, onText = null} = {}){
     if (!key()) throw fail("not_granted");
     let last = fail("no_model");
-    const list = MODELS[kind].filter(m => !missing.has(m));
-    for (const model of good[kind] ? [good[kind], ...list.filter(m => m !== good[kind])] : list.length ? list : MODELS[kind]) {
+    // plain transcription is always done quickly
+    const smart = kind !== "words" && mode() === "smart", photo = kind === "photo", all = smart ? SMART : FAST;
+    const list = all.filter(m => !missing.has(m) && !(rest_.get(m) > Date.now()));
+    for (const model of list.length ? list : all) {
       const stop = new AbortController(); let timedOut = false;
       const abort = () => stop.abort();
-      const timer = setTimeout(() => { timedOut = true; stop.abort(); }, kind === "photo" ? 40000 : 25000);
+      const timer = setTimeout(() => { timedOut = true; stop.abort(); }, smart ? (photo ? 60000 : 35000) : (photo ? 40000 : 25000));
       signal?.addEventListener("abort", abort);
       try {
         if (signal?.aborted) throw fail("cancelled");
@@ -58,24 +68,27 @@ const GeminiAI = (() => {
           method: "POST", signal: stop.signal,
           headers: {"Content-Type": "application/json", "x-goog-api-key": key()},
           body: JSON.stringify({contents: [{role: "user", parts}],
-            generationConfig: {thinkingConfig: {thinkingLevel: THINK(model)}, ...(asJson ? {responseMimeType: "application/json"} : {})}})
+            generationConfig: {thinkingConfig: {thinkingLevel: think(model, smart, photo)}, ...(asJson ? {responseMimeType: "application/json"} : {})}})
         });
         const body = r.ok && onText ? null : await r.json().catch(() => null);
         if (r.ok) {
           const text = onText ? await stream(r, onText) : words(body);
           if (!text) throw fail("request");
-          used = good[kind] = model; return text;
+          used = model; return text;
         }
         const msg = String((Array.isArray(body) ? body[0] : body)?.error?.message || "").slice(0, 200);
         if (/location is not supported/i.test(msg)) throw fail("region", msg);
         if (r.status === 401 || /api key/i.test(msg)) throw fail("bad_key", msg);
-        if (r.status === 429) { last = fail("rate_limited", msg); continue; }
+        if (r.status === 429) { rest_.set(model, Date.now() + 60000); last = fail("rate_limited", msg); continue; }
         if (r.status === 404) missing.add(model);
+        if (r.status === 403 || r.status >= 500) rest_.set(model, Date.now() + 60000);
         if (r.status === 403 || r.status === 404 || r.status >= 500 || /thinking/i.test(msg)) { last = fail("no_model", msg); continue; }
+        // a model may refuse a kind of input that the next one accepts
+        if (r.status === 400) { last = fail("request", msg); continue; }
         throw fail("request", msg);
       } catch (e) {
         if (signal?.aborted) throw fail("cancelled");
-        if (timedOut) { last = fail("no_model"); continue; }
+        if (timedOut) { rest_.set(model, Date.now() + 60000); last = fail("no_model"); continue; }
         if (e.code) throw e;
         throw fail("offline");
       } finally { clearTimeout(timer); signal?.removeEventListener("abort", abort); }
@@ -93,7 +106,7 @@ const GeminiAI = (() => {
 
   async function transcribe(wav, signal){
     const text = (await ask([{inline_data: {mime_type: "audio/wav", data: await base64(wav)}},
-      {text: "Запиши дословно, что сказано. Обычно это русская речь о еде. Верни только текст без кавычек и пояснений. Если речи нет, верни слово ПУСТО."}], signal)).trim();
+      {text: "Запиши дословно, что сказано. Обычно это русская речь о еде. Верни только текст без кавычек и пояснений. Если речи нет, верни слово ПУСТО."}], signal, {kind: "words"})).trim();
     return text === "ПУСТО" ? "" : text;
   }
 
@@ -153,5 +166,5 @@ const GeminiAI = (() => {
     };
   }
 
-  return {key, setKey, json, dictation, transcribe, peek, model: () => used};
+  return {key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode};
 })();
