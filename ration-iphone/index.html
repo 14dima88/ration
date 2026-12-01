@@ -318,7 +318,7 @@ button:active{filter:none}
   </div>
   <div class="page" id="set-api" hidden>
     <section class="card"><b>Как отвечать</b><div class="seg two" role="group" aria-label="Режим AI"><button data-ai-mode="smart">Умный</button><button data-ai-mode="fast">Быстрый</button></div>
-      <div class="small">«Умный» сначала спрашивает Gemini 4 Hydrogen: точнее, но дольше. Если бесплатный лимит кончился, отвечает следующая модель. Название модели видно под каждым ответом.</div></section>
+      <div class="small">«Умный» спрашивает Gemini 4 Hydrogen про фото: точнее, но дольше. Слова и голос всегда обрабатываются быстрой моделью. Если бесплатный лимит кончился, отвечает следующая модель. Название модели видно под каждым ответом.</div></section>
     <section class="card" id="aiCard">      <div class="small" id="keyState"></div>
       <label>Введите API-ключ (Google AI Studio)<input id="keyInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ сюда"></label>
       <button class="primary" id="keySave">Сохранить и проверить</button>
@@ -927,7 +927,7 @@ async function send(){
   };
   try {
     const known = memory().length ? "\nЧто ты уже узнал об этом пользователе от него самого (это важнее твоих догадок): "+JSON.stringify(memory()) : "";
-    const rules = "\nЗаписывай только то, что пользователь назвал или что действительно видно на фото, ничего не придумывай. Названные им граммы и цифры бери точно. Свои продукты из каталога и дневника узнавай и бери их значения. Калории должны сходиться с белками, жирами и углеводами."+
+    const rules = "\nЗаписывай только то, что пользователь назвал или что действительно видно на фото, ничего не придумывай. Названные им граммы и цифры бери точно. Название продукта и его состояние (сырой, вареный, жареный, запеченный, сухой, с кожурой и т.п.) бери ровно так, как сказал пользователь, и пиши в name; калории считай именно для этого состояния (сырая картошка около 77 ккал на 100 г, вареная около 86). Не меняй продукт на похожий и не добавляй того, чего он не называл. Свои продукты из каталога и дневника узнавай и бери их значения. Калории должны сходиться с белками, жирами и углеводами."+
       '\nЕщё два вида actions:\n{"type":"update","date":"...","meal":"...","name":"точное название записи в дневнике","set":{"name":"","grams":0,"kcal":0,"protein":0,"fat":0,"carbs":0}} - исправить уже записанное, в set только то, что меняется (при смене продукта дай все поля);\n{"type":"remember","note":"короткое правило на будущее"}.\n'+
       "Когда пользователь поправляет тебя (не тот продукт, вес или калории), исправь и обязательно добавь remember: что было перепутано и как правильно. Так же запоминай его обычные порции, марки продуктов и свои блюда, о которых он рассказал. Разовые события и сведения о здоровье не запоминай.";
     const check = seen ? "\nРазбирая фото: каждый продукт отдельной позицией; вес оцени по размеру тарелки, приборов, рук или упаковки; учти видимое масло и соусы. Если не уверен, что это за продукт, выбери самый вероятный и в reply коротко скажи, в чём сомневаешься, и спроси." : "";
@@ -962,13 +962,14 @@ async function send(){
 }
 const KEYBOARD_MIC = "Здесь кнопка диктовки недоступна. Нажми на значок микрофона на клавиатуре телефона и говори.";
 const MIC_ERR = {processing:"", no_key:ERR.not_granted, silent:"Речь не расслышана. Попробуй ещё раз.", done:"", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
+let dictBase = ""; const fitText = () => { const t = $("askText"); t.style.height = "auto"; t.style.height = Math.min(120, t.scrollHeight)+"px"; };
 function wireDictation(d){
   dictation = d; if (!d) return;
-  d.onPartial(({text}) => { if (text) $("askStatus").textContent = "Слышу: "+text; });
+  d.onPartial(({text}) => { if (text && dictation.active()) { $("askText").value = (dictBase+" "+text).trim(); fitText(); } });
   d.onAudio(wav => { if ($("askSheet").open) { setAskVoice(wav); send(); } });
-  d.onFinal(({text}) => { $("askText").value = ($("askText").value + text).trimStart(); });
+  d.onFinal(({text}) => { $("askText").value = (dictBase+text).trim(); fitText(); if ($("askSheet").open) send(); });
   d.onState(({state,reason}) => {
-    $("micBtn").setAttribute("aria-pressed", state!=="idle");
+    $("micBtn").setAttribute("aria-pressed", state!=="idle"); if (state==="starting") dictBase = $("askText").value.trim();
     $("micCancel").hidden = state!=="listening"; clearInterval(recTimer);
     if (state==="listening") { const from = Date.now(); const tick = () => { const n = Math.floor((Date.now()-from)/1000); $("askStatus").textContent = "Записываю 0:"+String(Math.min(n,59)).padStart(2,"0")+". Нажми на микрофон, чтобы отправить."; }; tick(); recTimer = setInterval(tick, 500); }
     if (state==="processing") $("askStatus").textContent = "Распознаю речь…";

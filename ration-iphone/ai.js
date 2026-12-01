@@ -55,7 +55,7 @@ const GeminiAI = (() => {
     if (!key()) throw fail("not_granted");
     let last = fail("no_model");
     // plain transcription is always done quickly
-    const smart = kind !== "words" && mode() === "smart", photo = kind === "photo", all = smart ? SMART : FAST;
+    const photo = kind === "photo", smart = photo && mode() === "smart", all = smart ? SMART : FAST;
     const list = all.filter(m => !missing.has(m) && !(rest_.get(m) > Date.now()));
     for (const model of list.length ? list : all) {
       const stop = new AbortController(); let timedOut = false;
@@ -128,7 +128,7 @@ const GeminiAI = (() => {
   // microphone button: record, then let Gemini write down the words
   function dictation(){
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
-    let rec = null, state = "idle", limit = 0, finished = Promise.resolve(), drop = false;
+    let rec = null, state = "idle", limit = 0, finished = Promise.resolve(), drop = false, live = 0, busy = false, ending = false;
     const on = {partial() {}, final() {}, state() {}, audio: null};
     const set = (s, reason) => { state = s; on.state({state: s, reason}); };
     return {
@@ -141,28 +141,39 @@ const GeminiAI = (() => {
         let stream;
         try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
         catch { set("idle", "not_granted"); return; }
-        const chunks = []; drop = false;
+        const chunks = []; drop = false; ending = false; busy = false;
         rec = new MediaRecorder(stream);
         rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
         finished = new Promise(done => rec.onstop = async () => {
-          clearTimeout(limit); stream.getTracks().forEach(t => t.stop());
+          clearTimeout(limit); clearInterval(live); ending = true; stream.getTracks().forEach(t => t.stop());
           if (drop) { set("idle"); return done(); }
           set("processing");
           try {
             const wav = await toWav(new Blob(chunks, {type: rec.mimeType}));
-            // one request is twice as quick as writing the words down first
-            if (on.audio) { set("idle", "done"); if (!drop) on.audio(wav); return done(); }
-            const text = await transcribe(wav);
+            let text = null;
+            try { text = await transcribe(wav); } catch {}
+            if (drop) { set("idle"); return done(); }
+            // the words could not be written down: send the recording itself
+            if (text === null && on.audio) { set("idle", "done"); on.audio(wav); return done(); }
+            if (text === null) throw 0;
             if (text) on.final({text: " " + text});
             set("idle", text ? "done" : "silent");
           } catch { set("idle", "upstream_error"); }
           done();
         });
-        rec.start(); set("listening");
+        rec.start(1000); set("listening");
+        // while the person speaks, the recording so far is written down again and again
+        live = setInterval(async () => {
+          if (busy || ending || chunks.length < 2) return; busy = true;
+          try {
+            const text = await transcribe(await toWav(new Blob(chunks.slice(), {type: rec.mimeType})));
+            if (!ending && !drop && text) on.partial({text});
+          } catch {} finally { busy = false; }
+        }, 2500);
         limit = setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 60000);
       },
       async stop(){ if (rec?.state === "recording") rec.stop(); await finished; },
-      cancel(){ drop = true; if (rec?.state === "recording") rec.stop(); }
+      cancel(){ drop = true; clearInterval(live); if (rec?.state === "recording") rec.stop(); }
     };
   }
 
