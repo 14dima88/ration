@@ -4,20 +4,22 @@ const GeminiAI = (() => {
   // "smart" asks the strongest free model first and lets it think; "fast" asks the quickest one
   const SMART = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   const FAST = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
-  // the final written-down speech is checked by a stronger model than the live preview
+  // the live preview uses the lightest models, so it does not eat the quota of the ones that answer
+  const LIVE = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
+  // typed and spoken requests in "smart" mode, and words that must be written down exactly
   const WORDS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   const MODE = "ration-ai-mode";
   const mode = () => { try { return localStorage.getItem(MODE) === "fast" ? "fast" : "smart"; } catch { return "smart"; } };
   const setMode = m => { try { localStorage.setItem(MODE, m); } catch {} };
   // how speech is written down: "gemini" (recording sent to Gemini) or "apple" (the phone's own recognition, words appear at once)
   const VOICE = "ration-voice";
-  const voice = () => { try { return localStorage.getItem(VOICE) === "apple" ? "apple" : "gemini"; } catch { return "gemini"; } };
+  const voice = () => { try { return localStorage.getItem(VOICE) === "gemini" ? "gemini" : "apple"; } catch { return "apple"; } };
   const setVoice = v => { try { localStorage.setItem(VOICE, v === "apple" ? "apple" : "gemini"); } catch {} };
   const appleSpeech = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
   function think(model, smart, photo){
     if (model === "gemini-4-hydrogen") return photo ? "medium" : "low";
     if (model === "gemini-3.8-flash") return smart && photo ? "medium" : "low";
-    return smart && photo ? "low" : "minimal";
+    return smart ? "low" : "minimal";
   }
   // a model that is missing or out of quota rests for a while, then is asked again
   const rest_ = new Map(), missing = new Set();
@@ -62,7 +64,8 @@ const GeminiAI = (() => {
     if (!key()) throw fail("not_granted");
     let last = fail("no_model");
     // plain transcription is always done quickly
-    const photo = kind === "photo", smart = photo && mode() === "smart", all = smart ? SMART : kind === "final" ? WORDS : FAST;
+    const photo = kind === "photo", smart = kind === "voice" || ((photo || kind === "quick") && mode() === "smart");
+    const all = kind === "words" ? LIVE : kind === "final" || kind === "voice" ? WORDS : !smart ? FAST : photo ? SMART : WORDS;
     const list = all.filter(m => !missing.has(m) && !(rest_.get(m) > Date.now()));
     for (const model of list.length ? list : all) {
       const stop = new AbortController(); let timedOut = false;
@@ -108,7 +111,7 @@ const GeminiAI = (() => {
     if (opts.images) parts.push({inline_data: {mime_type: opts.images.type || "image/jpeg", data: await base64(opts.images)}});
     if (opts.audio) parts.push({inline_data: {mime_type: "audio/wav", data: await base64(opts.audio)}});
     parts.push({text: prompt});
-    return parse(await ask(parts, opts.signal, {kind: opts.images ? "photo" : "quick", asJson: true, onText: opts.onText}));
+    return parse(await ask(parts, opts.signal, {kind: opts.images ? "photo" : opts.audio || opts.spoken ? "voice" : "quick", asJson: true, onText: opts.onText}));
   }
 
   async function transcribe(wav, signal, final = false){
@@ -144,10 +147,10 @@ const GeminiAI = (() => {
       warm = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
       return warm;
     };
-    const on = {partial() {}, final() {}, state() {}, audio: null};
+    const on = {partial() {}, state() {}, audio: null};
     const set = (s, reason) => { state = s; on.state({state: s, reason}); };
     return {
-      onPartial: f => on.partial = f, onFinal: f => on.final = f, onState: f => on.state = f, onAudio: f => on.audio = f,
+      onPartial: f => on.partial = f, onState: f => on.state = f, onAudio: f => on.audio = f,
       active: () => state !== "idle",
       async start(){
         if (state !== "idle") return;
@@ -165,19 +168,14 @@ const GeminiAI = (() => {
           set("processing");
           try {
             const wav = await toWav(new Blob(chunks, {type: rec.mimeType}));
-            let text = null;
-            try { text = await transcribe(wav, undefined, true); } catch {}
             if (drop) { set("idle"); return done(); }
-            // the words could not be written down: send the recording itself
-            if (text === null && on.audio) { set("idle", "done"); on.audio(wav); return done(); }
-            if (text === null) throw 0;
-            if (text) on.final({text: " " + text});
-            set("idle", text ? "done" : "silent");
+            // the recording goes to the assistant as it is: one request hears and answers
+            set("idle", "done"); on.audio?.(wav);
           } catch { set("idle", "upstream_error"); }
           done();
         });
         rec.start(1000); set("listening");
-        // while the person speaks, the recording so far is written down again and again, the next pass right after the last one
+        // while the person speaks, the recording so far is written down again and again, with a pause between passes to spare the free quota
         const pass = async () => {
           if (ending) return;
           if (chunks.length >= 2) {
@@ -187,7 +185,7 @@ const GeminiAI = (() => {
               if (!ending && !drop && text) on.partial({text});
             } catch {} finally { busy = false; }
           }
-          if (!ending) live = setTimeout(pass, 400);
+          if (!ending) live = setTimeout(pass, 2500);
         };
         live = setTimeout(pass, 1500);
         limit = setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 60000);
@@ -250,7 +248,7 @@ const GeminiAI = (() => {
     a?.onFail(() => { if (g) { cur = g; g.start(); } });
     return {
       onPartial: f => { g?.onPartial(f); a?.onPartial(f); },
-      onFinal: f => { g?.onFinal(f); a?.onFinal(f); },
+      onFinal: f => a?.onFinal(f),
       onState: f => { g?.onState(f); a?.onState(f); },
       onAudio: f => { g?.onAudio(f); },
       active: () => cur.active() || !!(g?.active() || a?.active()),
