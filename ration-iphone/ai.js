@@ -4,9 +4,16 @@ const GeminiAI = (() => {
   // "smart" asks the strongest free model first and lets it think; "fast" asks the quickest one
   const SMART = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   const FAST = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
+  // the final written-down speech is checked by a stronger model than the live preview
+  const WORDS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   const MODE = "ration-ai-mode";
   const mode = () => { try { return localStorage.getItem(MODE) === "fast" ? "fast" : "smart"; } catch { return "smart"; } };
   const setMode = m => { try { localStorage.setItem(MODE, m); } catch {} };
+  // how speech is written down: "gemini" (recording sent to Gemini) or "apple" (the phone's own recognition, words appear at once)
+  const VOICE = "ration-voice";
+  const voice = () => { try { return localStorage.getItem(VOICE) === "apple" ? "apple" : "gemini"; } catch { return "gemini"; } };
+  const setVoice = v => { try { localStorage.setItem(VOICE, v === "apple" ? "apple" : "gemini"); } catch {} };
+  const appleSpeech = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
   function think(model, smart, photo){
     if (model === "gemini-4-hydrogen") return photo ? "medium" : "low";
     if (model === "gemini-3.8-flash") return smart && photo ? "medium" : "low";
@@ -55,7 +62,7 @@ const GeminiAI = (() => {
     if (!key()) throw fail("not_granted");
     let last = fail("no_model");
     // plain transcription is always done quickly
-    const photo = kind === "photo", smart = photo && mode() === "smart", all = smart ? SMART : FAST;
+    const photo = kind === "photo", smart = photo && mode() === "smart", all = smart ? SMART : kind === "final" ? WORDS : FAST;
     const list = all.filter(m => !missing.has(m) && !(rest_.get(m) > Date.now()));
     for (const model of list.length ? list : all) {
       const stop = new AbortController(); let timedOut = false;
@@ -104,9 +111,9 @@ const GeminiAI = (() => {
     return parse(await ask(parts, opts.signal, {kind: opts.images ? "photo" : "quick", asJson: true, onText: opts.onText}));
   }
 
-  async function transcribe(wav, signal){
+  async function transcribe(wav, signal, final = false){
     const text = (await ask([{inline_data: {mime_type: "audio/wav", data: await base64(wav)}},
-      {text: "Запиши дословно, что сказано. Обычно это русская речь о еде. Верни только текст без кавычек и пояснений. Если речи нет, верни слово ПУСТО."}], signal, {kind: "words"})).trim();
+      {text: "Запиши дословно, что сказано. Обычно это русская (иногда украинская) речь о еде: команда записать продукт, его вес или объём. Числа пиши цифрами, полностью, не теряя ни одной цифры (шестьдесят три = 63), единицы пиши словами (грамм, миллилитров), название продукта не пропускай. Начало и конец фразы важны. Верни только текст без кавычек и пояснений. Если речи нет, верни слово ПУСТО."}], signal, {kind: final ? "final" : "words"})).trim();
     return text === "ПУСТО" ? "" : text;
   }
 
@@ -126,9 +133,17 @@ const GeminiAI = (() => {
   }
 
   // microphone button: record, then let Gemini write down the words
-  function dictation(){
+  function geminiDictation(){
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
-    let rec = null, state = "idle", limit = 0, finished = Promise.resolve(), drop = false, live = 0, busy = false, ending = false;
+    let rec = null, state = "idle", limit = 0, finished = Promise.resolve(), drop = false, live = 0, busy = false, ending = false, stopping = false, warm = null, warmOff = 0;
+    // the microphone stays open for a short while, so the next recording starts at once and the first word is not lost
+    const release = () => { clearTimeout(warmOff); warm?.getTracks().forEach(t => t.stop()); warm = null; };
+    const mic = async () => {
+      clearTimeout(warmOff);
+      if (warm && warm.getAudioTracks().some(t => t.readyState === "live")) return warm;
+      warm = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+      return warm;
+    };
     const on = {partial() {}, final() {}, state() {}, audio: null};
     const set = (s, reason) => { state = s; on.state({state: s, reason}); };
     return {
@@ -139,19 +154,19 @@ const GeminiAI = (() => {
         if (!key()) { set("idle", "no_key"); return; }
         set("starting");
         let stream;
-        try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
-        catch { set("idle", "not_granted"); return; }
-        const chunks = []; drop = false; ending = false; busy = false;
+        try { stream = await mic(); }
+        catch { release(); set("idle", "not_granted"); return; }
+        const chunks = []; drop = false; ending = false; busy = false; stopping = false;
         rec = new MediaRecorder(stream);
         rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
         finished = new Promise(done => rec.onstop = async () => {
-          clearTimeout(limit); clearInterval(live); ending = true; stream.getTracks().forEach(t => t.stop());
+          clearTimeout(limit); clearTimeout(live); ending = true; warmOff = setTimeout(release, 45000);
           if (drop) { set("idle"); return done(); }
           set("processing");
           try {
             const wav = await toWav(new Blob(chunks, {type: rec.mimeType}));
             let text = null;
-            try { text = await transcribe(wav); } catch {}
+            try { text = await transcribe(wav, undefined, true); } catch {}
             if (drop) { set("idle"); return done(); }
             // the words could not be written down: send the recording itself
             if (text === null && on.audio) { set("idle", "done"); on.audio(wav); return done(); }
@@ -162,20 +177,92 @@ const GeminiAI = (() => {
           done();
         });
         rec.start(1000); set("listening");
-        // while the person speaks, the recording so far is written down again and again
-        live = setInterval(async () => {
-          if (busy || ending || chunks.length < 2) return; busy = true;
-          try {
-            const text = await transcribe(await toWav(new Blob(chunks.slice(), {type: rec.mimeType})));
-            if (!ending && !drop && text) on.partial({text});
-          } catch {} finally { busy = false; }
-        }, 2500);
+        // while the person speaks, the recording so far is written down again and again, the next pass right after the last one
+        const pass = async () => {
+          if (ending) return;
+          if (chunks.length >= 2) {
+            busy = true;
+            try {
+              const text = await transcribe(await toWav(new Blob(chunks.slice(), {type: rec.mimeType})));
+              if (!ending && !drop && text) on.partial({text});
+            } catch {} finally { busy = false; }
+          }
+          if (!ending) live = setTimeout(pass, 400);
+        };
+        live = setTimeout(pass, 1500);
         limit = setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 60000);
       },
-      async stop(){ if (rec?.state === "recording") rec.stop(); await finished; },
-      cancel(){ drop = true; clearInterval(live); if (rec?.state === "recording") rec.stop(); }
+      // the last word is often still being spoken when the button is pressed: record a moment longer
+      async stop(){
+        if (rec?.state === "recording" && !stopping) { stopping = true; await new Promise(r => setTimeout(r, 600)); if (rec?.state === "recording") rec.stop(); }
+        await finished;
+      },
+      cancel(){ drop = true; clearTimeout(live); if (rec?.state === "recording") rec.stop(); release(); }
     };
   }
 
-  return {key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode};
+  // the phone's own speech recognition: the words appear while the person speaks
+  function appleDictation(SR){
+    let rec = null, state = "idle", drop = false, heard = false, said = "", broken = false, userStop = false, limit = 0, done = () => {}, finished = Promise.resolve();
+    const on = {partial() {}, final() {}, state() {}, fail() {}};
+    const set = (s, reason) => { state = s; on.state({state: s, reason}); };
+    return {
+      onPartial: f => on.partial = f, onFinal: f => on.final = f, onState: f => on.state = f, onFail: f => on.fail = f,
+      broken: () => broken, active: () => state !== "idle",
+      async start(){
+        if (state !== "idle") return;
+        set("starting"); drop = false; heard = false; said = ""; userStop = false;
+        finished = new Promise(r => done = r);
+        try { rec = new SR(); } catch { broken = true; set("idle"); done(); return on.fail(); }
+        rec.lang = "ru-RU"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+        rec.onstart = () => { if (state === "starting") set("listening"); };
+        rec.onresult = e => {
+          let text = "";
+          for (let i = 0; i < e.results.length; i++) text += (i ? " " : "") + e.results[i][0].transcript.trim();
+          said = text.trim(); heard = true; if (!drop && said) on.partial({text: said});
+        };
+        rec.onerror = e => {
+          // the phone refused the recognizer before anything was heard: go back to the recording way
+          if (!heard && (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "language-not-supported" || e.error === "audio-capture")) { broken = true; drop = true; }
+        };
+        rec.onend = () => {
+          clearTimeout(limit);
+          if (broken && !heard) { set("idle"); done(); on.fail(); return; }
+          if (drop) { set("idle"); return done(); }
+          set("processing");
+          if (said) { on.final({text: " " + said}); set("idle", "done"); } else set("idle", "silent");
+          done();
+        };
+        try { rec.start(); } catch { broken = true; set("idle"); done(); return on.fail(); }
+        limit = setTimeout(() => { try { rec.stop(); } catch {} }, 60000);
+      },
+      async stop(){ if (state === "listening" || state === "starting") { userStop = true; try { rec.stop(); } catch {} } await finished; },
+      cancel(){ drop = true; clearTimeout(limit); if (state !== "idle") { try { rec.abort(); } catch {} } }
+    };
+  }
+
+  // one microphone button, two ways to write down speech; the Apple way falls back to the recording way on any refusal
+  function dictation(){
+    const g = geminiDictation(), SR = appleSpeech();
+    if (!g && !SR) return null;
+    const a = SR ? appleDictation(SR) : null;
+    let cur = g || a;
+    a?.onFail(() => { if (g) { cur = g; g.start(); } });
+    return {
+      onPartial: f => { g?.onPartial(f); a?.onPartial(f); },
+      onFinal: f => { g?.onFinal(f); a?.onFinal(f); },
+      onState: f => { g?.onState(f); a?.onState(f); },
+      onAudio: f => { g?.onAudio(f); },
+      active: () => cur.active() || !!(g?.active() || a?.active()),
+      async start(){
+        const useApple = voice() === "apple" && a && !a.broken();
+        cur = useApple ? a : (g || a);
+        return cur.start();
+      },
+      async stop(){ return (a?.active() ? a : cur).stop(); },
+      cancel(){ g?.cancel(); a?.cancel(); }
+    };
+  }
+
+  return {key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode, voice, setVoice, appleSpeech: () => !!appleSpeech()};
 })();

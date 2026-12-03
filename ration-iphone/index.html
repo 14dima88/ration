@@ -319,6 +319,8 @@ button:active{filter:none}
   <div class="page" id="set-api" hidden>
     <section class="card"><b>Как отвечать</b><div class="seg two" role="group" aria-label="Режим AI"><button data-ai-mode="smart">Умный</button><button data-ai-mode="fast">Быстрый</button></div>
       <div class="small">«Умный» спрашивает Gemini 4 Hydrogen про фото: точнее, но дольше. Слова и голос всегда обрабатываются быстрой моделью. Если бесплатный лимит кончился, отвечает следующая модель. Название модели видно под каждым ответом.</div></section>
+    <section class="card"><b>Распознавание голоса</b><div class="seg two" role="group" aria-label="Распознавание голоса"><button data-voice="gemini">Gemini</button><button data-voice="apple">Apple</button></div>
+      <div class="small" id="voiceNote">«Apple» показывает слова сразу, пока ты говоришь, и отправляет после паузы или нажатия на микрофон. Если телефон откажет, приложение само вернётся к записи через Gemini.</div></section>
     <section class="card" id="aiCard">      <div class="small" id="keyState"></div>
       <label>Введите API-ключ (Google AI Studio)<input id="keyInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ сюда"></label>
       <button class="primary" id="keySave">Сохранить и проверить</button>
@@ -392,6 +394,7 @@ button:active{filter:none}
 
 <script src="zxing.js" defer></script>
 <script src="ai.js"></script>
+<script>if (typeof GeminiAI === "undefined") window.GeminiAI = {key:() => "", setKey:() => false, json:async () => { throw Object.assign(new Error("offline"), {code:"offline"}); }, dictation:() => null, transcribe:async () => "", peek:() => "", model:() => "", mode:() => "fast", setMode(){}, voice:() => "gemini", setVoice(){}, appleSpeech:() => false};</script>
 <script src="sync.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -1128,12 +1131,17 @@ function setPage(page){
   if (page === "profile") fillProfile();
   if (page === "theme") paintTheme();
   if (page === "memory") paintMemory();
-  if (page === "api") paintMode();
+  if (page === "api") { paintMode(); paintVoice(); }
   $("setDlg").scrollTop = 0;
 }
 $("setBack").onclick = () => setPage("menu");
 function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.aiMode === GeminiAI.mode())); }
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
+function paintVoice(){
+  document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
+  if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
+}
+document.querySelectorAll("[data-voice]").forEach(b => b.onclick = () => { GeminiAI.setVoice(b.dataset.voice); paintVoice(); });
 function paintMemory(){
   $("memList").replaceChildren(...memory().slice().reverse().map(n => el("div",{className:"mem"}, el("span",{textContent:n}),
     el("button",{className:"fit round", textContent:"✕", ariaLabel:"Забыть: "+n, onclick:() => { forget(n); paintMemory(); }}))));
