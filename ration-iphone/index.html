@@ -220,7 +220,7 @@ button:active{filter:none}
   <div class="banner" id="banner" role="status" hidden></div>
 
   <div class="view" id="view-today">
-    <header><h1 id="dateLabel"></h1><div class="pillbar glass"><button id="prev" aria-label="Предыдущий день">‹</button><button id="next" aria-label="Следующий день">›</button></div><button class="avatar" id="setBtn" aria-label="Настройки">Я</button></header>
+    <header><h1 id="dateLabel"></h1><div class="pillbar glass"><button id="prev" aria-label="Предыдущий день">‹</button><button id="next" aria-label="Следующий день">›</button></div><button class="avatar" id="setBtn" aria-label="Настройки"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
     <div class="week" id="week"></div>
     <div class="streak small" id="streak" hidden></div>
     <section class="card summary">
@@ -438,9 +438,10 @@ const ICONS = {breakfast:'<path d="M12 3v3M5.6 8.6l2 2M18.4 8.6l-2 2M3 17h18M7 1
   snack:'<path d="M12 8c-5-3-8 1-7 6s4 8 7 6c3 2 6-1 7-6s-2-9-7-6zM12 8c0-3 1-4 3-5"/>'};
 const MEAL_COLOR = {breakfast:"#f2a91f", lunch:"#2f9ff0", dinner:"#ee7d5a", snack:"#9b66d6"};
 // which meals are unfolded is remembered on this phone
-const openMeals = new Set((() => { try { const a = JSON.parse(localStorage.getItem("ration-open")); return Array.isArray(a) ? a : []; } catch { return []; } })());
+// only one meal stays open: opening another one closes the rest
+const openMeals = new Set((() => { try { const a = JSON.parse(localStorage.getItem("ration-open")); return Array.isArray(a) ? a.slice(-1) : []; } catch { return []; } })());
 function keepOpen(){ try { localStorage.setItem("ration-open", JSON.stringify([...openMeals])); } catch {} }
-function openMeal(m){ openMeals.add(m); keepOpen(); }
+function openMeal(m){ openMeals.clear(); openMeals.add(m); keepOpen(); }
 function renderHistory(g){
   const days = [...Array(14)].map((_,n) => shift(today, n-13)), sums = days.map(d => total(items(d)));
   const max = Math.max(g.kcal, ...sums.map(x=>x.kcal));
@@ -490,7 +491,7 @@ function render(){
     ico.innerHTML = '<svg viewBox="0 0 24 24">'+ICONS[m]+'</svg>'; // fixed icons only
     ico.style.color = MEAL_COLOR[m];
     const sum = total(own);
-    const toggle = el("button",{className:"mealtoggle",onclick:()=>{ openMeals.has(m) ? openMeals.delete(m) : openMeals.add(m); keepOpen(); render(); }},
+    const toggle = el("button",{className:"mealtoggle",onclick:()=>{ if (openMeals.has(m)) openMeals.delete(m); else { openMeals.clear(); openMeals.add(m); } keepOpen(); render(); }},
       ico, el("span",{}, el("h2",{textContent:name}), el("div",{className:"small",textContent: own.length ? r0(sum.kcal)+" ккал · Б "+r0(sum.p)+" · Ж "+r0(sum.f)+" · У "+r0(sum.c) : ""})), el("i",{className:"chev"}));
     toggle.setAttribute("aria-expanded", open); toggle.dataset.meal = m;
     const plus = el("button",{className:"plus",textContent:"+",onclick:()=>openAdd(m)}); plus.setAttribute("aria-label","Добавить: "+name);
@@ -506,7 +507,6 @@ function render(){
   $("streak").hidden = run < 2;
   $("streak").replaceChildren(el("b",{textContent:run+" 🔥"}), el("span",{textContent:"Записываешь еду без перерыва: "+run+" дн."}));
   const p_ = store.profile || {};
-  $("setBtn").textContent = ((p_.name||"")[0]||"") + ((p_.last||"")[0]||"") || "Я";
   const days = [...Array(7)].map((_,n) => shift(today, n-6));
   $("week").replaceChildren(...days.map(d => {
     const k = total(items(d)).kcal, date = new Date(d+"T12:00:00"), num_ = el("b",{textContent:date.getDate()});
