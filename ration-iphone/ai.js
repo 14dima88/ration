@@ -8,13 +8,19 @@ const GeminiAI = (() => {
   const LIVE = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
   // typed and spoken requests in "smart" mode, and words that must be written down exactly
   const WORDS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-  const MODE = "ration-ai-mode";
-  const mode = () => { try { return localStorage.getItem(MODE) === "fast" ? "fast" : "smart"; } catch { return "smart"; } };
+  // "auto": easy requests go to the quick model, hard ones to the strong one, and a slow answer is overtaken by the quick one
+  const MODE = "ration-ai-mode2";
+  const mode = () => { try { const m = localStorage.getItem(MODE); return m === "fast" || m === "smart" ? m : "auto"; } catch { return "auto"; } };
   const setMode = m => { try { localStorage.setItem(MODE, m); } catch {} };
   // how speech is written down: "gemini" (recording sent to Gemini) or "apple" (the phone's own recognition, words appear at once)
   const VOICE = "ration-voice";
-  const voice = () => { try { return localStorage.getItem(VOICE) === "gemini" ? "gemini" : "apple"; } catch { return "apple"; } };
-  const setVoice = v => { try { localStorage.setItem(VOICE, v === "apple" ? "apple" : "gemini"); } catch {} };
+  // "auto": the phone writes the words at once and a recording goes along, so Gemini can correct misheard words
+  const voice = () => { try { const v = localStorage.getItem(VOICE); return v === "gemini" || v === "apple" ? v : "auto"; } catch { return "auto"; } };
+  const setVoice = v => { try { localStorage.setItem(VOICE, v === "apple" || v === "gemini" ? v : "auto"); if (v === "auto") localStorage.removeItem(NOBOTH); } catch {} };
+  // set when this phone refused to listen and record at the same time
+  const NOBOTH = "ration-noboth";
+  const noBoth = () => { try { return localStorage.getItem(NOBOTH) === "1"; } catch { return false; } };
+  const markNoBoth = () => { try { localStorage.setItem(NOBOTH, "1"); } catch {} };
   const appleSpeech = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
   function think(model, smart, photo){
     if (model === "gemini-4-hydrogen") return photo ? "medium" : "low";
@@ -59,51 +65,100 @@ const GeminiAI = (() => {
     try { return JSON.parse('"' + m[1].replace(/\\u[0-9a-fA-F]{0,3}$/, "") + '"'); } catch { return ""; }
   }
 
-  // tries the models in turn: a missing, busy or exhausted one hands over to the next
-  async function ask(parts, signal, {kind = "quick", asJson = false, onText = null} = {}){
+  // one request to one model; resolves with the full text
+  async function once(model, parts, signal, {smart, photo, asJson, onText, claim}){
+    const stop = new AbortController(); let timedOut = false;
+    const abort = () => stop.abort();
+    const timer = setTimeout(() => { timedOut = true; stop.abort(); }, smart ? (photo ? 45000 : 30000) : (photo ? 30000 : 20000));
+    signal.addEventListener("abort", abort);
+    try {
+      if (signal.aborted) throw fail("cancelled");
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + (onText ? ":streamGenerateContent?alt=sse" : ":generateContent"), {
+        method: "POST", signal: stop.signal,
+        headers: {"Content-Type": "application/json", "x-goog-api-key": key()},
+        body: JSON.stringify({contents: [{role: "user", parts}],
+          generationConfig: {thinkingConfig: {thinkingLevel: think(model, smart, photo)}, ...(asJson ? {responseMimeType: "application/json"} : {})}})
+      });
+      const body = r.ok && onText ? null : await r.json().catch(() => null);
+      if (r.ok) {
+        // the first model to start writing wins; the others are stopped
+        const text = onText ? await stream(r, t => { if (claim()) onText(t); }) : words(body);
+        if (!text) throw fail("request");
+        return text;
+      }
+      const msg = String((Array.isArray(body) ? body[0] : body)?.error?.message || "").slice(0, 200);
+      if (/location is not supported/i.test(msg)) throw fail("region", msg);
+      if (r.status === 401 || /api key/i.test(msg)) throw fail("bad_key", msg);
+      if (r.status === 429) { rest_.set(model, Date.now() + 60000); throw fail("rate_limited", msg); }
+      if (r.status === 404) missing.add(model);
+      if (r.status === 403 || r.status >= 500) rest_.set(model, Date.now() + 60000);
+      if (r.status === 403 || r.status === 404 || r.status >= 500 || /thinking/i.test(msg)) throw fail("no_model", msg);
+      throw fail("request", msg);
+    } catch (e) {
+      if (signal.aborted) throw fail("cancelled");
+      if (timedOut) { rest_.set(model, Date.now() + 60000); throw fail("no_model"); }
+      if (e.code) throw e;
+      throw fail("offline");
+    } finally { clearTimeout(timer); signal.removeEventListener("abort", abort); }
+  }
+
+  const usable = list => { const l = list.filter(m => !missing.has(m) && !(rest_.get(m) > Date.now())); return l.length ? l : list; };
+
+  // which models answer and when the backup joins in
+  function plan(kind, simple){
+    const m = mode(), photo = kind === "photo";
+    if (kind === "words") return {a: LIVE, smart: false};
+    if (kind === "final") return {a: WORDS, smart: true, b: FAST, after: 6000};
+    if (m === "fast") return {a: FAST, smart: false};
+    if (photo) return {a: SMART, smart: true, b: FAST, after: m === "auto" ? 9000 : 20000};
+    if (m === "auto" && simple) return {a: FAST, smart: false, b: FAST.slice(1), after: 5000};
+    return {a: WORDS, smart: true, b: FAST, after: m === "auto" ? 5000 : 15000};
+  }
+
+  // a lane walks its models in turn; a second lane with quick models starts if the first is slow to answer
+  async function ask(parts, outer, {kind = "quick", asJson = false, onText = null, simple = false} = {}){
     if (!key()) throw fail("not_granted");
-    let last = fail("no_model");
-    // plain transcription is always done quickly
-    const photo = kind === "photo", smart = kind === "voice" || ((photo || kind === "quick") && mode() === "smart");
-    const all = kind === "words" ? LIVE : kind === "final" || kind === "voice" ? WORDS : !smart ? FAST : photo ? SMART : WORDS;
-    const list = all.filter(m => !missing.has(m) && !(rest_.get(m) > Date.now()));
-    for (const model of list.length ? list : all) {
-      const stop = new AbortController(); let timedOut = false;
-      const abort = () => stop.abort();
-      const timer = setTimeout(() => { timedOut = true; stop.abort(); }, smart ? (photo ? 60000 : 35000) : (photo ? 40000 : 25000));
-      signal?.addEventListener("abort", abort);
-      try {
-        if (signal?.aborted) throw fail("cancelled");
-        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + (onText ? ":streamGenerateContent?alt=sse" : ":generateContent"), {
-          method: "POST", signal: stop.signal,
-          headers: {"Content-Type": "application/json", "x-goog-api-key": key()},
-          body: JSON.stringify({contents: [{role: "user", parts}],
-            generationConfig: {thinkingConfig: {thinkingLevel: think(model, smart, photo)}, ...(asJson ? {responseMimeType: "application/json"} : {})}})
-        });
-        const body = r.ok && onText ? null : await r.json().catch(() => null);
-        if (r.ok) {
-          const text = onText ? await stream(r, onText) : words(body);
-          if (!text) throw fail("request");
-          used = model; return text;
+    const photo = kind === "photo", p = plan(kind, simple);
+    const signal = outer || new AbortController().signal;
+    let owner = 0, lastErr = fail("no_model"), hedge = 0;
+    const ctl = [new AbortController(), new AbortController()];
+    const relay = () => ctl.forEach(c => c.abort()); signal.addEventListener("abort", relay);
+    const lane = async (id, list, smart) => {
+      const claim = () => { if (!owner) { owner = id; ctl[2 - id].abort(); clearTimeout(hedge); } return owner === id; };
+      for (const model of list) {
+        if (owner && owner !== id) throw fail("lost");
+        try {
+          const text = await once(model, parts, ctl[id - 1].signal, {smart, photo, asJson, onText, claim});
+          if (!claim()) throw fail("lost");
+          return {text, model};
+        } catch (e) {
+          if (e.code === "region" || e.code === "bad_key") throw e;
+          if (e.code === "cancelled" || e.code === "lost") throw e;
+          if (owner === id) throw e; // it had started writing: do not mix answers
+          lastErr = e; if (e.code === "offline") throw e;
         }
-        const msg = String((Array.isArray(body) ? body[0] : body)?.error?.message || "").slice(0, 200);
-        if (/location is not supported/i.test(msg)) throw fail("region", msg);
-        if (r.status === 401 || /api key/i.test(msg)) throw fail("bad_key", msg);
-        if (r.status === 429) { rest_.set(model, Date.now() + 60000); last = fail("rate_limited", msg); continue; }
-        if (r.status === 404) missing.add(model);
-        if (r.status === 403 || r.status >= 500) rest_.set(model, Date.now() + 60000);
-        if (r.status === 403 || r.status === 404 || r.status >= 500 || /thinking/i.test(msg)) { last = fail("no_model", msg); continue; }
-        // a model may refuse a kind of input that the next one accepts
-        if (r.status === 400) { last = fail("request", msg); continue; }
-        throw fail("request", msg);
-      } catch (e) {
-        if (signal?.aborted) throw fail("cancelled");
-        if (timedOut) { rest_.set(model, Date.now() + 60000); last = fail("no_model"); continue; }
-        if (e.code) throw e;
-        throw fail("offline");
-      } finally { clearTimeout(timer); signal?.removeEventListener("abort", abort); }
-    }
-    throw last;
+      }
+      throw lastErr;
+    };
+    try {
+      const first = usable(p.a), backup = p.b ? usable(p.b).filter(m => m !== first[0]) : [];
+      let started2 = false, pending = 0;
+      const res = await new Promise((ok, no) => {
+        const start2 = () => { if (!backup.length || started2 || owner || signal.aborted) return; started2 = true; clearTimeout(hedge); run(2, backup, false); };
+        const run = (id, list, smart) => {
+          pending++;
+          lane(id, list, smart).then(ok, e => {
+            if (e.code === "region" || e.code === "bad_key") return no(e);
+            if (e.code !== "lost" && e.code !== "cancelled") lastErr = e;
+            pending--; if (id === 1) start2();
+            if (pending === 0) no(signal.aborted ? fail("cancelled") : lastErr);
+          });
+        };
+        run(1, first, p.smart);
+        if (backup.length) hedge = setTimeout(start2, p.after);
+      });
+      used = res.model; return res.text;
+    } finally { clearTimeout(hedge); signal.removeEventListener("abort", relay); }
   }
 
   async function json(prompt, opts = {}){
@@ -111,7 +166,7 @@ const GeminiAI = (() => {
     if (opts.images) parts.push({inline_data: {mime_type: opts.images.type || "image/jpeg", data: await base64(opts.images)}});
     if (opts.audio) parts.push({inline_data: {mime_type: "audio/wav", data: await base64(opts.audio)}});
     parts.push({text: prompt});
-    return parse(await ask(parts, opts.signal, {kind: opts.images ? "photo" : opts.audio || opts.spoken ? "voice" : "quick", asJson: true, onText: opts.onText}));
+    return parse(await ask(parts, opts.signal, {kind: opts.images ? "photo" : "quick", simple: !opts.images && !!opts.simple, asJson: true, onText: opts.onText}));
   }
 
   async function transcribe(wav, signal, final = false){
@@ -202,14 +257,16 @@ const GeminiAI = (() => {
   // the phone's own speech recognition: the words appear while the person speaks
   function appleDictation(SR){
     let rec = null, state = "idle", drop = false, heard = false, said = "", broken = false, userStop = false, limit = 0, done = () => {}, finished = Promise.resolve();
-    const on = {partial() {}, final() {}, state() {}, fail() {}};
+    const on = {partial() {}, final() {}, state() {}, fail() {}, empty: () => false};
     const set = (s, reason) => { state = s; on.state({state: s, reason}); };
+    let began = 0;
     return {
-      onPartial: f => on.partial = f, onFinal: f => on.final = f, onState: f => on.state = f, onFail: f => on.fail = f,
+      onPartial: f => on.partial = f, onFinal: f => on.final = f, onState: f => on.state = f, onFail: f => on.fail = f, onEmpty: f => on.empty = f,
+      quickEnd: () => !heard && !userStop && Date.now() - began < 1500,
       broken: () => broken, active: () => state !== "idle",
       async start(){
         if (state !== "idle") return;
-        set("starting"); drop = false; heard = false; said = ""; userStop = false;
+        set("starting"); drop = false; heard = false; said = ""; userStop = false; began = Date.now();
         finished = new Promise(r => done = r);
         try { rec = new SR(); } catch { broken = true; set("idle"); done(); return on.fail(); }
         rec.lang = "ru-RU"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
@@ -228,7 +285,7 @@ const GeminiAI = (() => {
           if (broken && !heard) { set("idle"); done(); on.fail(); return; }
           if (drop) { set("idle"); return done(); }
           set("processing");
-          if (said) { on.final({text: " " + said}); set("idle", "done"); } else set("idle", "silent");
+          if (said) { on.final({text: " " + said}); set("idle", "done"); } else if (on.empty()) set("idle", "done"); else set("idle", "silent");
           done();
         };
         try { rec.start(); } catch { broken = true; set("idle"); done(); return on.fail(); }
@@ -239,26 +296,62 @@ const GeminiAI = (() => {
     };
   }
 
-  // one microphone button, two ways to write down speech; the Apple way falls back to the recording way on any refusal
+  // a quiet recording next to the phone's recognition; gives the WAV when stopped
+  function sideRecorder(){
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
+    let rec = null, stream = null, chunks = [], from = 0;
+    const off = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; };
+    return {
+      async start(){
+        chunks = []; stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+        rec = new MediaRecorder(stream); rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+        rec.start(500); from = Date.now();
+      },
+      running: () => rec?.state === "recording",
+      async stop(){
+        if (!rec || rec.state !== "recording") { off(); return null; }
+        const r = rec; await new Promise(ok => { r.onstop = ok; r.stop(); }); off();
+        if (Date.now() - from < 600 || !chunks.length) return null;
+        try { return await toWav(new Blob(chunks, {type: r.mimeType})); } catch { return null; }
+      },
+      cancel(){ try { if (rec?.state === "recording") rec.stop(); } catch {} off(); }
+    };
+  }
+
+  // one microphone button; the Apple way falls back to the recording way on any refusal
   function dictation(){
     const g = geminiDictation(), SR = appleSpeech();
     if (!g && !SR) return null;
-    const a = SR ? appleDictation(SR) : null;
-    let cur = g || a;
-    a?.onFail(() => { if (g) { cur = g; g.start(); } });
+    const a = SR ? appleDictation(SR) : null, side = a && g ? sideRecorder() : null;
+    let cur = g || a, both = false, onFinal = () => {}, onAudio = () => {};
+    const fallback = () => { side?.cancel(); if (both) markNoBoth(); both = false; if (g) { cur = g; g.start(); } };
+    a?.onFail(fallback);
+    a?.onFinal(async ({text}) => { const wav = both ? await side.stop().catch(() => null) : null; both = false; onFinal({text, audio: wav}); });
+    a?.onEmpty(() => {
+      if (!both) return false;
+      // ended at once without a word: the phone does not allow both at the same time
+      if (a.quickEnd()) { both = false; markNoBoth(); side.cancel(); setTimeout(() => { if (g) { cur = g; g.start(); } }, 0); return true; }
+      both = false; side.stop().then(wav => onAudio(wav)).catch(() => onAudio(null)); return true;
+    });
+    g?.onAudio(wav => onAudio(wav));
     return {
       onPartial: f => { g?.onPartial(f); a?.onPartial(f); },
-      onFinal: f => a?.onFinal(f),
+      onFinal: f => onFinal = f,
       onState: f => { g?.onState(f); a?.onState(f); },
-      onAudio: f => { g?.onAudio(f); },
+      onAudio: f => onAudio = f,
       active: () => cur.active() || !!(g?.active() || a?.active()),
       async start(){
-        const useApple = voice() === "apple" && a && !a.broken();
-        cur = useApple ? a : (g || a);
-        return cur.start();
+        const v = voice();
+        if (v !== "gemini" && a && !a.broken()) {
+          cur = a; both = false;
+          await a.start();
+          if (v === "auto" && side && !noBoth() && a.active()) { both = true; side.start().catch(() => { both = false; }); }
+          return;
+        }
+        cur = g || a; return cur.start();
       },
       async stop(){ return (a?.active() ? a : cur).stop(); },
-      cancel(){ g?.cancel(); a?.cancel(); }
+      cancel(){ both = false; side?.cancel(); g?.cancel(); a?.cancel(); }
     };
   }
 
