@@ -97,7 +97,7 @@ nav button[aria-current="page"]{color:var(--hi)}
 nav button.fab{justify-self:center;width:62px;height:62px;border-radius:50%;margin-top:-30px;justify-content:center;background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on);box-shadow:0 8px 24px rgba(255,122,69,.45)}
 nav .fab svg{width:30px;height:30px;stroke-width:2.6}
 dialog{background:var(--card);color:var(--ink);border:0;border-radius:28px 28px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:92vh;margin:auto auto 0;overflow:auto}
-dialog[open]{animation:up .16s cubic-bezier(.2,.8,.2,1)}
+dialog[open]{animation:up .16s cubic-bezier(.2,.8,.2,1);box-shadow:0 90px 0 0 var(--card)}
 @keyframes up{from{transform:translateY(60px)}to{transform:none}}
 dialog::backdrop{background:rgba(0,0,0,.65)}
 dialog::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 14px}
@@ -321,7 +321,8 @@ button:active{filter:none}
       <div class="small">«Авто» само решает: простую запись («150 г риса») отдаёт быстрой модели, фото, вопросы и правки — умной. Если умная молчит дольше 5 секунд (с фото 9), параллельно включается быстрая, и ты получаешь тот ответ, что пришёл первым. «Умный» и «Быстрый» оставляют одну сторону. Название модели видно под каждым ответом.</div></section>
     <section class="card"><b>Распознавание голоса</b><div class="seg" role="group" aria-label="Распознавание голоса"><button data-voice="keyboard">Клавиатура</button><button data-voice="auto">Авто</button><button data-voice="apple">Apple</button><button data-voice="gemini">Gemini</button><button data-voice="groq">Groq</button></div>
       <div class="small" id="voiceNote">«Клавиатура»: кнопка микрофона открывает клавиатуру, а диктуешь ты значком микрофона на ней: это настоящая диктовка iPhone, самая точная. Слова остаются в поле, их можно поправить и нажать «Отправить». Остальные режимы работают через само приложение. «Groq»: запись, расшифровка только в Whisper (нужен ключ Groq ниже); слова появляются в поле по ходу с задержкой в пару секунд. «Gemini»: запись, расшифровка только в Gemini. «Авто»: слова сразу пишет Apple, а Gemini исправляет в них неверно услышанные названия еды и числа, сверяясь с твоим каталогом и дневником. «Apple» — то же, «Gemini» — вместо Apple звук записывается и расшифровывается в Gemini. После остановки микрофона текст остаётся в поле: поправь его, если нужно, и нажми «Отправить».</div>
-      <details class="small"><summary>Журнал голоса</summary><div id="voiceLog" style="white-space:pre-wrap;margin-top:6px"></div></details></section>
+      <details class="small"><summary>Журнал голоса</summary><div id="voiceLog" style="white-space:pre-wrap;margin-top:6px"></div></details>
+      <details class="small"><summary>Размеры экрана</summary><div id="screenInfo" style="white-space:pre-wrap;margin-top:6px"></div></details></section>
     <section class="card" id="aiCard">      <div class="small" id="keyState"></div>
       <label>Введите API-ключ (Google AI Studio)<input id="keyInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ сюда"></label>
       <button class="primary" id="keySave">Сохранить и проверить</button>
@@ -1270,6 +1271,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
+  { const v = window.visualViewport; $("screenInfo").textContent = "экран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет"); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
