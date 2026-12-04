@@ -1,5 +1,5 @@
 // saved copy first; a new version replaces it as a whole
-const CACHE = "ration-25";
+const CACHE = "ration-26";
 const FILES = ["./","index.html","ai.js","sync.js","zxing.js","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache:"reload"})))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(all => Promise.all(all.filter(k => /^ration-\d+$/.test(k) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

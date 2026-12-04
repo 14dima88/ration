@@ -113,6 +113,7 @@ dialog>div,#review{display:flex;flex-direction:column;gap:12px}
 .mic{width:56px;min-height:56px;border-radius:50%;padding:0;display:grid;place-items:center}
 dialog{overscroll-behavior:contain}
 body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+html.sheet{background:var(--card)}
 #askSheet[open]{display:flex;flex-direction:column;overflow:hidden;height:92vh;height:92dvh}
 #askSheet>div{flex:1 1 auto;min-height:0}
 #askSheet #chat{overflow-y:auto;min-height:60px;flex:1 1 auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -1108,6 +1109,8 @@ document.querySelectorAll("dialog").forEach(d => { if (d.id !== "camDlg") swipeC
 let lockY = null;
 function lockPage(){
   const open = !!document.querySelector("dialog[open]"), b = document.body;
+  // while a sheet is open the whole page background takes the sheet colour: a gap under the sheet then looks like part of it
+  document.documentElement.classList.toggle("sheet", open);
   if (open && lockY === null) { lockY = scrollY; b.style.top = -lockY+"px"; b.classList.add("locked"); }
   else if (!open && lockY !== null) { b.classList.remove("locked"); b.style.top = ""; scrollTo(0, lockY); lockY = null; }
 }
