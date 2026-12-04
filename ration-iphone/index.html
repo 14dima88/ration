@@ -1016,8 +1016,10 @@ const KEYBOARD_MIC = "Здесь кнопка диктовки недоступ�
 const MIC_ERR = {processing:"", no_key:ERR.not_granted, silent:"Речь не расслышана. Попробуй ещё раз.", done:"", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
 let dictBase = "", micBase = "", micText = false;
 const CHECK_TEXT = "Проверь текст, поправь, если нужно, и нажми «Отправить»."; const fitText = () => { const t = $("askText"); t.style.height = "auto"; t.style.height = Math.min(120, t.scrollHeight)+"px"; };
+let switchNote = "", switching = false;
 function wireDictation(d){
   dictation = d; if (!d) return;
+  d.onSwitch?.(() => { switchNote = "Apple не расслышал, теперь слушает Gemini. Повтори, пожалуйста. "; switching = true; });
   d.onPartial(({text}) => { if (text && dictation.active()) { $("askText").value = (dictBase+" "+text).trim(); fitText(); } });
   // the rough live preview is removed: the recording itself is what gets sent
   // recording way: the words are written into the box first, so they can be corrected before sending
@@ -1035,9 +1037,11 @@ function wireDictation(d){
   d.onState(({state,reason}) => {
     $("micBtn").setAttribute("aria-pressed", state!=="idle"); if (state==="starting") dictBase = $("askText").value.trim();
     $("micCancel").hidden = state!=="listening"; clearInterval(recTimer);
-    if (state==="listening") { const from = Date.now(); const tick = () => { const n = Math.floor((Date.now()-from)/1000); $("askStatus").textContent = "Записываю 0:"+String(Math.min(n,59)).padStart(2,"0")+". Нажми на микрофон, чтобы отправить."; }; tick(); recTimer = setInterval(tick, 500); }
+    if (state==="listening") { const from = Date.now(); const tick = () => { const n = Math.floor((Date.now()-from)/1000); $("askStatus").textContent = switchNote+"Записываю 0:"+String(Math.min(n,59)).padStart(2,"0")+". Нажми на микрофон, чтобы остановить."; }; tick(); recTimer = setInterval(tick, 500); }
     if (state==="processing") $("askStatus").textContent = "Распознаю речь…";
     $("sendBtn").dataset.mic = state;
+    if (state==="listening") switching = false;
+    if (state==="idle" && !switching) switchNote = "";
     if (state==="idle") { $("askStatus").textContent = reason === "done" && micText ? CHECK_TEXT : MIC_ERR[reason] || ""; }
   });
 }
@@ -1056,6 +1060,31 @@ $("askText").addEventListener("input", () => { if (!$("askText").value.trim()) m
 function setAskVoice(v){ askVoice = v; $("askVoice").hidden = !v; }
 $("askVoiceDel").onclick = () => setAskVoice(null);
 $("micCancel").onclick = () => dictation?.cancel();
+// a sheet can be pulled down by its top strip (the grabber and the title) to close it
+function swipeClose(dlg){
+  let y0 = null, dy = 0, t0 = 0;
+  const reset = () => { dlg.style.transition = dlg.style.transform = ""; };
+  dlg.addEventListener("touchstart", e => {
+    const t = e.touches[0], top = dlg.getBoundingClientRect().top;
+    if (e.touches.length !== 1 || t.clientY - top > 76 || e.target.closest("button,input,textarea,select,a")) { y0 = null; return; }
+    y0 = t.clientY; dy = 0; t0 = Date.now(); dlg.style.transition = "none";
+  }, {passive:true});
+  dlg.addEventListener("touchmove", e => {
+    if (y0 == null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0); dlg.style.transform = "translateY("+dy+"px)";
+    if (dy > 0 && e.cancelable) e.preventDefault();
+  }, {passive:false});
+  const end = () => {
+    if (y0 == null) return; y0 = null;
+    const flick = dy > 50 && dy / Math.max(1, Date.now()-t0) > 0.5;
+    if (dy > Math.min(160, dlg.offsetHeight*0.25) || flick) {
+      dlg.style.transition = "transform .18s ease-in"; dlg.style.transform = "translateY(110%)";
+      setTimeout(() => { if (dlg.open) dlg.close(); reset(); }, 180);
+    } else { dlg.style.transition = "transform .2s ease-out"; dlg.style.transform = ""; setTimeout(reset, 220); }
+  };
+  dlg.addEventListener("touchend", end); dlg.addEventListener("touchcancel", end);
+}
+document.querySelectorAll("dialog").forEach(d => { if (d.id !== "camDlg") swipeClose(d); });
 // the page behind an open sheet stays where it is
 let lockY = null;
 function lockPage(){

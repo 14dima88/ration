@@ -13,10 +13,14 @@ const GeminiAI = (() => {
   const mode = () => { try { const m = localStorage.getItem(MODE); return m === "fast" || m === "smart" ? m : "auto"; } catch { return "auto"; } };
   const setMode = m => { try { localStorage.setItem(MODE, m); } catch {} };
   // how speech is written down: "gemini" (recording sent to Gemini) or "apple" (the phone's own recognition, words appear at once)
-  const VOICE = "ration-voice";
+  const VOICE = "ration-voice2";
   // "auto": the phone writes the words at once and a recording goes along, so Gemini can correct misheard words
   const voice = () => { try { const v = localStorage.getItem(VOICE); return v === "gemini" || v === "apple" ? v : "auto"; } catch { return "auto"; } };
-  const setVoice = v => { try { localStorage.setItem(VOICE, v === "apple" || v === "gemini" ? v : "auto"); if (v === "auto") localStorage.removeItem(NOBOTH); } catch {} };
+  const setVoice = v => { try { localStorage.setItem(VOICE, v === "apple" || v === "gemini" ? v : "auto"); if (v === "auto") { localStorage.removeItem(NOBOTH); localStorage.removeItem(DEAF); } } catch {} };
+  // set when Apple's recognizer heard nothing on this phone: from then on the recording way is used
+  const DEAF = "ration-appledeaf";
+  const appleDeaf = () => { try { return localStorage.getItem(DEAF) === "1"; } catch { return false; } };
+  const markDeaf = () => { try { localStorage.setItem(DEAF, "1"); } catch {} };
   // set when this phone refused to listen and record at the same time
   const NOBOTH = "ration-noboth";
   const noBoth = () => { try { return localStorage.getItem(NOBOTH) === "1"; } catch { return false; } };
@@ -114,7 +118,8 @@ const GeminiAI = (() => {
   function plan(kind, simple){
     const m = mode(), photo = kind === "photo";
     if (kind === "words") return {a: LIVE, smart: false};
-    if (kind === "final") return {a: WORDS, smart: true, b: FAST, after: 6000};
+    // writing down a recording is easy work: the quick model first, a stronger one if it is slow
+    if (kind === "final") return {a: FAST, smart: false, b: WORDS, after: 5000};
     if (m === "fast") return {a: FAST, smart: false};
     if (photo) return {a: SMART, smart: true, b: FAST, after: m === "auto" ? 9000 : 20000};
     if (m === "auto" && simple) return {a: FAST, smart: false, b: FAST.slice(1), after: 5000};
@@ -330,12 +335,14 @@ const GeminiAI = (() => {
     const g = geminiDictation(), SR = appleSpeech();
     if (!g && !SR) return null;
     const a = SR ? appleDictation(SR) : null, side = a && g ? sideRecorder() : null;
-    let cur = g || a, both = false, onFinal = () => {}, onAudio = () => {};
+    let cur = g || a, both = false, onFinal = () => {}, onAudio = () => {}, onSwitch = () => {};
+    // Apple heard nothing: switch to the recording way at once, so the person only has to say it again
+    const toRecording = why => { log(why + ", дальше запись Gemini"); markDeaf(); cur = g; onSwitch(); setTimeout(() => g.start(), 0); };
     const fallback = () => { log("Apple отказал, включаю запись Gemini"); side?.cancel(); if (both) markNoBoth(); both = false; if (g) { cur = g; g.start(); } };
     a?.onFail(fallback);
     a?.onFinal(async ({text}) => { const wav = both ? await side.stop().catch(() => null) : null; both = false; onFinal({text, audio: wav}); });
     a?.onEmpty(() => {
-      if (!both) return false;
+      if (!both) { if (voice() === "auto" && g) { toRecording("Apple ничего не расслышал"); return true; } return false; }
       // Apple heard nothing while recording ran: this device does not allow both, so next time Apple works alone
       markNoBoth(); log("Apple ничего не услышал при записи, дальше без записи");
       if (a.quickEnd()) { both = false; markNoBoth(); side.cancel(); setTimeout(() => { if (g) { cur = g; g.start(); } }, 0); return true; }
@@ -347,10 +354,11 @@ const GeminiAI = (() => {
       onFinal: f => onFinal = f,
       onState: f => { g?.onState(f); a?.onState(f); },
       onAudio: f => onAudio = f,
+      onSwitch: f => onSwitch = f,
       active: () => cur.active() || !!(g?.active() || a?.active()),
       async start(){
         const v = voice(); log("старт, режим " + v + (isIOS ? " (iPhone)" : ""));
-        if (v !== "gemini" && a && !a.broken()) {
+        if (v !== "gemini" && a && !a.broken() && !(v === "auto" && g && appleDeaf())) {
           cur = a; both = false;
           await a.start();
           if (v === "auto" && side && !isIOS && !noBoth() && a.active()) { both = true; log("запись параллельно"); side.start().catch(() => { both = false; log("запись не включилась"); }); }
