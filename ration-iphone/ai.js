@@ -28,10 +28,10 @@ const GeminiAI = (() => {
   const mode = () => { try { const m = localStorage.getItem(MODE); return m === "fast" || m === "smart" ? m : "auto"; } catch { return "auto"; } };
   const setMode = m => { try { localStorage.setItem(MODE, m); } catch {} };
   // how speech is written down: "gemini" (recording sent to Gemini) or "apple" (the phone's own recognition, words appear at once)
-  const VOICE = "ration-voice2";
+  const VOICE = "ration-voice3";
   // "auto": the phone writes the words at once and a recording goes along, so Gemini can correct misheard words
-  const voice = () => { try { const v = localStorage.getItem(VOICE); return v === "gemini" || v === "apple" ? v : "auto"; } catch { return "auto"; } };
-  const setVoice = v => { try { localStorage.setItem(VOICE, v === "apple" || v === "gemini" ? v : "auto"); if (v === "auto") { localStorage.removeItem(NOBOTH); localStorage.removeItem(DEAF); } } catch {} };
+  const voice = () => { try { const v = localStorage.getItem(VOICE); return v === "gemini" || v === "apple" || v === "auto" ? v : "keyboard"; } catch { return "keyboard"; } };
+  const setVoice = v => { try { localStorage.setItem(VOICE, v === "apple" || v === "gemini" || v === "auto" ? v : "keyboard"); if (v === "auto") { localStorage.removeItem(NOBOTH); localStorage.removeItem(DEAF); } } catch {} };
   // set when Apple's recognizer heard nothing on this phone: from then on the recording way is used
   const DEAF = "ration-appledeaf";
   const appleDeaf = () => { try { return localStorage.getItem(DEAF) === "1"; } catch { return false; } };

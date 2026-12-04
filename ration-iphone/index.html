@@ -319,8 +319,8 @@ button:active{filter:none}
   <div class="page" id="set-api" hidden>
     <section class="card"><b>Как отвечать</b><div class="seg" role="group" aria-label="Режим AI"><button data-ai-mode="auto">Авто</button><button data-ai-mode="smart">Умный</button><button data-ai-mode="fast">Быстрый</button></div>
       <div class="small">«Авто» само решает: простую запись («150 г риса») отдаёт быстрой модели, фото, вопросы и правки — умной. Если умная молчит дольше 5 секунд (с фото 9), параллельно включается быстрая, и ты получаешь тот ответ, что пришёл первым. «Умный» и «Быстрый» оставляют одну сторону. Название модели видно под каждым ответом.</div></section>
-    <section class="card"><b>Распознавание голоса</b><div class="seg" role="group" aria-label="Распознавание голоса"><button data-voice="auto">Авто</button><button data-voice="apple">Apple</button><button data-voice="gemini">Gemini</button></div>
-      <div class="small" id="voiceNote">«Авто»: слова сразу пишет Apple, а Gemini исправляет в них неверно услышанные названия еды и числа, сверяясь с твоим каталогом и дневником. «Apple» — то же, «Gemini» — вместо Apple звук записывается и расшифровывается в Gemini. После остановки микрофона текст остаётся в поле: поправь его, если нужно, и нажми «Отправить».</div>
+    <section class="card"><b>Распознавание голоса</b><div class="seg two" role="group" aria-label="Распознавание голоса"><button data-voice="keyboard">Клавиатура</button><button data-voice="auto">Авто</button><button data-voice="apple">Apple</button><button data-voice="gemini">Gemini</button></div>
+      <div class="small" id="voiceNote">«Клавиатура»: кнопка микрофона открывает клавиатуру, а диктуешь ты значком микрофона на ней: это настоящая диктовка iPhone, самая точная. Слова остаются в поле, их можно поправить и нажать «Отправить». Остальные режимы работают через само приложение. «Авто»: слова сразу пишет Apple, а Gemini исправляет в них неверно услышанные названия еды и числа, сверяясь с твоим каталогом и дневником. «Apple» — то же, «Gemini» — вместо Apple звук записывается и расшифровывается в Gemini. После остановки микрофона текст остаётся в поле: поправь его, если нужно, и нажми «Отправить».</div>
       <details class="small"><summary>Журнал голоса</summary><div id="voiceLog" style="white-space:pre-wrap;margin-top:6px"></div></details></section>
     <section class="card" id="aiCard">      <div class="small" id="keyState"></div>
       <label>Введите API-ключ (Google AI Studio)<input id="keyInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ сюда"></label>
@@ -1055,6 +1055,8 @@ function wireDictation(d){
 }
 function feedVocab(){ try { const names = new Set(); for (let n=0;n<14;n++) items(shift(today,-n)).forEach(x => names.add(x.name)); products().slice(0,60).forEach(x => names.add(x.name)); GeminiAI.setVocab?.([...names].filter(Boolean)); } catch {} }
 $("micBtn").onclick = () => { feedVocab();
+  // the phone's own keyboard dictation: the button only brings up the keyboard
+  if (GeminiAI.voice() === "keyboard") { $("askText").focus(); $("askStatus").textContent = "Нажми на значок микрофона на клавиатуре и говори. Потом нажми «Отправить»."; return; }
   if (!dictation) { $("askText").focus(); $("askStatus").textContent = KEYBOARD_MIC; return; }
   if (dictation.active()) dictation.stop().catch(()=>{});
   else dictation.start().catch(e => { if (MIC_ERR[e.code]) $("askStatus").textContent = MIC_ERR[e.code]; });
