@@ -320,7 +320,7 @@ button:active{filter:none}
     <section class="card"><b>Как отвечать</b><div class="seg" role="group" aria-label="Режим AI"><button data-ai-mode="auto">Авто</button><button data-ai-mode="smart">Умный</button><button data-ai-mode="fast">Быстрый</button></div>
       <div class="small">«Авто» само решает: простую запись («150 г риса») отдаёт быстрой модели, фото, вопросы и правки — умной. Если умная молчит дольше 5 секунд (с фото 9), параллельно включается быстрая, и ты получаешь тот ответ, что пришёл первым. «Умный» и «Быстрый» оставляют одну сторону. Название модели видно под каждым ответом.</div></section>
     <section class="card"><b>Распознавание голоса</b><div class="seg" role="group" aria-label="Распознавание голоса"><button data-voice="auto">Авто</button><button data-voice="apple">Apple</button><button data-voice="gemini">Gemini</button></div>
-      <div class="small" id="voiceNote">«Авто»: слова сразу пишет Apple, а Gemini исправляет в них неверно услышанные названия еды и числа, сверяясь с твоим каталогом и дневником. «Apple» — то же, «Gemini» — вместо Apple звук записывается и целиком отправляется в Gemini: слова не видны, пока говоришь, зато он слышит сам голос.</div>
+      <div class="small" id="voiceNote">«Авто»: слова сразу пишет Apple, а Gemini исправляет в них неверно услышанные названия еды и числа, сверяясь с твоим каталогом и дневником. «Apple» — то же, «Gemini» — вместо Apple звук записывается и расшифровывается в Gemini. После остановки микрофона текст остаётся в поле: поправь его, если нужно, и нажми «Отправить».</div>
       <details class="small"><summary>Журнал голоса</summary><div id="voiceLog" style="white-space:pre-wrap;margin-top:6px"></div></details></section>
     <section class="card" id="aiCard">      <div class="small" id="keyState"></div>
       <label>Введите API-ключ (Google AI Studio)<input id="keyInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ сюда"></label>
@@ -937,14 +937,15 @@ function say(node, text){
 }
 const toEnd = () => { $("chat").scrollTop = $("chat").scrollHeight; };
 // byMic: the words came from the phone's own recognition, so there is no recording to tell by
-async function send(byMic){
+async function send(arg){
   if (dictation?.active()) await dictation.stop().catch(()=>{});
+  const byMic = arg === true || micText; micText = false;
   const msg = $("askText").value.trim(), pic = askPhoto, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
   if (!sample) { $("askStatus").textContent = ERR.not_granted; return; }
   if (!ready) { $("askStatus").textContent = "Дневник ещё загружается. Повтори через пару секунд."; return; }
   const meal = addMeal || mealByHour();
   // an easy entry ("150 г риса") can go to the quick model; questions, changes and photos need the strong one
-  const said = msg.toLowerCase(), simple = (!!voice && !msg && !pic && !draft?.card.isConnected) || !pic && (!voice || byMic === true) && !draft?.card.isConnected && /\d|грам|штук|ложк|стакан|половин|один|одн|два|две|три|пять|десять|сто/.test(said) && said.split(/\s+/).length <= 14 &&
+  const said = msg.toLowerCase(), simple = (!!voice && !msg && !pic && !draft?.card.isConnected) || !pic && (!voice || byMic) && !draft?.card.isConnected && /\d|грам|штук|ложк|стакан|половин|один|одн|два|две|три|пять|десять|сто/.test(said) && said.split(/\s+/).length <= 14 &&
     !/[?]|скопир|повтор|как вчера|удал|убер|убра|исправ|замен|поменя|не то|ошиб|цел[ьи]|почему|сколько|посовет|лучше|итог|недел|вчера|позавчера|запомни/.test(said);
   const diary = {}; for (let n=0;n<7;n++) { const d = shift(today,-n), l = items(d); if (l.length) diary[d] = l.map(({meal,name,g,kcal,p,f,c})=>({meal,name,g,kcal,p,f,c})); }
   if (!diary[sel] && items(sel).length) diary[sel] = items(sel).map(({meal,name,g,kcal,p,f,c})=>({meal,name,g,kcal,p,f,c}));
@@ -959,7 +960,7 @@ async function send(byMic){
     '{"type":"delete","date":"...","meal":"... или all","name":"точное название или пусто"};\n{"type":"set_goal","kcal":0,"p":0,"f":0,"c":0}.\n'+
     "Если дата не названа, это открытый на экране день. Если приём пищи не назван, это выбранный приём пищи. Рассказ о съеденной еде считай просьбой записать её. Присланное без возражений фото еды тоже. Остальные действия делай только по просьбе. Если непонятно, что или сколько, задай вопрос и верни пустой actions. "+
     "Страница сама выполнит действия и покажет результат, поэтому в reply не перечисляй их и не пиши, что уже сделано.\nСообщение пользователя: "+(msg || (voice ? "(голосовое сообщение приложено)" : "(без текста, только фото)"))+
-    (byMic === true ? "\nСообщение надиктовано, текст набрало распознавание речи телефона и в нём бывают ошибки: похожие по звучанию слова вместо названий еды, перепутанные или склеенные числа. Восстанови, что имелось в виду, сверяясь с каталогом, дневником и тем, что ты знаешь о пользователе."+(voice ? " Приложена и сама запись: главное то, что слышно на записи, а текст телефона только подсказка." : " Если смысл всё равно неясен, переспроси.") : "")+
+    (byMic ? "\nСообщение надиктовано, текст набрало распознавание речи телефона и в нём бывают ошибки: похожие по звучанию слова вместо названий еды, перепутанные или склеенные числа. Пользователь мог уже поправить текст руками: осмысленные числа и названия бери как есть, исправляй только явные ошибки распознавания, сверяясь с каталогом, дневником и тем, что ты знаешь о пользователе."+(voice ? " Приложена и сама запись: главное то, что слышно на записи, а текст телефона только подсказка." : " Если смысл всё равно неясен, переспроси.") : "")+
     (voice ? "\nПриложено голосовое сообщение, обычно по-русски и о еде: выполни то, что в нём сказано. Начало и конец фразы важны; числа в heard пиши цифрами, не теряя ни одной (шестьдесят три = 63), название продукта не пропускай. Если речи нет, heard пустой и actions пустой." : "")+
     (pic ? "\nК сообщению приложено фото. Определи еду или продукт и съеденное количество (с этикетки бери значения с упаковки). Если пользователь только спрашивает или просит не записывать, actions пустой; иначе добавь действием add. В reply коротко напиши, что видно, и что вес и цифры это оценка. Если на фото не еда, скажи об этом и верни пустой actions." : "");
   // words sent while a photo is waiting are about that photo
@@ -969,7 +970,7 @@ async function send(byMic){
   setAskVoice(null); setAskPhoto(null); $("askText").value = ""; $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
   let box = null, heard = "";
   // with dictation the words heard on the recording replace the phone's draft
-  const spoken = text => { heard = text; say(mine, [byMic === true ? micBase : msg, text].filter(Boolean).join(" ")); };
+  const spoken = text => { heard = text; say(mine, [byMic ? micBase : msg, text].filter(Boolean).join(" ")); };
   const onText = text => {
     if (voice) { const h = GeminiAI.peek(text,"heard"); if (h) spoken(h); }
     const r = GeminiAI.peek(text,"reply"); if (r) { box ||= bubble(""); say(box, r); $("askStatus").textContent = ""; }
@@ -990,7 +991,7 @@ async function send(byMic){
       if (said) spoken(said);
       else if (res?.heard === "" && !actions.length && !msg && !pic) { GeminiAI.log?.("Gemini: на записи речи нет"); mine.remove(); box?.remove(); $("askStatus").textContent = MIC_ERR.silent; return; }
       // the model skipped the words: write them down separately, without holding up the answer
-      else if (byMic === true && msg) {}
+      else if (byMic && msg) {}
       else { say(mine, msg || "🎤 Голосовое сообщение"); sample.transcribe(voice, undefined, true).then(t => { if (t) spoken(t); }).catch(()=>{}); }
     }
     box ||= bubble(""); say(box, reply || (actions.length ? "Вот что получилось:" : "Не понял запрос. Скажи по-другому."));
@@ -1006,28 +1007,38 @@ async function send(byMic){
     fix(actions, box); learn(actions, box);
     const used = sample.model?.(); if (used) box.append(el("div",{className:"by", textContent:used}));
     toEnd(); if (proposed.length) box.scrollIntoView({block:"nearest"});
-    history_.push({user:(pic?"[фото] ":"")+(byMic === true && heard ? [micBase,heard] : [msg,heard]).filter(Boolean).join(" "), assistant:reply}); $("askStatus").textContent = "";
+    history_.push({user:(pic?"[фото] ":"")+(byMic && heard ? [micBase,heard] : [msg,heard]).filter(Boolean).join(" "), assistant:reply}); $("askStatus").textContent = "";
   } catch (e) {
     mine.remove(); box?.remove(); if (!$("askText").value) $("askText").value = msg; if (pic && !askPhoto) setAskPhoto(pic); if (voice && !askVoice) setAskVoice(voice); $("askStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
   } finally { $("sendBtn").disabled = false; }
 }
 const KEYBOARD_MIC = "Здесь кнопка диктовки недоступна. Нажми на значок микрофона на клавиатуре телефона и говори.";
 const MIC_ERR = {processing:"", no_key:ERR.not_granted, silent:"Речь не расслышана. Попробуй ещё раз.", done:"", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
-let dictBase = "", micBase = ""; const fitText = () => { const t = $("askText"); t.style.height = "auto"; t.style.height = Math.min(120, t.scrollHeight)+"px"; };
+let dictBase = "", micBase = "", micText = false;
+const CHECK_TEXT = "Проверь текст, поправь, если нужно, и нажми «Отправить»."; const fitText = () => { const t = $("askText"); t.style.height = "auto"; t.style.height = Math.min(120, t.scrollHeight)+"px"; };
 function wireDictation(d){
   dictation = d; if (!d) return;
   d.onPartial(({text}) => { if (text && dictation.active()) { $("askText").value = (dictBase+" "+text).trim(); fitText(); } });
   // the rough live preview is removed: the recording itself is what gets sent
-  d.onAudio(wav => { if (!wav) { GeminiAI.log?.("запись пустая"); $("askStatus").textContent = MIC_ERR.silent; return; } if ($("askSheet").open) { $("askText").value = dictBase; fitText(); setAskVoice(wav); send(); } });
+  // recording way: the words are written into the box first, so they can be corrected before sending
+  d.onAudio(async wav => {
+    if (!wav) { GeminiAI.log?.("запись пустая"); $("askStatus").textContent = MIC_ERR.silent; return; }
+    const base = dictBase; $("askStatus").textContent = "Распознаю речь…";
+    try {
+      const text = await GeminiAI.transcribe(wav, undefined, true);
+      if (!text) { $("askStatus").textContent = MIC_ERR.silent; return; }
+      $("askText").value = (base+" "+text).trim(); fitText(); micText = true; micBase = base; $("askStatus").textContent = CHECK_TEXT;
+    } catch { setAskVoice(wav); $("askStatus").textContent = "Текст не получился. Голосовое приложено: нажми «Отправить»."; }
+  });
   // the phone's words plus the recording: Gemini checks the words against what was really said
-  d.onFinal(({text, audio}) => { $("askText").value = (dictBase+text).trim(); fitText(); if (audio) setAskVoice(audio); micBase = dictBase; if ($("askSheet").open) send(true); });
+  d.onFinal(({text, audio}) => { $("askText").value = (dictBase+text).trim(); fitText(); if (audio) setAskVoice(audio); micBase = dictBase; micText = true; });
   d.onState(({state,reason}) => {
     $("micBtn").setAttribute("aria-pressed", state!=="idle"); if (state==="starting") dictBase = $("askText").value.trim();
     $("micCancel").hidden = state!=="listening"; clearInterval(recTimer);
     if (state==="listening") { const from = Date.now(); const tick = () => { const n = Math.floor((Date.now()-from)/1000); $("askStatus").textContent = "Записываю 0:"+String(Math.min(n,59)).padStart(2,"0")+". Нажми на микрофон, чтобы отправить."; }; tick(); recTimer = setInterval(tick, 500); }
     if (state==="processing") $("askStatus").textContent = "Распознаю речь…";
     $("sendBtn").dataset.mic = state;
-    if (state==="idle") { $("askStatus").textContent = MIC_ERR[reason] || ""; }
+    if (state==="idle") { $("askStatus").textContent = reason === "done" && micText ? CHECK_TEXT : MIC_ERR[reason] || ""; }
   });
 }
 $("micBtn").onclick = () => {
@@ -1040,7 +1051,8 @@ document.querySelectorAll("[data-ask-meal]").forEach(b => b.onclick = () => setA
 $("askScan").onclick = () => { $("askSheet").close(); show("catalog"); startCamera(); };
 $("askClose").onclick = () => $("askSheet").close();
 $("askSheet").addEventListener("close", () => { dictation?.cancel(); });
-$("sendBtn").onclick = send;
+$("sendBtn").onclick = () => send();
+$("askText").addEventListener("input", () => { if (!$("askText").value.trim()) micText = false; });
 function setAskVoice(v){ askVoice = v; $("askVoice").hidden = !v; }
 $("askVoiceDel").onclick = () => setAskVoice(null);
 $("micCancel").onclick = () => dictation?.cancel();
