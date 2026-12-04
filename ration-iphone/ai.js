@@ -316,7 +316,7 @@ const GeminiAI = (() => {
         rec = new MediaRecorder(stream);
         rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
         finished = new Promise(done => rec.onstop = async () => {
-          clearTimeout(limit); clearTimeout(live); ending = true; warmOff = setTimeout(release, 45000);
+          clearTimeout(limit); clearTimeout(live); ending = true; release();
           if (drop) { set("idle"); return done(); }
           set("processing");
           try {

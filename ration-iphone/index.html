@@ -947,6 +947,8 @@ const toEnd = () => { $("chat").scrollTop = $("chat").scrollHeight; };
 // byMic: the words came from the phone's own recognition, so there is no recording to tell by
 async function send(arg){
   if (dictation?.active()) await dictation.stop().catch(()=>{});
+  // keyboard dictation of the phone ends when the field loses focus: otherwise its microphone stays on after sending
+  if (GeminiAI.voice() === "keyboard") $("askText").blur();
   const byMic = arg === true || micText; micText = false;
   const msg = $("askText").value.trim(), pic = askPhoto, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
   if (!sample) { $("askStatus").textContent = ERR.not_granted; return; }
@@ -1066,7 +1068,11 @@ $("askBtn").onclick = () => openAdd();
 document.querySelectorAll("[data-ask-meal]").forEach(b => b.onclick = () => setAskMeal(b.dataset.askMeal));
 $("askScan").onclick = () => { $("askSheet").close(); show("catalog"); startCamera(); };
 $("askClose").onclick = () => $("askSheet").close();
-$("askSheet").addEventListener("close", () => { dictation?.cancel(); });
+$("askSheet").addEventListener("close", () => { dictation?.cancel(); $("askText").blur(); });
+// after the keyboard goes away iOS can leave the page shifted, with a dark strip under the sheet: put the view back
+const resetView = () => { if (document.body.classList.contains("locked")) setTimeout(() => { scrollTo(0, 0); }, 60); };
+$("askText").addEventListener("blur", resetView);
+window.visualViewport?.addEventListener("resize", () => { const v = visualViewport; if (v.offsetTop > 0 && Math.abs(v.height - innerHeight) < 2) resetView(); });
 $("sendBtn").onclick = () => send();
 $("askText").addEventListener("input", () => { if (!$("askText").value.trim()) micText = false; });
 function setAskVoice(v){ askVoice = v; $("askVoice").hidden = !v; }
