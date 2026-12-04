@@ -11,9 +11,18 @@ const GeminiAI = (() => {
   // "auto": easy requests go to the quick model, hard ones to the strong one, and a slow answer is overtaken by the quick one
   // Groq: a second free provider. Its Whisper writes down speech; its text models stand in when Gemini is slow or out of quota
   const GROQ = "ration-groq";
-  const GROQ_SMART = ["groq:openai/gpt-oss-120b"], GROQ_FAST = ["groq:llama-3.3-70b-versatile", "groq:openai/gpt-oss-20b"];
+  // which models an account may use differs: the key check asks Groq and keeps the list
+  const GROQ_MODELS = "ration-groq-models";
+  const SMART_PREF = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "minimaxai/minimax-m2.7", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"];
+  const FAST_PREF = ["openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "qwen/qwen3.8-27b", "openai/gpt-oss-120b"];
+  const WHISPER_PREF = ["whisper-large-v3-turbo", "whisper-large-v3"];
+  const groqHas = () => { try { return JSON.parse(localStorage.getItem(GROQ_MODELS) || "null"); } catch { return null; } };
+  const pick = (pref, n) => { const has = groqHas(); return (has ? pref.filter(m => has.includes(m)) : pref).slice(0, n); };
+  const groqSmart = () => pick(SMART_PREF, 1).map(m => "groq:" + m);
+  const groqFast = () => { const s1 = pick(SMART_PREF, 1)[0]; return pick(FAST_PREF.filter(m => m !== s1), 2).map(m => "groq:" + m); };
+  const whisperModel = () => pick(WHISPER_PREF, 1)[0] || "whisper-large-v3-turbo";
   const groqKey = () => { try { return localStorage.getItem(GROQ) || ""; } catch { return ""; } };
-  const setGroqKey = v => { try { v ? localStorage.setItem(GROQ, v) : localStorage.removeItem(GROQ); return true; } catch { return false; } };
+  const setGroqKey = v => { try { v ? localStorage.setItem(GROQ, v) : localStorage.removeItem(GROQ); localStorage.removeItem(GROQ_MODELS); return true; } catch { return false; } };
   let vocab = [];
   const MODE = "ration-ai-mode2";
   const mode = () => { try { const m = localStorage.getItem(MODE); return m === "fast" || m === "smart" ? m : "auto"; } catch { return "auto"; } };
@@ -161,7 +170,7 @@ const GeminiAI = (() => {
   // Whisper at Groq: accurate speech to text; the product names help it spell food right
   async function whisper(wav, signal){
     const f = new FormData();
-    f.append("file", wav, "voice.wav"); f.append("model", "whisper-large-v3-turbo"); f.append("language", "ru"); f.append("temperature", "0"); f.append("response_format", "json");
+    f.append("file", wav, "voice.wav"); f.append("model", whisperModel()); f.append("language", "ru"); f.append("temperature", "0"); f.append("response_format", "json");
     f.append("prompt", ("Дневник питания. 150 грамм гречки, 2 яйца, 200 мл молока. " + vocab.slice(0, 40).join(", ")).slice(0, 600));
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000), abort = () => stop.abort();
     signal?.addEventListener("abort", abort);
@@ -172,13 +181,15 @@ const GeminiAI = (() => {
     } finally { clearTimeout(timer); signal?.removeEventListener("abort", abort); }
   }
 
+  // asks Groq which models this key may use, keeps them and reports the choice
   async function checkGroq(){
     if (!groqKey()) throw fail("not_granted");
-    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {method: "POST",
-      headers: {"Content-Type": "application/json", "Authorization": "Bearer " + groqKey()},
-      body: JSON.stringify({model: "llama-3.3-70b-versatile", messages: [{role: "user", content: "Ответь одним словом: ок"}], max_tokens: 5})});
+    let r;
+    try { r = await fetch("https://api.groq.com/openai/v1/models", {headers: {"Authorization": "Bearer " + groqKey()}}); } catch { throw fail("offline"); }
     if (!r.ok) { const b = await r.json().catch(() => null); throw fail(r.status === 401 ? "bad_key" : "request", String(b?.error?.message || r.status).slice(0, 200)); }
-    return true;
+    const ids = ((await r.json())?.data || []).filter(m => m.active !== false).map(m => m.id);
+    try { localStorage.setItem(GROQ_MODELS, JSON.stringify(ids)); } catch {}
+    return {smart: pick(SMART_PREF, 1)[0] || "", fast: pick(FAST_PREF, 1)[0] || "", whisper: pick(WHISPER_PREF, 1)[0] || "", all: ids};
   }
 
   const usable = list => { const l = list.filter(m => !missing.has(m) && !(rest_.get(m) > Date.now())); return l.length ? l : list; };
@@ -200,7 +211,7 @@ const GeminiAI = (() => {
     if (!key()) throw fail("not_granted");
     const photo = kind === "photo", p = plan(kind, simple);
     // text-only requests also have Groq: as the quick backup and as the last resort
-    if (groqKey() && !parts.some(x => x.inline_data)) { p.a = [...p.a, ...GROQ_SMART]; p.b = [...GROQ_FAST, ...(p.b || [])]; p.after = Math.min(p.after || 4000, 4000); }
+    if (groqKey() && !parts.some(x => x.inline_data)) { p.a = [...p.a, ...groqSmart()]; p.b = [...groqFast(), ...(p.b || [])]; p.after = Math.min(p.after || 4000, 4000); }
     const signal = outer || new AbortController().signal;
     let owner = 0, lastErr = fail("no_model"), hedge = 0;
     const ctl = [new AbortController(), new AbortController()];

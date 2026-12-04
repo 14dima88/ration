@@ -1171,7 +1171,10 @@ $("groqSave").onclick = async () => {
   }
   if (!GeminiAI.groqKey()) { $("groqStatus").textContent = "Вставь ключ в поле."; return; }
   $("groqSave").disabled = true; $("groqStatus").textContent = "Проверяю ключ…";
-  try { await GeminiAI.checkGroq(); $("groqStatus").textContent = "Работает. Голос теперь распознаёт Whisper."; }
+  try {
+    const m = await GeminiAI.checkGroq();
+    $("groqStatus").textContent = "Ключ работает. " + (m.whisper ? "Голос распознаёт " + m.whisper + ". " : "Whisper этому ключу недоступен, голос пишет Gemini. ") + (m.smart || m.fast ? "Запасные модели: " + [...new Set([m.smart, m.fast].filter(Boolean))].join(", ") + "." : "Текстовых моделей для этого ключа не нашлось.");
+  }
   catch (e) { $("groqStatus").textContent = (e.code === "bad_key" ? "Ключ не подходит." : "Проверка не прошла.") + (e.detail ? " Ответ Groq: "+e.detail : ""); }
   finally { $("groqSave").disabled = false; }
 };
