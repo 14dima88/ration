@@ -1074,6 +1074,22 @@ $("askSheet").addEventListener("close", () => { dictation?.cancel(); $("askText"
 // after the keyboard goes away iOS can leave the page shifted, with a dark strip under the sheet: put the view back
 const resetView = () => { if (document.body.classList.contains("locked")) setTimeout(() => { scrollTo(0, 0); }, 60); };
 $("askText").addEventListener("blur", resetView);
+const fitSheet = () => {
+  const d = $("askSheet"), v = window.visualViewport;
+  if (!d.open || !v) { d.style.height = d.style.maxHeight = d.style.marginBottom = ""; return; }
+  const kb = Math.round(innerHeight - v.height - v.offsetTop);
+  if (kb > 80) {
+    d.style.maxHeight = "none";
+    d.style.marginBottom = kb + "px";
+    d.style.height = Math.max(240, Math.min(Math.round(v.height) - 12, Math.round(innerHeight * 0.92))) + "px";
+    $("chat").scrollTop = $("chat").scrollHeight;
+  } else { d.style.height = d.style.maxHeight = d.style.marginBottom = ""; }
+};
+window.visualViewport?.addEventListener("resize", fitSheet);
+window.visualViewport?.addEventListener("scroll", fitSheet);
+$("askText").addEventListener("focus", () => { [50, 250, 600].forEach(t => setTimeout(fitSheet, t)); });
+$("askText").addEventListener("blur", () => setTimeout(fitSheet, 100));
+$("askSheet").addEventListener("close", fitSheet);
 window.visualViewport?.addEventListener("resize", () => { const v = visualViewport; if (v.offsetTop > 0 && Math.abs(v.height - innerHeight) < 2) resetView(); });
 $("sendBtn").onclick = () => send();
 $("askText").addEventListener("input", () => { if (!$("askText").value.trim()) micText = false; });
@@ -1275,7 +1291,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 28\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет"); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 29\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет"); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
