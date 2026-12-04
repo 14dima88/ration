@@ -30,8 +30,8 @@ const GeminiAI = (() => {
   // how speech is written down: "gemini" (recording sent to Gemini) or "apple" (the phone's own recognition, words appear at once)
   const VOICE = "ration-voice3";
   // "auto": the phone writes the words at once and a recording goes along, so Gemini can correct misheard words
-  const voice = () => { try { const v = localStorage.getItem(VOICE); return v === "gemini" || v === "apple" || v === "auto" ? v : "keyboard"; } catch { return "keyboard"; } };
-  const setVoice = v => { try { localStorage.setItem(VOICE, v === "apple" || v === "gemini" || v === "auto" ? v : "keyboard"); if (v === "auto") { localStorage.removeItem(NOBOTH); localStorage.removeItem(DEAF); } } catch {} };
+  const voice = () => { try { const v = localStorage.getItem(VOICE); return v === "gemini" || v === "apple" || v === "auto" || v === "groq" ? v : "keyboard"; } catch { return "keyboard"; } };
+  const setVoice = v => { try { localStorage.setItem(VOICE, v === "apple" || v === "gemini" || v === "auto" || v === "groq" ? v : "keyboard"); if (v === "auto") { localStorage.removeItem(NOBOTH); localStorage.removeItem(DEAF); } } catch {} };
   // set when Apple's recognizer heard nothing on this phone: from then on the recording way is used
   const DEAF = "ration-appledeaf";
   const appleDeaf = () => { try { return localStorage.getItem(DEAF) === "1"; } catch { return false; } };
@@ -263,7 +263,11 @@ const GeminiAI = (() => {
   }
 
   async function transcribe(wav, signal, final = false){
-    if (final && groqKey()) { try { const t = await whisper(wav, signal); log("Whisper: " + (t ? "готово" : "пусто")); if (t) return t; } catch (e) { log("Whisper не ответил, пишет Gemini"); } }
+    const only = voice() === "groq";
+    if (final && groqKey() && voice() !== "gemini") {
+      try { const t = await whisper(wav, signal); log("Whisper: " + (t ? "готово" : "пусто")); if (t || only) return t; }
+      catch (e) { if (only) { log("Whisper не ответил: " + (e.detail || e.code)); throw e; } log("Whisper не ответил, пишет Gemini"); }
+    }
     const text = (await ask([{inline_data: {mime_type: "audio/wav", data: await base64(wav)}},
       {text: "Запиши дословно, что сказано. Обычно это русская (иногда украинская) речь о еде: команда записать продукт, его вес или объём. Числа пиши цифрами, полностью, не теряя ни одной цифры (шестьдесят три = 63), единицы пиши словами (грамм, миллилитров), название продукта не пропускай. Начало и конец фразы важны. Верни только текст без кавычек и пояснений. Если речи нет, верни слово ПУСТО."}], signal, {kind: final ? "final" : "words"})).trim();
     return text === "ПУСТО" ? "" : text;
@@ -327,7 +331,7 @@ const GeminiAI = (() => {
         // while the person speaks, the recording so far is written down again and again, with a pause between passes to spare the free quota
         const pass = async () => {
           if (ending) return;
-          if (chunks.length >= 2) {
+          if (chunks.length >= 2 && voice() !== "groq") {
             busy = true;
             try {
               const text = await transcribe(await toWav(new Blob(chunks.slice(), {type: rec.mimeType})));
@@ -441,7 +445,7 @@ const GeminiAI = (() => {
       active: () => cur.active() || !!(g?.active() || a?.active()),
       async start(){
         const v = voice(); log("старт, режим " + v + (isIOS ? " (iPhone)" : ""));
-        if (v !== "gemini" && a && !a.broken() && !(v === "auto" && g && (appleDeaf() || groqKey()))) {
+        if (v !== "gemini" && v !== "groq" && a && !a.broken() && !(v === "auto" && g && (appleDeaf() || groqKey()))) {
           cur = a; both = false;
           await a.start();
           if (v === "auto" && side && !isIOS && !noBoth() && a.active()) { both = true; log("запись параллельно"); side.start().catch(() => { both = false; log("запись не включилась"); }); }
