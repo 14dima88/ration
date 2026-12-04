@@ -22,6 +22,12 @@ const GeminiAI = (() => {
   const noBoth = () => { try { return localStorage.getItem(NOBOTH) === "1"; } catch { return false; } };
   const markNoBoth = () => { try { localStorage.setItem(NOBOTH, "1"); } catch {} };
   const appleSpeech = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  // on iPhone and iPad, recording at the same time takes the sound away from Apple's recognizer
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // the last voice events, shown in settings, so a problem can be seen on the phone itself
+  const LOGKEY = "ration-voicelog";
+  const voiceLog = () => { try { return JSON.parse(localStorage.getItem(LOGKEY) || "[]"); } catch { return []; } };
+  const log = m => { try { const l = voiceLog(); l.push(new Date().toLocaleTimeString("ru-RU") + " " + m); localStorage.setItem(LOGKEY, JSON.stringify(l.slice(-25))); } catch {} };
   function think(model, smart, photo){
     if (model === "gemini-4-hydrogen") return photo ? "medium" : "low";
     if (model === "gemini-3.8-flash") return smart && photo ? "medium" : "low";
@@ -270,18 +276,19 @@ const GeminiAI = (() => {
         finished = new Promise(r => done = r);
         try { rec = new SR(); } catch { broken = true; set("idle"); done(); return on.fail(); }
         rec.lang = "ru-RU"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
-        rec.onstart = () => { if (state === "starting") set("listening"); };
+        rec.onstart = () => { log("Apple: слушаю"); if (state === "starting") set("listening"); };
         rec.onresult = e => {
           let text = "";
           for (let i = 0; i < e.results.length; i++) text += (i ? " " : "") + e.results[i][0].transcript.trim();
-          said = text.trim(); heard = true; if (!drop && said) on.partial({text: said});
+          said = text.trim(); if (!heard) log("Apple: пошли слова"); heard = true; if (!drop && said) on.partial({text: said});
         };
         rec.onerror = e => {
+          log("Apple: ошибка " + e.error);
           // the phone refused the recognizer before anything was heard: go back to the recording way
           if (!heard && (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "language-not-supported" || e.error === "audio-capture")) { broken = true; drop = true; }
         };
         rec.onend = () => {
-          clearTimeout(limit);
+          clearTimeout(limit); log("Apple: конец, слов " + (said ? said.split(/\s+/).length : 0) + (userStop ? ", нажата кнопка" : ", сам"));
           if (broken && !heard) { set("idle"); done(); on.fail(); return; }
           if (drop) { set("idle"); return done(); }
           set("processing");
@@ -324,12 +331,13 @@ const GeminiAI = (() => {
     if (!g && !SR) return null;
     const a = SR ? appleDictation(SR) : null, side = a && g ? sideRecorder() : null;
     let cur = g || a, both = false, onFinal = () => {}, onAudio = () => {};
-    const fallback = () => { side?.cancel(); if (both) markNoBoth(); both = false; if (g) { cur = g; g.start(); } };
+    const fallback = () => { log("Apple отказал, включаю запись Gemini"); side?.cancel(); if (both) markNoBoth(); both = false; if (g) { cur = g; g.start(); } };
     a?.onFail(fallback);
     a?.onFinal(async ({text}) => { const wav = both ? await side.stop().catch(() => null) : null; both = false; onFinal({text, audio: wav}); });
     a?.onEmpty(() => {
       if (!both) return false;
-      // ended at once without a word: the phone does not allow both at the same time
+      // Apple heard nothing while recording ran: this device does not allow both, so next time Apple works alone
+      markNoBoth(); log("Apple ничего не услышал при записи, дальше без записи");
       if (a.quickEnd()) { both = false; markNoBoth(); side.cancel(); setTimeout(() => { if (g) { cur = g; g.start(); } }, 0); return true; }
       both = false; side.stop().then(wav => onAudio(wav)).catch(() => onAudio(null)); return true;
     });
@@ -341,11 +349,11 @@ const GeminiAI = (() => {
       onAudio: f => onAudio = f,
       active: () => cur.active() || !!(g?.active() || a?.active()),
       async start(){
-        const v = voice();
+        const v = voice(); log("старт, режим " + v + (isIOS ? " (iPhone)" : ""));
         if (v !== "gemini" && a && !a.broken()) {
           cur = a; both = false;
           await a.start();
-          if (v === "auto" && side && !noBoth() && a.active()) { both = true; side.start().catch(() => { both = false; }); }
+          if (v === "auto" && side && !isIOS && !noBoth() && a.active()) { both = true; log("запись параллельно"); side.start().catch(() => { both = false; log("запись не включилась"); }); }
           return;
         }
         cur = g || a; return cur.start();
@@ -355,5 +363,5 @@ const GeminiAI = (() => {
     };
   }
 
-  return {key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode, voice, setVoice, appleSpeech: () => !!appleSpeech()};
+  return {voiceLog, log, isIOS: () => isIOS, key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode, voice, setVoice, appleSpeech: () => !!appleSpeech()};
 })();
