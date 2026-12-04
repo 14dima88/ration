@@ -331,14 +331,17 @@ const GeminiAI = (() => {
         // while the person speaks, the recording so far is written down again and again, with a pause between passes to spare the free quota
         const pass = async () => {
           if (ending) return;
-          if (chunks.length >= 2 && voice() !== "groq") {
+          // in Groq mode the preview comes from Whisper itself, with a longer pause to stay under its free limit of requests per minute
+          const viaGroq = voice() === "groq" && !!groqKey();
+          if (chunks.length >= 2) {
             busy = true;
             try {
-              const text = await transcribe(await toWav(new Blob(chunks.slice(), {type: rec.mimeType})));
+              const clip = await toWav(new Blob(chunks.slice(), {type: rec.mimeType}));
+              const text = viaGroq ? await whisper(clip) : await transcribe(clip);
               if (!ending && !drop && text) on.partial({text});
             } catch {} finally { busy = false; }
           }
-          if (!ending) live = setTimeout(pass, 2500);
+          if (!ending) live = setTimeout(pass, chunks.length < 2 ? 700 : viaGroq ? 4000 : 2500);
         };
         live = setTimeout(pass, 1500);
         limit = setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 60000);
