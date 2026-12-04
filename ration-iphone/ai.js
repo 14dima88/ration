@@ -30,7 +30,7 @@ const GeminiAI = (() => {
   // how speech is written down: "gemini" (recording sent to Gemini) or "apple" (the phone's own recognition, words appear at once)
   const VOICE = "ration-voice3";
   // "auto": the phone writes the words at once and a recording goes along, so Gemini can correct misheard words
-  const voice = () => { try { const v = localStorage.getItem(VOICE); return v === "gemini" || v === "apple" || v === "auto" || v === "groq" ? v : "keyboard"; } catch { return "keyboard"; } };
+  const voice = () => { const d = groqKey() ? "groq" : "keyboard"; try { const v = localStorage.getItem(VOICE); return v === "gemini" || v === "apple" || v === "auto" || v === "groq" || v === "keyboard" ? v : d; } catch { return d; } };
   const setVoice = v => { try { localStorage.setItem(VOICE, v === "apple" || v === "gemini" || v === "auto" || v === "groq" ? v : "keyboard"); if (v === "auto") { localStorage.removeItem(NOBOTH); localStorage.removeItem(DEAF); } } catch {} };
   // set when Apple's recognizer heard nothing on this phone: from then on the recording way is used
   const DEAF = "ration-appledeaf";
