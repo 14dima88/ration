@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Рацион">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://world.openfoodfacts.org https://generativelanguage.googleapis.com https://*.workers.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://world.openfoodfacts.org https://generativelanguage.googleapis.com https://api.groq.com https://*.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0e0f13">
 <script>try { const t = localStorage.getItem("ration-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 <style>
@@ -329,6 +329,14 @@ button:active{filter:none}
       <div class="small" id="keyStatus" role="status"></div>
       <div class="small">Ключ хранится только в этом браузере и не попадает в резервную копию. Фото, голос, сообщения, память AI, свои продукты и записи дневника за неделю при обращении к AI отправляются в Google.</div>
       <div class="small">Бесплатный ключ создаётся на <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</div>
+    </section>
+    <section class="card"><b>Groq — второй AI и распознавание речи</b>
+      <div class="small" id="groqState"></div>
+      <label>API-ключ Groq<input id="groqInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ Groq сюда"></label>
+      <button class="primary" id="groqSave">Сохранить и проверить</button>
+      <button class="danger" id="groqDel" hidden>Удалить ключ Groq</button>
+      <div class="small" id="groqStatus" role="status"></div>
+      <div class="small">С ключом Groq голос записывается и расшифровывается в Whisper — он точнее распознаёт русскую речь. Текстовые запросы при задержке или исчерпанном лимите Gemini переходят на модели Groq. Фото по-прежнему разбирает Gemini. Бесплатный ключ без карты: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. Текст и голос при этом отправляются и в Groq.</div>
     </section>
   </div>
   <div class="page" id="set-memory" hidden>
@@ -1045,7 +1053,8 @@ function wireDictation(d){
     if (state==="idle") { $("askStatus").textContent = reason === "done" && micText ? CHECK_TEXT : MIC_ERR[reason] || ""; }
   });
 }
-$("micBtn").onclick = () => {
+function feedVocab(){ try { const names = new Set(); for (let n=0;n<14;n++) items(shift(today,-n)).forEach(x => names.add(x.name)); products().slice(0,60).forEach(x => names.add(x.name)); GeminiAI.setVocab?.([...names].filter(Boolean)); } catch {} }
+$("micBtn").onclick = () => { feedVocab();
   if (!dictation) { $("askText").focus(); $("askStatus").textContent = KEYBOARD_MIC; return; }
   if (dictation.active()) dictation.stop().catch(()=>{});
   else dictation.start().catch(e => { if (MIC_ERR[e.code]) $("askStatus").textContent = MIC_ERR[e.code]; });
@@ -1148,6 +1157,25 @@ $("keySave").onclick = async () => {
   catch (e) { $("keyStatus").textContent = (ERR[e.code] || "Проверка не прошла.") + (e.detail ? " Ответ Google: "+e.detail : ""); }
   finally { $("keySave").disabled = false; }
 };
+function showGroq(){
+  const has = !!GeminiAI.groqKey?.();
+  $("groqState").textContent = has ? "Ключ Groq сохранён." : "Ключа Groq нет.";
+  $("groqDel").hidden = !has;
+}
+$("groqSave").onclick = async () => {
+  const typed = $("groqInput").value.replace(/\s/g,"");
+  if (typed) {
+    if (!/^[\x21-\x7e]{20,}$/.test(typed)) { $("groqStatus").textContent = "Это не похоже на ключ. Скопируй его целиком."; return; }
+    if (!GeminiAI.setGroqKey(typed)) { $("groqStatus").textContent = "Не удалось сохранить ключ."; return; }
+    $("groqInput").value = ""; showGroq();
+  }
+  if (!GeminiAI.groqKey()) { $("groqStatus").textContent = "Вставь ключ в поле."; return; }
+  $("groqSave").disabled = true; $("groqStatus").textContent = "Проверяю ключ…";
+  try { await GeminiAI.checkGroq(); $("groqStatus").textContent = "Работает. Голос теперь распознаёт Whisper."; }
+  catch (e) { $("groqStatus").textContent = (e.code === "bad_key" ? "Ключ не подходит." : "Проверка не прошла.") + (e.detail ? " Ответ Groq: "+e.detail : ""); }
+  finally { $("groqSave").disabled = false; }
+};
+$("groqDel").onclick = () => { GeminiAI.setGroqKey(""); showGroq(); $("groqStatus").textContent = "Ключ Groq удалён."; };
 $("keyDel").onclick = () => { GeminiAI.setKey(""); showKey(); $("keyStatus").textContent = "Ключ удалён."; };
 document.querySelectorAll(".toKey").forEach(b => b.onclick = () => { $("askSheet").close(); $("setDlg").showModal(); setPage("api"); $("keyInput").focus(); });
 $("setBtn").onclick = () => { setPage("menu"); $("setDlg").showModal(); };
@@ -1222,7 +1250,7 @@ function setPage(page){
   if (page === "profile") fillProfile();
   if (page === "theme") paintTheme();
   if (page === "memory") paintMemory();
-  if (page === "api") { paintMode(); paintVoice(); }
+  if (page === "api") { paintMode(); paintVoice(); showGroq(); }
   $("setDlg").scrollTop = 0;
 }
 $("setBack").onclick = () => setPage("menu");

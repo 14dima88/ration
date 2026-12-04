@@ -9,6 +9,12 @@ const GeminiAI = (() => {
   // typed and spoken requests in "smart" mode, and words that must be written down exactly
   const WORDS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   // "auto": easy requests go to the quick model, hard ones to the strong one, and a slow answer is overtaken by the quick one
+  // Groq: a second free provider. Its Whisper writes down speech; its text models stand in when Gemini is slow or out of quota
+  const GROQ = "ration-groq";
+  const GROQ_SMART = ["groq:openai/gpt-oss-120b"], GROQ_FAST = ["groq:llama-3.3-70b-versatile", "groq:openai/gpt-oss-20b"];
+  const groqKey = () => { try { return localStorage.getItem(GROQ) || ""; } catch { return ""; } };
+  const setGroqKey = v => { try { v ? localStorage.setItem(GROQ, v) : localStorage.removeItem(GROQ); return true; } catch { return false; } };
+  let vocab = [];
   const MODE = "ration-ai-mode2";
   const mode = () => { try { const m = localStorage.getItem(MODE); return m === "fast" || m === "smart" ? m : "auto"; } catch { return "auto"; } };
   const setMode = m => { try { localStorage.setItem(MODE, m); } catch {} };
@@ -76,7 +82,9 @@ const GeminiAI = (() => {
   }
 
   // one request to one model; resolves with the full text
-  async function once(model, parts, signal, {smart, photo, asJson, onText, claim}){
+  async function once(model, parts, signal, opts){
+    if (model.startsWith("groq:")) return groqOnce(model.slice(5), parts, signal, opts);
+    const {smart, photo, asJson, onText, claim} = opts;
     const stop = new AbortController(); let timedOut = false;
     const abort = () => stop.abort();
     const timer = setTimeout(() => { timedOut = true; stop.abort(); }, smart ? (photo ? 45000 : 30000) : (photo ? 30000 : 20000));
@@ -112,6 +120,67 @@ const GeminiAI = (() => {
     } finally { clearTimeout(timer); signal.removeEventListener("abort", abort); }
   }
 
+  // OpenAI-style chat at Groq; text only
+  async function groqOnce(model, parts, signal, {onText, claim}){
+    if (!groqKey() || parts.some(p => p.inline_data)) throw fail("no_model");
+    const stop = new AbortController(); let timedOut = false;
+    const abort = () => stop.abort(); signal.addEventListener("abort", abort);
+    const timer = setTimeout(() => { timedOut = true; stop.abort(); }, 25000);
+    try {
+      if (signal.aborted) throw fail("cancelled");
+      const text = parts.map(p => p.text || "").join("\n");
+      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST", signal: stop.signal,
+        headers: {"Content-Type": "application/json", "Authorization": "Bearer " + groqKey()},
+        body: JSON.stringify({model, stream: !!onText, temperature: 0.2, messages: [{role: "user", content: text}], ...(model.startsWith("openai/") ? {reasoning_effort: "low"} : {})})
+      });
+      if (!r.ok) {
+        const body = await r.json().catch(() => null), msg = String(body?.error?.message || "").slice(0, 200);
+        // a Groq problem never stops the answer: the next model is asked
+        if (r.status === 429 || r.status >= 500) rest_.set("groq:" + model, Date.now() + 60000);
+        if (r.status === 404) missing.add("groq:" + model);
+        throw fail(r.status === 401 ? "no_model" : "request", "Groq: " + msg);
+      }
+      let all = "";
+      if (onText) {
+        const reader = r.body.getReader(), decode = new TextDecoder(); let rest = "";
+        const take = line => { if (!line.startsWith("data:") || line.includes("[DONE]")) return; try { const piece = JSON.parse(line.slice(5)).choices?.[0]?.delta?.content || ""; if (piece) { all += piece; if (claim()) onText(all); } } catch {} };
+        for (;;) { const {done, value} = await reader.read(); if (done) break; const lines = (rest + decode.decode(value, {stream: true})).split("\n"); rest = lines.pop(); lines.forEach(take); }
+        take(rest);
+      } else all = (await r.json())?.choices?.[0]?.message?.content || "";
+      if (!all) throw fail("request");
+      return all;
+    } catch (e) {
+      if (signal.aborted) throw fail("cancelled");
+      if (timedOut) { rest_.set("groq:" + model, Date.now() + 60000); throw fail("no_model"); }
+      if (e.code) throw e;
+      throw fail("offline");
+    } finally { clearTimeout(timer); signal.removeEventListener("abort", abort); }
+  }
+
+  // Whisper at Groq: accurate speech to text; the product names help it spell food right
+  async function whisper(wav, signal){
+    const f = new FormData();
+    f.append("file", wav, "voice.wav"); f.append("model", "whisper-large-v3-turbo"); f.append("language", "ru"); f.append("temperature", "0"); f.append("response_format", "json");
+    f.append("prompt", ("Дневник питания. 150 грамм гречки, 2 яйца, 200 мл молока. " + vocab.slice(0, 40).join(", ")).slice(0, 600));
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000), abort = () => stop.abort();
+    signal?.addEventListener("abort", abort);
+    try {
+      const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {method: "POST", signal: stop.signal, headers: {"Authorization": "Bearer " + groqKey()}, body: f});
+      if (!r.ok) throw fail("request", "Groq Whisper " + r.status);
+      used = "groq whisper"; return String((await r.json())?.text || "").trim();
+    } finally { clearTimeout(timer); signal?.removeEventListener("abort", abort); }
+  }
+
+  async function checkGroq(){
+    if (!groqKey()) throw fail("not_granted");
+    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {method: "POST",
+      headers: {"Content-Type": "application/json", "Authorization": "Bearer " + groqKey()},
+      body: JSON.stringify({model: "llama-3.3-70b-versatile", messages: [{role: "user", content: "Ответь одним словом: ок"}], max_tokens: 5})});
+    if (!r.ok) { const b = await r.json().catch(() => null); throw fail(r.status === 401 ? "bad_key" : "request", String(b?.error?.message || r.status).slice(0, 200)); }
+    return true;
+  }
+
   const usable = list => { const l = list.filter(m => !missing.has(m) && !(rest_.get(m) > Date.now())); return l.length ? l : list; };
 
   // which models answer and when the backup joins in
@@ -130,6 +199,8 @@ const GeminiAI = (() => {
   async function ask(parts, outer, {kind = "quick", asJson = false, onText = null, simple = false} = {}){
     if (!key()) throw fail("not_granted");
     const photo = kind === "photo", p = plan(kind, simple);
+    // text-only requests also have Groq: as the quick backup and as the last resort
+    if (groqKey() && !parts.some(x => x.inline_data)) { p.a = [...p.a, ...GROQ_SMART]; p.b = [...GROQ_FAST, ...(p.b || [])]; p.after = Math.min(p.after || 4000, 4000); }
     const signal = outer || new AbortController().signal;
     let owner = 0, lastErr = fail("no_model"), hedge = 0;
     const ctl = [new AbortController(), new AbortController()];
@@ -181,6 +252,7 @@ const GeminiAI = (() => {
   }
 
   async function transcribe(wav, signal, final = false){
+    if (final && groqKey()) { try { const t = await whisper(wav, signal); log("Whisper: " + (t ? "готово" : "пусто")); if (t) return t; } catch (e) { log("Whisper не ответил, пишет Gemini"); } }
     const text = (await ask([{inline_data: {mime_type: "audio/wav", data: await base64(wav)}},
       {text: "Запиши дословно, что сказано. Обычно это русская (иногда украинская) речь о еде: команда записать продукт, его вес или объём. Числа пиши цифрами, полностью, не теряя ни одной цифры (шестьдесят три = 63), единицы пиши словами (грамм, миллилитров), название продукта не пропускай. Начало и конец фразы важны. Верни только текст без кавычек и пояснений. Если речи нет, верни слово ПУСТО."}], signal, {kind: final ? "final" : "words"})).trim();
     return text === "ПУСТО" ? "" : text;
@@ -358,7 +430,7 @@ const GeminiAI = (() => {
       active: () => cur.active() || !!(g?.active() || a?.active()),
       async start(){
         const v = voice(); log("старт, режим " + v + (isIOS ? " (iPhone)" : ""));
-        if (v !== "gemini" && a && !a.broken() && !(v === "auto" && g && appleDeaf())) {
+        if (v !== "gemini" && a && !a.broken() && !(v === "auto" && g && (appleDeaf() || groqKey()))) {
           cur = a; both = false;
           await a.start();
           if (v === "auto" && side && !isIOS && !noBoth() && a.active()) { both = true; log("запись параллельно"); side.start().catch(() => { both = false; log("запись не включилась"); }); }
@@ -371,5 +443,5 @@ const GeminiAI = (() => {
     };
   }
 
-  return {voiceLog, log, isIOS: () => isIOS, key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode, voice, setVoice, appleSpeech: () => !!appleSpeech()};
+  return {voiceLog, log, isIOS: () => isIOS, groqKey, setGroqKey, checkGroq, setVocab: l => { vocab = l; }, key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode, voice, setVoice, appleSpeech: () => !!appleSpeech()};
 })();
