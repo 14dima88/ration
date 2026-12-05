@@ -115,7 +115,7 @@ dialog{overscroll-behavior:contain}
 body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 html.sheet{background:var(--card)}
 #askSheet[open]{display:flex;flex-direction:column;overflow:hidden;height:92vh;height:92dvh}
-#askSheet[open]{transition:height .22s ease,margin-bottom .22s ease}
+#askSheet[open]{transition:margin-bottom .2s ease}
 #askSheet>div{flex:1 1 auto;min-height:0}
 #askSheet #chat{overflow-y:auto;min-height:60px;flex:1 1 auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #chat>*{flex-shrink:0}
@@ -1082,9 +1082,9 @@ const fitNow = () => {
   if (!d.open || !v) { d.style.height = d.style.maxHeight = d.style.marginBottom = ""; return; }
   const kb = Math.round(innerHeight - v.height - v.offsetTop);
   if (kb > 80) {
-    d.style.maxHeight = "none";
     d.style.marginBottom = kb + "px";
-    d.style.height = Math.max(240, Math.min(Math.round(v.height) - 64, Math.round(innerHeight * 0.92))) + "px";
+    d.style.height = "auto";
+    d.style.maxHeight = Math.max(240, Math.round(v.height) - 64) + "px";
     $("chat").scrollTop = $("chat").scrollHeight;
   } else { d.style.height = d.style.maxHeight = d.style.marginBottom = ""; }
 };
@@ -1294,7 +1294,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 30\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет"); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 31\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет"); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
