@@ -291,7 +291,7 @@ const GeminiAI = (() => {
   // microphone button: record, then let Gemini write down the words
   function geminiDictation(){
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
-    let rec = null, state = "idle", limit = 0, finished = Promise.resolve(), drop = false, live = 0, busy = false, ending = false, stopping = false, warm = null, warmOff = 0;
+    let rec = null, state = "idle", limit = 0, finished = Promise.resolve(), drop = false, live = 0, busy = false, ending = false, stopping = false, warm = null, warmOff = 0, session = 0;
     // the microphone stays open for a short while, so the next recording starts at once and the first word is not lost
     const release = () => { clearTimeout(warmOff); warm?.getTracks().forEach(t => t.stop()); warm = null; };
     const mic = async () => {
@@ -312,11 +312,12 @@ const GeminiAI = (() => {
         let stream;
         try { stream = await mic(); }
         catch { release(); set("idle", "not_granted"); return; }
-        const chunks = []; drop = false; ending = false; busy = false; stopping = false;
+        const sid = ++session, chunks = []; drop = false; ending = false; busy = false; stopping = false;
         rec = new MediaRecorder(stream);
         rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
         finished = new Promise(done => rec.onstop = async () => {
-          clearTimeout(limit); clearTimeout(live); ending = true; release();
+          if (sid === session) { clearTimeout(limit); clearTimeout(live); ending = true; }
+          release();
           if (drop) { set("idle"); return done(); }
           set("processing");
           try {
@@ -330,7 +331,7 @@ const GeminiAI = (() => {
         rec.start(1000); set("listening");
         // while the person speaks, the recording so far is written down again and again, with a pause between passes to spare the free quota
         const pass = async () => {
-          if (ending) return;
+          if (ending || sid !== session) return;
           // in Groq mode the preview comes from Whisper itself, with a longer pause to stay under its free limit of requests per minute
           const viaGroq = voice() === "groq" && !!groqKey();
           if (chunks.length >= 2) {
@@ -338,10 +339,10 @@ const GeminiAI = (() => {
             try {
               const clip = await toWav(new Blob(chunks.slice(), {type: rec.mimeType}));
               const text = viaGroq ? await whisper(clip) : await transcribe(clip);
-              if (!ending && !drop && text) on.partial({text});
+              if (!ending && !drop && sid === session && text) on.partial({text});
             } catch {} finally { busy = false; }
           }
-          if (!ending) live = setTimeout(pass, chunks.length < 2 ? 700 : viaGroq ? 4000 : 2500);
+          if (!ending && sid === session) live = setTimeout(pass, chunks.length < 2 ? 700 : viaGroq ? 4000 : 2500);
         };
         live = setTimeout(pass, 1500);
         limit = setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 60000);
