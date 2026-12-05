@@ -222,8 +222,9 @@ button:active{filter:none}
 :root[data-theme="light"]{--spec:rgba(255,255,255,.95);--spec2:rgba(255,255,255,.9);--rim:rgba(0,0,0,.04);--shadow:rgba(40,40,70,.16);color-scheme:light}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--spec:rgba(255,255,255,.95);--spec2:rgba(255,255,255,.9);--rim:rgba(0,0,0,.04);--shadow:rgba(40,40,70,.16);color-scheme:light}}
 /* soft colour behind everything, so the glass has something to bend */
-body::before{content:"";position:fixed;left:-15%;right:-15%;top:-12%;height:75vh;z-index:-1;pointer-events:none;
- background:radial-gradient(38% 34% at 16% 22%,rgba(255,122,69,.22),transparent 72%),radial-gradient(34% 30% at 86% 10%,rgba(85,184,255,.15),transparent 72%),radial-gradient(40% 34% at 62% 58%,rgba(255,99,132,.10),transparent 74%)}
+body::before{content:"";position:fixed;left:0;top:0;width:100%;height:70vh;max-width:100%;overflow:hidden;contain:strict;z-index:-1;pointer-events:none;
+ background:radial-gradient(44% 38% at 12% 12%,rgba(255,122,69,.22),transparent 72%),radial-gradient(38% 32% at 90% 4%,rgba(85,184,255,.15),transparent 72%),radial-gradient(44% 36% at 62% 52%,rgba(255,99,132,.10),transparent 74%)}
+html,body{overscroll-behavior:none}
 :root[data-theme="light"] body::before{opacity:.7}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]) body::before{opacity:.7}}
 .glass{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 55%),var(--glass);
@@ -1357,7 +1358,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 39\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 40\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
