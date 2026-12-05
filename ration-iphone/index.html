@@ -250,7 +250,7 @@ dialog::backdrop{background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(10px);b
 button{transition:transform .38s var(--ease),filter .2s ease,background-color .2s ease}
 button:active{transform:scale(.94)}
 @media (max-width:600px){
-#askSheet.typing[open]{margin:calc(env(safe-area-inset-top) + 6px) auto auto;height:calc(54vh - env(safe-area-inset-top) - 14px);max-height:none;border-radius:28px 28px 0 0;padding-bottom:14px;animation:none;box-shadow:0 900px 0 0 var(--card),inset 0 1px 0 var(--spec),0 12px 40px rgba(0,0,0,.35)}
+#askSheet.typing[open]{margin:calc(env(safe-area-inset-top) + 6px) auto auto;height:calc(44vh - env(safe-area-inset-top) - 14px);max-height:none;border-radius:28px 28px 0 0;padding-bottom:14px;animation:none;box-shadow:0 900px 0 0 var(--card),inset 0 1px 0 var(--spec),0 12px 40px rgba(0,0,0,.35)}
 #askSheet.typing .tools{display:none}
 #askSheet.typing #chat{min-height:80px}
 }
@@ -1358,7 +1358,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 40\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 41\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
