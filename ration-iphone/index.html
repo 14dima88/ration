@@ -1130,7 +1130,10 @@ const typingMode = on => {
 const kbLog = () => { const v = window.visualViewport; if (v) kbInfo = "клавиатура: окно "+innerWidth+"×"+innerHeight+", видимая область "+Math.round(v.height)+" со сдвигом "+Math.round(v.offsetTop)+", поле ввода "+Math.round($("askText").getBoundingClientRect().top)+"–"+Math.round($("askText").getBoundingClientRect().bottom); };
 // iOS decides how far to pan the page at the moment the field is focused, looking at where the field is THEN.
 // So the sheet is moved first and the field is focused one frame later; whatever pan is left is cancelled by moving the sheet back.
-const focusTyping = () => { typingMode(true); requestAnimationFrame(() => { $("askText").focus({preventScroll: true}); [100, 350, 800, 1500].forEach(t => setTimeout(unpan, t)); }); };
+// focus() MUST run inside the touch handler itself: iOS shows the keyboard only for a focus made within the user gesture
+// (with requestAnimationFrame the sheet moved, the field looked focused, but no keyboard came until the second tap).
+// Reading offsetHeight forces the new layout first, so iOS sees the field already in its new place.
+const focusTyping = () => { typingMode(true); void $("askSheet").offsetHeight; $("askText").focus({preventScroll: true}); [100, 350, 800, 1500].forEach(t => setTimeout(unpan, t)); };
 const unpan = () => {
   const d = $("askSheet"), v = window.visualViewport;
   if (!d.classList.contains("typing")) { d.style.transform = ""; return; }
@@ -1358,7 +1361,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 41\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 42\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
