@@ -115,10 +115,6 @@ dialog{overscroll-behavior:contain}
 body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 html.sheet{background:var(--card)}
 #askSheet[open]{display:flex;flex-direction:column;overflow:hidden;height:92vh;height:92dvh}
-#askSheet[open]{transition:margin-bottom .2s ease}
-#askSheet.kb .tools{display:none}
-#askSheet.kb::before{margin-bottom:8px}
-#askSheet.kb #chat{min-height:120px}
 #askSheet>div{flex:1 1 auto;min-height:0}
 #askSheet #chat{overflow-y:auto;min-height:60px;flex:1 1 auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #chat>*{flex-shrink:0}
@@ -1078,24 +1074,6 @@ $("askSheet").addEventListener("close", () => { dictation?.cancel(); $("askText"
 // after the keyboard goes away iOS can leave the page shifted, with a dark strip under the sheet: put the view back
 const resetView = () => { if (document.body.classList.contains("locked")) setTimeout(() => { scrollTo(0, 0); }, 60); };
 $("askText").addEventListener("blur", resetView);
-let fitRaf = 0;
-const fitNow = () => {
-  fitRaf = 0;
-  const d = $("askSheet"), v = window.visualViewport;
-  if (!d.open || !v) { d.style.height = d.style.maxHeight = d.style.marginBottom = ""; d.classList.remove("kb"); return; }
-  const kb = Math.round(innerHeight - v.height - v.offsetTop);
-  if (kb > 80) {
-    d.style.marginBottom = kb + "px";
-    d.style.height = "auto";
-    d.style.maxHeight = Math.max(240, Math.round(v.height) - 54) + "px"; d.classList.add("kb");
-    $("chat").scrollTop = $("chat").scrollHeight;
-  } else { d.style.height = d.style.maxHeight = d.style.marginBottom = ""; d.classList.remove("kb"); }
-};
-const fitSheet = () => { if (!fitRaf) fitRaf = requestAnimationFrame(fitNow); };
-window.visualViewport?.addEventListener("resize", fitSheet);
-$("askText").addEventListener("focus", () => { setTimeout(fitSheet, 350); });
-$("askText").addEventListener("blur", () => setTimeout(fitSheet, 120));
-$("askSheet").addEventListener("close", fitNow);
 window.visualViewport?.addEventListener("resize", () => { const v = visualViewport; if (v.offsetTop > 0 && Math.abs(v.height - innerHeight) < 2) resetView(); });
 $("sendBtn").onclick = () => send();
 $("askText").addEventListener("input", () => { if (!$("askText").value.trim()) micText = false; });
@@ -1297,7 +1275,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 33\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет"); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 34\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет"); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
