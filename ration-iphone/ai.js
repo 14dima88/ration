@@ -256,7 +256,7 @@ const GeminiAI = (() => {
 
   async function json(prompt, opts = {}){
     const parts = [];
-    if (opts.images) parts.push({inline_data: {mime_type: opts.images.type || "image/jpeg", data: await base64(opts.images)}});
+    for (const img of [].concat(opts.images || [])) parts.push({inline_data: {mime_type: img.type || "image/jpeg", data: await base64(img)}});
     if (opts.audio) parts.push({inline_data: {mime_type: "audio/wav", data: await base64(opts.audio)}});
     parts.push({text: prompt});
     return parse(await ask(parts, opts.signal, {kind: opts.images ? "photo" : "quick", simple: !opts.images && !!opts.simple, asJson: true, onText: opts.onText}));

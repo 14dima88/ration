@@ -124,7 +124,10 @@ html.sheet{background:var(--card)}
 @media (max-width:359px){#composer .mic{width:48px;min-height:48px}}
 #askPic,#askVoice{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #askPic[hidden],#askVoice[hidden]{display:none}
-#askPic img{width:72px;height:72px;object-fit:cover;border-radius:14px}
+#askPic img{width:72px;height:72px;object-fit:cover;border-radius:14px;display:block}
+#askThumbs{display:flex;gap:8px;overflow-x:auto;flex:0 1 auto;min-width:0;max-width:62%;padding:4px 4px 0 0}
+#askThumbs .th{position:relative;flex:0 0 auto}
+#askThumbs .th button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;min-height:24px;padding:0;border-radius:50%;font-size:12px;line-height:1}
 .msg img{width:180px;max-width:100%;border-radius:12px;display:block}
 .mic[aria-pressed="true"]{background:var(--bad);color:#fff;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,90,82,.2)}}
@@ -278,10 +281,10 @@ button:active{filter:none}
   <div class="small" id="askStatus" role="status"></div>
   <button id="micCancel" hidden>Отменить запись</button>
   <button class="toKey">Вставить ключ AI</button>
-  <div id="askPic" hidden><img id="askImg" alt="Выбранное фото"><span class="small">Можно добавить слова или сразу отправить.</span><button class="fit round" id="askPicDel" aria-label="Убрать фото">✕</button></div>
+  <div id="askPic" hidden><div id="askThumbs"></div><span class="small" id="askPicNote"></span><button class="fit round" id="askPicDel" aria-label="Убрать все фото">✕</button></div>
   <div id="askVoice" hidden><span class="small">🎤 Голосовое готово, нажми «Отправить».</span><button class="fit round" id="askVoiceDel" aria-label="Убрать голосовое">✕</button></div>
   <div class="row typing"><textarea id="askText" rows="1" aria-label="Сообщение ассистенту" placeholder="Что ты съел?"></textarea><button class="fit primary" id="sendBtn" aria-label="Отправить">↑</button></div>
-  <input type="file" id="askCamFile" accept="image/*" capture="environment" hidden><input type="file" id="askGalFile" accept="image/*" hidden>
+  <input type="file" id="askCamFile" accept="image/*" capture="environment" hidden><input type="file" id="askGalFile" accept="image/*" multiple hidden>
   <div class="tools"><button class="tool" id="askCam" aria-label="Фото еды"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Фото еды</span></button><button class="tool" id="askGal" aria-label="Фото из галереи"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Галерея</span></button><button class="tool" id="askScan" aria-label="Штрихкод"><svg viewBox="0 0 24 24"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M8 8v8M12 8v8M16 8v8"/></svg><span>Штрихкод</span></button><button class="tool" id="micBtn" aria-label="Голосовое сообщение" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Голос</span></button></div>
   </div>
 </div></dialog>
@@ -793,7 +796,7 @@ $("next").onclick = () => { if (sel<today) { sel = shift(sel,1); render(); } };
 document.addEventListener("visibilitychange", () => { const now = key(new Date()); if (!document.hidden && now!==today) { if (sel===today) sel=now; today=now; render(); } });
 
 // assistant: the model proposes actions, the page checks and applies them
-let dictation = null, history_ = [], askCtl = null, askPhoto = null, askVoice = null, recTimer = 0;
+let dictation = null, history_ = [], askCtl = null, askPhotos = [], askVoice = null, recTimer = 0;
 const MEAL_NAME = Object.fromEntries(MEALS);
 const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const okDate = d => typeof d==="string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d+"T12:00:00")) && d<=today;
@@ -952,7 +955,7 @@ async function send(arg){
   // keyboard dictation of the phone ends when the field loses focus: otherwise its microphone stays on after sending
   if (GeminiAI.voice() === "keyboard") $("askText").blur();
   const byMic = arg === true || micText; micText = false;
-  const msg = $("askText").value.trim(), pic = askPhoto, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
+  const msg = $("askText").value.trim(), pic = askPhotos.length ? {photos: askPhotos.slice(), blob: askPhotos[0].blob, url: askPhotos[0].url} : null, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
   if (!sample) { $("askStatus").textContent = ERR.not_granted; return; }
   if (!ready) { $("askStatus").textContent = "Дневник ещё загружается. Повтори через пару секунд."; return; }
   const meal = addMeal || mealByHour();
@@ -974,11 +977,11 @@ async function send(arg){
     "Страница сама выполнит действия и покажет результат, поэтому в reply не перечисляй их и не пиши, что уже сделано.\nСообщение пользователя: "+(msg || (voice ? "(голосовое сообщение приложено)" : "(без текста, только фото)"))+
     (byMic ? "\nСообщение надиктовано, текст набрало распознавание речи телефона и в нём бывают ошибки: похожие по звучанию слова вместо названий еды, перепутанные или склеенные числа. Пользователь мог уже поправить текст руками: осмысленные числа и названия бери как есть, исправляй только явные ошибки распознавания, сверяясь с каталогом, дневником и тем, что ты знаешь о пользователе."+(voice ? " Приложена и сама запись: главное то, что слышно на записи, а текст телефона только подсказка." : " Если смысл всё равно неясен, переспроси.") : "")+
     (voice ? "\nПриложено голосовое сообщение, обычно по-русски и о еде: выполни то, что в нём сказано. Начало и конец фразы важны; числа в heard пиши цифрами, не теряя ни одной (шестьдесят три = 63), название продукта не пропускай. Если речи нет, heard пустой и actions пустой." : "")+
-    (pic ? "\nК сообщению приложено фото. Определи еду или продукт и съеденное количество (с этикетки бери значения с упаковки). Если пользователь только спрашивает или просит не записывать, actions пустой; иначе добавь действием add. В reply коротко напиши, что видно, и что вес и цифры это оценка. Если на фото не еда, скажи об этом и верни пустой actions." : "");
+    (pic ? "\nК сообщению "+(pic.photos.length > 1 ? "приложено "+pic.photos.length+" фото (все относятся к одной еде или приёму пищи, если не сказано иное)" : "приложено фото")+". Определи еду или продукт и съеденное количество (с этикетки бери значения с упаковки). Если пользователь только спрашивает или просит не записывать, actions пустой; иначе добавь действием add. В reply коротко напиши, что видно, и что вес и цифры это оценка. Если на фото не еда, скажи об этом и верни пустой actions." : "");
   // words sent while a photo is waiting are about that photo
   const waiting = !pic && draft?.card.isConnected ? draft : null, seen = pic || waiting?.pic;
   const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Распознаю…" : ""));
-  if (pic) mine.prepend(el("img",{src:pic.url, alt:"Отправленное фото"}));
+  if (pic) for (const ph of pic.photos.slice().reverse()) mine.prepend(el("img",{src:ph.url, alt:"Отправленное фото"}));
   setAskVoice(null); setAskPhoto(null); $("askText").value = ""; $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
   let box = null, heard = "";
   // with dictation the words heard on the recording replace the phone's draft
@@ -996,7 +999,7 @@ async function send(arg){
     const check = seen ? "\nРазбирая фото: каждый продукт отдельной позицией; вес оцени по размеру тарелки, приборов, рук или упаковки; учти видимое масло и соусы. Если не уверен, что это за продукт, выбери самый вероятный и в reply коротко скажи, в чём сомневаешься, и спроси." : "";
     const open = waiting ? "\nПриложено то же фото. Есть черновик, ещё НЕ записанный в дневник: "+JSON.stringify(waiting.list.map(({name,g,kcal,p,f,c,meal,day})=>({date:day,meal,name,grams:g,kcal,protein:p,fat:f,carbs:c})))+
       '. Если пользователь его поправляет или дополняет, верни действиями add весь новый список целиком (update для черновика не нужен). Если он согласен и просит записать, верни {"type":"confirm"}.' : "";
-    const res = await sample.json(prompt+known+rules+check+open, {signal:askCtl.signal, cache:false, onText, simple, ...(seen ? {images:seen.blob} : {}), ...(voice ? {audio:voice} : {})});
+    const res = await sample.json(prompt+known+rules+check+open, {signal:askCtl.signal, cache:false, onText, simple, ...(seen ? {images:(seen.photos || [seen]).map(x => x.blob)} : {}), ...(voice ? {audio:voice} : {})});
     const reply = String(res?.reply || ""), actions = Array.isArray(res?.actions) ? res.actions : [];
     if (voice) {
       const said = String(res?.heard || "").trim();
@@ -1021,7 +1024,7 @@ async function send(arg){
     toEnd(); if (proposed.length) box.scrollIntoView({block:"nearest"});
     history_.push({user:(pic?"[фото] ":"")+(byMic && heard ? [micBase,heard] : [msg,heard]).filter(Boolean).join(" "), assistant:reply}); $("askStatus").textContent = "";
   } catch (e) {
-    mine.remove(); box?.remove(); if (!$("askText").value) $("askText").value = msg; if (pic && !askPhoto) setAskPhoto(pic); if (voice && !askVoice) setAskVoice(voice); $("askStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
+    mine.remove(); box?.remove(); if (!$("askText").value) $("askText").value = msg; if (pic && !askPhotos.length) setAskPhotos(pic.photos); if (voice && !askVoice) setAskVoice(voice); $("askStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
   } finally { $("sendBtn").disabled = false; }
 }
 const KEYBOARD_MIC = "Здесь кнопка диктовки недоступна. Нажми на значок микрофона на клавиатуре телефона и говори.";
@@ -1118,18 +1121,31 @@ const lockWatch = new MutationObserver(lockPage);
 document.querySelectorAll("dialog").forEach(d => lockWatch.observe(d, {attributes:true, attributeFilter:["open"]}));
 document.addEventListener("touchstart", () => {}, {passive:true});
 let askPickRun = 0;
-function setAskPhoto(p){ askPhoto = p; $("askPic").hidden = !p; if (p) $("askImg").src = p.url; else $("askImg").removeAttribute("src"); }
+function setAskPhotos(list){
+  askPhotos = list.slice(); $("askPic").hidden = !askPhotos.length;
+  const box = $("askThumbs"); box.replaceChildren();
+  askPhotos.forEach((ph, i) => {
+    const x = el("button",{type:"button", ariaLabel:"Убрать это фото", textContent:"✕"});
+    x.onclick = () => { askPickRun++; setAskPhotos(askPhotos.filter((_, j) => j !== i)); };
+    box.append(el("div",{className:"th"}, el("img",{src:ph.url, alt:"Выбранное фото "+(i+1)}), x));
+  });
+  $("askPicNote").textContent = askPhotos.length ? (askPhotos.length === 1 ? "Можно добавить ещё фото, слова или сразу отправить." : "Фото: "+askPhotos.length+". Можно добавить ещё или отправить.") : "";
+}
+const setAskPhoto = p => setAskPhotos(p ? [p] : []);
 async function pickAskPhoto(input){
-  const file = input.files[0]; input.value = ""; if (!file) return;
-  const run = ++askPickRun;
-  try {
-    const cv = await toCanvas(file, GeminiAI.mode() === "fast" ? 1024 : 1280, false), blob = await new Promise(ok => cv.toBlob(ok,"image/jpeg",.8));
-    if (run !== askPickRun) return;
-    setAskPhoto({blob, url:cv.toDataURL("image/jpeg",.6)}); $("askStatus").textContent = ""; $("askPic").scrollIntoView({block:"nearest"});
-  } catch { $("askStatus").textContent = "Не удалось открыть фото. Выбери другое."; }
+  const files = [...input.files]; input.value = ""; if (!files.length) return;
+  const run = ++askPickRun; let failed = false;
+  for (const file of files) {
+    try {
+      const cv = await toCanvas(file, GeminiAI.mode() === "fast" ? 1024 : 1280, false), blob = await new Promise(ok => cv.toBlob(ok,"image/jpeg",.8));
+      if (run !== askPickRun) return;
+      setAskPhotos([...askPhotos, {blob, url:cv.toDataURL("image/jpeg",.6)}]); $("askStatus").textContent = ""; $("askPic").scrollIntoView({block:"nearest"});
+    } catch { failed = true; }
+  }
+  if (failed) $("askStatus").textContent = "Не удалось открыть часть фото. Выбери их ещё раз.";
 }
 for (const [btn,input] of [["askCam","askCamFile"],["askGal","askGalFile"]]) { $(btn).onclick = () => $(input).click(); $(input).onchange = () => pickAskPhoto($(input)); }
-$("askPicDel").onclick = () => { askPickRun++; setAskPhoto(null); };
+$("askPicDel").onclick = () => { askPickRun++; setAskPhotos([]); };
 
 async function searchNet(){
   const q = $("search").value.trim();
@@ -1275,7 +1291,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 34\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет"); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 35\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет"); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
