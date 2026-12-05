@@ -249,7 +249,7 @@ dialog::backdrop{background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(10px);b
 button{transition:transform .38s var(--ease),filter .2s ease,background-color .2s ease}
 button:active{transform:scale(.94)}
 @media (max-width:600px){
-#askSheet.typing[open]{margin:calc(env(safe-area-inset-top) + 6px) auto auto;height:calc(54vh - env(safe-area-inset-top) - 14px);max-height:none;border-radius:28px;padding-bottom:14px;animation:none;box-shadow:inset 0 1px 0 var(--spec),0 12px 40px rgba(0,0,0,.35)}
+#askSheet.typing[open]{margin:calc(env(safe-area-inset-top) + 6px) auto auto;height:calc(54vh - env(safe-area-inset-top) - 14px);max-height:none;border-radius:28px 28px 0 0;padding-bottom:14px;animation:none;box-shadow:0 900px 0 0 var(--card),inset 0 1px 0 var(--spec),0 12px 40px rgba(0,0,0,.35)}
 #askSheet.typing .tools{display:none}
 #askSheet.typing #chat{min-height:80px}
 }
@@ -1104,7 +1104,7 @@ function feedVocab(){ try { const names = new Set(); for (let n=0;n<14;n++) item
 $("micBtn").onclick = () => { feedVocab();
   // the phone's own keyboard dictation: the button only brings up the keyboard
   if (GeminiAI.voice() === "groq" && !GeminiAI.groqKey()) { $("askStatus").textContent = "Для режима Groq нужен ключ: вставь его в настройках AI, в блоке Groq."; return; }
-  if (GeminiAI.voice() === "keyboard") { $("askText").focus(); $("askStatus").textContent = "Нажми на значок микрофона на клавиатуре и говори. Потом нажми «Отправить»."; return; }
+  if (GeminiAI.voice() === "keyboard") { focusTyping(); $("askStatus").textContent = "Нажми на значок микрофона на клавиатуре и говори. Потом нажми «Отправить»."; return; }
   if (!dictation) { $("askText").focus(); $("askStatus").textContent = KEYBOARD_MIC; return; }
   if (dictation.active()) dictation.stop().catch(()=>{});
   else dictation.start().catch(e => { if (MIC_ERR[e.code]) $("askStatus").textContent = MIC_ERR[e.code]; });
@@ -1124,12 +1124,24 @@ let kbInfo = "", typingOff = 0;
 const typingMode = on => {
   clearTimeout(typingOff); const d = $("askSheet");
   if (on) { d.classList.add("typing"); setTimeout(() => { $("chat").scrollTop = $("chat").scrollHeight; }, 60); }
-  else typingOff = setTimeout(() => d.classList.remove("typing"), 350);
+  else typingOff = setTimeout(() => { d.classList.remove("typing"); d.style.transform = ""; }, 350);
 };
 const kbLog = () => { const v = window.visualViewport; if (v) kbInfo = "клавиатура: окно "+innerWidth+"×"+innerHeight+", видимая область "+Math.round(v.height)+" со сдвигом "+Math.round(v.offsetTop)+", поле ввода "+Math.round($("askText").getBoundingClientRect().top)+"–"+Math.round($("askText").getBoundingClientRect().bottom); };
-$("askText").addEventListener("focus", () => { typingMode(true); [150, 700].forEach(t => setTimeout(kbLog, t)); });
+// iOS decides how far to pan the page at the moment the field is focused, looking at where the field is THEN.
+// So the sheet is moved first and the field is focused one frame later; whatever pan is left is cancelled by moving the sheet back.
+const focusTyping = () => { typingMode(true); requestAnimationFrame(() => { $("askText").focus({preventScroll: true}); [100, 350, 800, 1500].forEach(t => setTimeout(unpan, t)); }); };
+const unpan = () => {
+  const d = $("askSheet"), v = window.visualViewport;
+  if (!d.classList.contains("typing")) { d.style.transform = ""; return; }
+  scrollTo(0, 0);
+  d.style.transform = v && v.offsetTop > 1 ? "translateY(" + Math.round(v.offsetTop) + "px)" : "";
+};
+window.visualViewport?.addEventListener("resize", unpan);
+window.visualViewport?.addEventListener("scroll", unpan);
+$("askText").addEventListener("touchend", e => { if (document.activeElement !== $("askText")) { e.preventDefault(); focusTyping(); } }, {passive: false});
+$("askText").addEventListener("focus", () => { typingMode(true); [150, 700].forEach(t => { setTimeout(kbLog, t); setTimeout(unpan, t); }); });
 $("askText").addEventListener("blur", () => typingMode(false));
-$("askSheet").addEventListener("close", () => { clearTimeout(typingOff); $("askSheet").classList.remove("typing"); });
+$("askSheet").addEventListener("close", () => { clearTimeout(typingOff); $("askSheet").classList.remove("typing"); $("askSheet").style.transform = ""; });
 window.visualViewport?.addEventListener("resize", () => { const v = visualViewport; if (v.offsetTop > 0 && Math.abs(v.height - innerHeight) < 2) resetView(); });
 $("sendBtn").onclick = () => send();
 $("askText").addEventListener("input", () => { if (!$("askText").value.trim()) micText = false; });
@@ -1345,7 +1357,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 38\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 39\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
