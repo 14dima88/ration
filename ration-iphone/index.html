@@ -253,6 +253,8 @@ button:active{transform:scale(.94)}
 #askSheet.typing[open]{margin:calc(env(safe-area-inset-top) + 6px) auto auto;height:calc(100vh - env(safe-area-inset-top) - 6px);max-height:none;border-radius:28px 28px 0 0;padding-bottom:calc(52vh + 8px);animation:none;box-shadow:inset 0 1px 0 var(--spec),0 12px 40px rgba(0,0,0,.35)}
 #askSheet.typing .tools{display:none}
 #askSheet.typing #chat{min-height:80px}
+#askSheet.typing{touch-action:none}
+#askSheet.typing #chat,#askSheet.typing textarea{touch-action:pan-y;overscroll-behavior:contain}
 }
 @media (prefers-reduced-transparency:reduce){.glass,.toast{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card2)}dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.65)}body::before{display:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass,.toast{background:var(--card2)}}
@@ -1148,6 +1150,19 @@ $("askText").addEventListener("blur", () => typingMode(false));
 $("askSheet").addEventListener("close", () => { clearTimeout(typingOff); $("askSheet").classList.remove("typing"); $("askSheet").style.transform = ""; });
 window.visualViewport?.addEventListener("resize", () => { const v = visualViewport; if (v.offsetTop > 0 && Math.abs(v.height - innerHeight) < 2) resetView(); });
 $("sendBtn").onclick = () => send();
+// while typing, a swipe must not pan the page behind the keyboard (the sheet and the caret jump): only the chat and the field scroll themselves
+{ const dlg = $("askSheet"); let sy = 0;
+  dlg.addEventListener("touchstart", e => { sy = e.touches[0].clientY; }, {passive:true});
+  dlg.addEventListener("touchmove", e => {
+    if (!dlg.classList.contains("typing") || !e.cancelable) return;
+    const box = [$("chat"), $("askText")].find(x => x.contains(e.target)), dy = e.touches[0].clientY - sy;
+    if (box && box.scrollHeight > box.clientHeight) {
+      const top = box.scrollTop <= 0, end = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
+      if (!((dy > 0 && top) || (dy < 0 && end))) return;
+    }
+    e.preventDefault();
+  }, {passive:false});
+}
 $("askText").addEventListener("input", () => { if (!$("askText").value.trim()) micText = false; });
 function setAskVoice(v){ askVoice = v; $("askVoice").hidden = !v; }
 $("askVoiceDel").onclick = () => setAskVoice(null);
@@ -1361,7 +1376,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 44\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 45\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
