@@ -122,6 +122,7 @@ html.sheet{background:var(--card)}
 #askStatus:empty{display:none}
 #sendBtn{min-width:0;padding-left:8px;padding-right:8px}
 @media (max-width:359px){#composer .mic{width:48px;min-height:48px}}
+@media (max-width:340px){nav button{font-size:9.5px;letter-spacing:-.02em}}
 #askPic,#askVoice{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #askPic[hidden],#askVoice[hidden]{display:none}
 #askPic img{width:72px;height:72px;object-fit:cover;border-radius:14px;display:block}
@@ -472,8 +473,9 @@ let store = {};            // doc id -> data
 const KEY = "tarelka-v1";
 let ready = true, editing = null, sample = null, canImages = false;
 
-const goal = () => ({...DEFAULT_GOAL, ...(store.goal || {})});
-const items = day => { const a = store["d-"+day]?.items; return Array.isArray(a) ? a : []; };
+// broken numbers in a restored or synced diary must not break the screen: only positive numbers count
+const goal = () => { const g = store.goal || {}, o = {...DEFAULT_GOAL}; for (const k in o) if (Number(g[k]) > 0) o[k] = Number(g[k]); return o; };
+const items = day => { const a = store["d-"+day]?.items; return Array.isArray(a) ? a.filter(i => i && typeof i === "object") : []; };
 const total = list => list.reduce((s,i) => ({kcal:s.kcal+num(i.kcal), p:s.p+num(i.p), f:s.f+num(i.f), c:s.c+num(i.c)}), {kcal:0,p:0,f:0,c:0});
 function banner(msg){ $("banner").textContent = msg || ""; $("banner").hidden = !msg; }
 
@@ -605,11 +607,11 @@ const BASIC = [["Рисовый хлебец",385,8,3,80,8],["Рис белый,
   .map(([name,kcal,p,f,c,portion],n) => ({id:"b"+n,name,kcal,p,f,c,portion,code:"",basic:true}));
 // own entries come first; a saved copy of a basic item replaces it
 function products(){
-  const raw = store.catalog?.items, own = Array.isArray(raw) ? raw : [];
+  const raw = store.catalog?.items, own = (Array.isArray(raw) ? raw : []).filter(x => x && typeof x === "object");
   const ids = new Set(own.map(x=>x.id));
   return [...own, ...BASIC.filter(x=>!ids.has(x.id))].filter(x=>!x.hidden);
 }
-const ownItems = () => Array.isArray(store.catalog?.items) ? store.catalog.items : [];
+const ownItems = () => Array.isArray(store.catalog?.items) ? store.catalog.items.filter(x => x && typeof x === "object") : [];
 let showAll = false, using = null, prodId = null;
 function renderCatalog(){
   const q = $("search").value.trim().toLowerCase();
@@ -814,7 +816,7 @@ function openEdit(id){
   $("editMeal").value = i.meal; $("eDel").textContent = "Удалить запись"; $("editDlg").showModal();
 }
 $("eClose").onclick = () => $("editDlg").close();
-$("eSave").onclick = () => { const {day,d} = editing; d.meal = $("editMeal").value;
+$("eSave").onclick = () => { const {day,d} = editing; d.meal = $("editMeal").value; d.name = String(d.name || "").trim() || "Еда"; openMeal(d.meal);
   write("d-"+day, {items: items(day).map(x => x.id===d.id ? d : x)}); $("editDlg").close(); };
 $("eDel").onclick = () => {
   if ($("eDel").textContent !== "Точно удалить?") { $("eDel").textContent = "Точно удалить?"; return; }
@@ -1380,7 +1382,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 49\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 50\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
@@ -1431,7 +1433,12 @@ RationSync.start({
   set: next => { try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { return false; } store = next; render(); return true; },
   status: msg => { $("srvStatus").textContent = msg; }
 });
-if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  // a new version takes over in the background: show it at once instead of on the next visit, unless a sheet is open
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !document.querySelector("dialog[open]")) location.reload(); });
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
 </script>
 </body>
 </html>
