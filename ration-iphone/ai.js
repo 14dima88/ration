@@ -168,16 +168,26 @@ const GeminiAI = (() => {
   }
 
   // Whisper at Groq: accurate speech to text; the product names help it spell food right
+  // on silence Whisper makes up words from its own prompt ("Перец 150 грамм"): a silent clip is not sent at all
+  async function hasSpeech(wav){
+    const s = new Int16Array((await wav.arrayBuffer()).slice(44)), win = 320; let n = 0, loud = 0;
+    for (let i = 0; i + win <= s.length; i += win) { let e = 0; for (let j = i; j < i + win; j++) e += s[j] * s[j]; n++; if (Math.sqrt(e / win) > 330) loud++; }
+    return n > 0 && loud / n > 0.05;
+  }
   async function whisper(wav, signal){
+    if (!(await hasSpeech(wav))) return "";
     const f = new FormData();
-    f.append("file", wav, "voice.wav"); f.append("model", whisperModel()); f.append("language", "ru"); f.append("temperature", "0"); f.append("response_format", "json");
-    f.append("prompt", ("Дневник питания. 150 грамм гречки, 2 яйца, 200 мл молока. " + vocab.slice(0, 40).join(", ")).slice(0, 600));
+    f.append("file", wav, "voice.wav"); f.append("model", whisperModel()); f.append("language", "ru"); f.append("temperature", "0"); f.append("response_format", "verbose_json");
+    if (vocab.length) f.append("prompt", ("Продукты: " + vocab.slice(0, 40).join(", ")).slice(0, 600));
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000), abort = () => stop.abort();
     signal?.addEventListener("abort", abort);
     try {
       const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {method: "POST", signal: stop.signal, headers: {"Authorization": "Bearer " + groqKey()}, body: f});
       if (!r.ok) throw fail("request", "Groq Whisper " + r.status);
-      used = "groq whisper"; return String((await r.json())?.text || "").trim();
+      used = "groq whisper"; const j = await r.json();
+      // segments Whisper itself doubts (no speech, low confidence, looping text) are dropped
+      if (!Array.isArray(j?.segments)) return String(j?.text || "").trim();
+      return j.segments.filter(g => !(g.no_speech_prob > 0.6 || (g.avg_logprob < -1 && g.no_speech_prob > 0.2) || g.compression_ratio > 2.4)).map(g => g.text).join("").trim();
     } finally { clearTimeout(timer); signal?.removeEventListener("abort", abort); }
   }
 
