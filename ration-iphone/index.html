@@ -1046,7 +1046,8 @@ async function send(arg){
     const rules = "\nЗаписывай только то, что пользователь назвал или что действительно видно на фото, ничего не придумывай. Названные им граммы и цифры бери точно. Название продукта и его состояние (сырой, вареный, жареный, запеченный, сухой, с кожурой и т.п.) бери ровно так, как сказал пользователь, и пиши в name; калории считай именно для этого состояния (сырая картошка около 77 ккал на 100 г, вареная около 86). Не меняй продукт на похожий и не добавляй того, чего он не называл. Свои продукты из каталога и дневника узнавай и бери их значения. Калории должны сходиться с белками, жирами и углеводами."+
       '\nЕщё два вида actions:\n{"type":"update","date":"...","meal":"...","name":"точное название записи в дневнике","set":{"name":"","grams":0,"kcal":0,"protein":0,"fat":0,"carbs":0}} - исправить уже записанное, в set только то, что меняется (при смене продукта дай все поля);\n{"type":"remember","note":"короткое правило на будущее"}.\n'+
       "Когда пользователь поправляет тебя (не тот продукт, вес или калории), исправь и обязательно добавь remember: что было перепутано и как правильно. Так же запоминай его обычные порции, марки продуктов и свои блюда, о которых он рассказал. Разовые события и сведения о здоровье не запоминай.";
-    const check = seen ? "\nРазбирая фото: каждый продукт отдельной позицией; вес оцени по размеру тарелки, приборов, рук или упаковки; учти видимое масло и соусы. Если не уверен, что это за продукт, выбери самый вероятный и в reply коротко скажи, в чём сомневаешься, и спроси." : "";
+    const check = seen ? "\nРазбирая фото: каждый продукт отдельной позицией; вес оцени по размеру тарелки, приборов, рук или упаковки; учти видимое масло и соусы. Если не уверен, что это за продукт, выбери самый вероятный и в reply коротко скажи, в чём сомневаешься, и спроси."+
+      "\nЕсли на фото упаковка продукта (спереди название, с обратной или боковой стороны таблица: Nährwerte, Brennwert, Eiweiß, Fett, Kohlenhydrate, Пищевая ценность, Energy), НЕ оценивай по виду и вес упаковки не оценивай: прочитай таблицу дословно, цифры как напечатаны. Название и состояние продукта (сырой, готовый и т.п.) возьми с лицевой стороны. Из таблицы бери колонку «на 100 г» (per 100 g, pro 100 g), калории в kcal, а не в kJ. Вес в add: тот, что назвал пользователь; если не назвал, то 100 г (не вес всей упаковки), чтобы цифры совпали с таблицей. В add значения = цифры из таблицы на 100 г × вес / 100, с точностью до 0,1. В reply одной фразой напиши прочитанные значения на 100 г и принятый вес, чтобы пользователь сверил, и если на упаковке указан её вес или порция, назови его. Если цифры в таблице не читаются, так и скажи, ничего не выдумывай и спроси." : "";
     const open = waiting ? "\nПриложено то же фото. Есть черновик, ещё НЕ записанный в дневник: "+JSON.stringify(waiting.list.map(({name,g,kcal,p,f,c,meal,day})=>({date:day,meal,name,grams:g,kcal,protein:p,fat:f,carbs:c})))+
       '. Если пользователь его поправляет или дополняет, верни действиями add весь новый список целиком (update для черновика не нужен). Если он согласен и просит записать, верни {"type":"confirm"}.' : "";
     const res = await sample.json(prompt+known+rules+check+open, {signal:askCtl.signal, cache:false, onText, simple, ...(seen ? {images:(seen.photos || [seen]).map(x => x.blob)} : {}), ...(voice ? {audio:voice} : {})});
@@ -1232,7 +1233,8 @@ async function pickAskPhoto(input){
   const run = ++askPickRun; let failed = false;
   for (const file of files) {
     try {
-      const cv = await toCanvas(file, GeminiAI.mode() === "fast" ? 1024 : 1280, false), blob = await new Promise(ok => cv.toBlob(ok,"image/jpeg",.8));
+      // small print on a nutrition table needs a sharp picture
+      const cv = await toCanvas(file, GeminiAI.mode() === "fast" ? 1280 : 1920, false), blob = await new Promise(ok => cv.toBlob(ok,"image/jpeg",.85));
       if (run !== askPickRun) return;
       setAskPhotos([...askPhotos, {blob, url:cv.toDataURL("image/jpeg",.6)}]); $("askStatus").textContent = ""; $("askPic").scrollIntoView({block:"nearest"});
     } catch { failed = true; }
@@ -1387,7 +1389,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 51\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 52\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }

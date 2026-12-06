@@ -211,7 +211,8 @@ const GeminiAI = (() => {
     // writing down a recording is easy work: the quick model first, a stronger one if it is slow
     if (kind === "final") return {a: FAST, smart: false, b: WORDS, after: 5000};
     if (m === "fast") return {a: FAST, smart: false};
-    if (photo) return {a: SMART, smart: true, b: FAST, after: m === "auto" ? 9000 : 20000};
+    // a photo is read by the strong model; the quick one only steps in when it is really stuck, its reading of labels is worse
+    if (photo) return {a: SMART, smart: true, b: FAST, after: 25000};
     if (m === "auto" && simple) return {a: FAST, smart: false, b: FAST.slice(1), after: 5000};
     return {a: WORDS, smart: true, b: FAST, after: m === "auto" ? 5000 : 15000};
   }
