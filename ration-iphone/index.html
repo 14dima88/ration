@@ -269,7 +269,7 @@ button:active{transform:scale(.94)}
   <div class="banner" id="banner" role="status" hidden></div>
 
   <div class="view" id="view-today">
-    <header><h1 id="dateLabel"></h1><div class="pillbar glass"><button id="prev" aria-label="Предыдущий день">‹</button><button id="next" aria-label="Следующий день">›</button></div><button class="avatar" id="setBtn" aria-label="Настройки"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
+    <header><h1 id="dateLabel"></h1><div class="pillbar glass"><button id="prev" aria-label="Предыдущий день">‹</button><button id="next" aria-label="Следующий день">›</button></div><button class="avatar" id="setBtn" hidden aria-label="Настройки"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
     <div class="week" id="week"></div>
     <div class="streak small" id="streak" hidden></div>
     <section class="card summary">
@@ -314,7 +314,8 @@ button:active{transform:scale(.94)}
   <button data-view="catalog"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 5v14M11 5v14M15 5v14M20 5v14"/></svg>Каталог</button>
   <button class="fab" id="addBtn" aria-label="Добавить еду"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button data-view="history"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>История</button>
-  <button id="goalBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Цель</button>
+  <button id="navGear" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Настройки</button>
+  <button id="goalBtn" hidden aria-hidden="true"></button>
 </div></nav>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -1299,6 +1300,7 @@ $("groqDel").onclick = () => { GeminiAI.setGroqKey(""); showGroq(); $("groqStatu
 $("keyDel").onclick = () => { GeminiAI.setKey(""); showKey(); $("keyStatus").textContent = "Ключ удалён."; };
 document.querySelectorAll(".toKey").forEach(b => b.onclick = () => { $("askSheet").close(); $("setDlg").showModal(); setPage("api"); $("keyInput").focus(); });
 $("setBtn").onclick = () => { setPage("menu"); $("setDlg").showModal(); };
+$("navGear").onclick = () => $("setBtn").click();
 $("setClose").onclick = () => $("setDlg").close();
 showKey();
 wireDictation(GeminiAI.dictation());
@@ -1378,7 +1380,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 48\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 49\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
