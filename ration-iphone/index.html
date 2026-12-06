@@ -129,7 +129,9 @@ html.sheet{background:var(--card)}
 #askThumbs{display:flex;gap:8px;overflow-x:auto;flex:0 1 auto;min-width:0;max-width:62%;padding:4px 4px 0 0}
 #askThumbs .th{position:relative;flex:0 0 auto}
 #askThumbs .th button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;min-height:24px;padding:0;border-radius:50%;font-size:12px;line-height:1}
-.msg img{width:180px;max-width:100%;border-radius:12px;display:block}
+.msg img{width:180px;max-width:100%;height:auto;flex:none;border-radius:12px;display:block}
+.msg .pics{display:flex;flex-wrap:wrap;gap:6px}
+.msg .pics.multi img{width:128px}
 .mic[aria-pressed="true"]{background:var(--bad);color:#fff;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,90,82,.2)}}
 video{width:100%;aspect-ratio:3/4;max-height:55vh;object-fit:cover;border-radius:20px;background:#000}
@@ -1029,8 +1031,8 @@ async function send(arg){
   // words sent while a photo is waiting are about that photo
   const waiting = !pic && draft?.card.isConnected ? draft : null, seen = pic || waiting?.pic;
   const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Распознаю…" : ""));
-  if (pic) for (const ph of pic.photos.slice().reverse()) mine.prepend(el("img",{src:ph.url, alt:"Отправленное фото"}));
-  setAskVoice(null); setAskPhoto(null); $("askText").value = ""; $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
+  if (pic) mine.prepend(el("div",{className:"pics"+(pic.photos.length > 1 ? " multi" : "")}, ...pic.photos.map(ph => el("img",{src:ph.url, alt:"Отправленное фото", onload: toEnd}))));
+  sendGen++; setAskVoice(null); setAskPhoto(null); $("askText").value = ""; $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
   let box = null, heard = "";
   // with dictation the words heard on the recording replace the phone's draft
   const spoken = text => { heard = text; say(mine, [byMic ? micBase : msg, text].filter(Boolean).join(" ")); };
@@ -1078,27 +1080,30 @@ async function send(arg){
 const KEYBOARD_MIC = "Здесь кнопка диктовки недоступна. Нажми на значок микрофона на клавиатуре телефона и говори.";
 const MIC_ERR = {processing:"", no_key:ERR.not_granted, silent:"Речь не расслышана. Попробуй ещё раз.", done:"", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
 let dictBase = "", micBase = "", micText = false;
+// a message that was sent must not come back into the field from a late speech result: every send starts a new generation
+let sendGen = 0, dictGen = 0;
 const CHECK_TEXT = "Проверь текст, поправь, если нужно, и нажми «Отправить»."; const fitText = () => { const t = $("askText"); t.style.height = "auto"; t.style.height = Math.min(120, t.scrollHeight)+"px"; };
 let switchNote = "", switching = false;
 function wireDictation(d){
   dictation = d; if (!d) return;
   d.onSwitch?.(() => { switchNote = "Apple не расслышал, теперь слушает Gemini. Повтори, пожалуйста. "; switching = true; });
-  d.onPartial(({text}) => { if (text && dictation.active()) { $("askText").value = (dictBase+" "+text).trim(); fitText(); } });
+  d.onPartial(({text}) => { if (text && dictGen === sendGen && dictation.active()) { $("askText").value = (dictBase+" "+text).trim(); fitText(); } });
   // the rough live preview is removed: the recording itself is what gets sent
   // recording way: the words are written into the box first, so they can be corrected before sending
   d.onAudio(async wav => {
     if (!wav) { GeminiAI.log?.("запись пустая"); $("askStatus").textContent = MIC_ERR.silent; return; }
-    const base = dictBase; $("askStatus").textContent = "Распознаю речь…";
+    const base = dictBase, gen = dictGen; $("askStatus").textContent = "Распознаю речь…";
     try {
       const text = await GeminiAI.transcribe(wav, undefined, true);
+      if (gen !== sendGen) return;
       if (!text) { $("askStatus").textContent = MIC_ERR.silent; return; }
       $("askText").value = (base+" "+text).trim(); fitText(); micText = true; micBase = base; $("askStatus").textContent = CHECK_TEXT;
-    } catch { if (GeminiAI.voice() === "groq") { $("askStatus").textContent = "Whisper не ответил. Попробуй ещё раз (подробности в «Журнале голоса»)."; return; } setAskVoice(wav); $("askStatus").textContent = "Текст не получился. Голосовое приложено: нажми «Отправить»."; }
+    } catch { if (gen !== sendGen) return; if (GeminiAI.voice() === "groq") { $("askStatus").textContent = "Whisper не ответил. Попробуй ещё раз (подробности в «Журнале голоса»)."; return; } setAskVoice(wav); $("askStatus").textContent = "Текст не получился. Голосовое приложено: нажми «Отправить»."; }
   });
   // the phone's words plus the recording: Gemini checks the words against what was really said
-  d.onFinal(({text, audio}) => { $("askText").value = (dictBase+text).trim(); fitText(); if (audio) setAskVoice(audio); micBase = dictBase; micText = true; });
+  d.onFinal(({text, audio}) => { if (dictGen !== sendGen) return; $("askText").value = (dictBase+text).trim(); fitText(); if (audio) setAskVoice(audio); micBase = dictBase; micText = true; });
   d.onState(({state,reason}) => {
-    $("micBtn").setAttribute("aria-pressed", state!=="idle"); if (state==="starting") dictBase = $("askText").value.trim();
+    $("micBtn").setAttribute("aria-pressed", state!=="idle"); if (state==="starting") { dictBase = $("askText").value.trim(); dictGen = sendGen; }
     $("micCancel").hidden = state!=="listening"; clearInterval(recTimer);
     if (state==="listening") { const from = Date.now(); const tick = () => { const n = Math.floor((Date.now()-from)/1000); $("askStatus").textContent = switchNote+"Записываю 0:"+String(Math.min(n,59)).padStart(2,"0")+". Нажми на микрофон, чтобы остановить."; }; tick(); recTimer = setInterval(tick, 500); }
     if (state==="processing") $("askStatus").textContent = "Распознаю речь…";
@@ -1109,7 +1114,7 @@ function wireDictation(d){
   });
 }
 function feedVocab(){ try { const names = new Set(); for (let n=0;n<14;n++) items(shift(today,-n)).forEach(x => names.add(x.name)); products().slice(0,60).forEach(x => names.add(x.name)); GeminiAI.setVocab?.([...names].filter(Boolean)); } catch {} }
-$("micBtn").onclick = () => { feedVocab();
+$("micBtn").onclick = () => { feedVocab(); dictGen = sendGen;
   // the phone's own keyboard dictation: the button only brings up the keyboard
   if (GeminiAI.voice() === "groq" && !GeminiAI.groqKey()) { $("askStatus").textContent = "Для режима Groq нужен ключ: вставь его в настройках AI, в блоке Groq."; return; }
   if (GeminiAI.voice() === "keyboard") { focusTyping(); $("askStatus").textContent = "Нажми на значок микрофона на клавиатуре и говори. Потом нажми «Отправить»."; return; }
@@ -1382,7 +1387,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  { const v = window.visualViewport; $("screenInfo").textContent = "версия 50\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 51\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
 }
