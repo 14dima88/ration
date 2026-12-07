@@ -787,7 +787,9 @@ $("uG").oninput = sum;
 $("uClose").onclick = () => $("useDlg").close();
 $("uEdit").onclick = () => { $("useDlg").close(); openProduct(using); };
 $("uAdd").onclick = () => {
-  const g = num($("uG").value); if (!ready || !g) return;
+  if (!ready) return;
+  const g = num($("uG").value);
+  if (!g) { const f = $("uG"); f.focus(); f.select?.(); toast("Укажи количество в граммах"); return; }
   openMeal($("uMeal").value);
   write("d-"+sel, {items:[...items(sel), {...portionOf(using,g), meal:$("uMeal").value, id:Date.now().toString(36)+Math.random().toString(36).slice(2,7)}]});
   $("useDlg").close(); show("today"); toast("Добавлено в дневник");
@@ -1006,7 +1008,12 @@ async function send(arg){
   if (GeminiAI.voice() === "keyboard") $("askText").blur();
   const byMic = arg === true || micText; micText = false;
   const msg = $("askText").value.trim(), pic = askPhotos.length ? {photos: askPhotos.slice(), blob: askPhotos[0].blob, url: askPhotos[0].url} : null, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
-  if (!sample) { $("askStatus").textContent = ERR.not_granted; return; }
+  if (!sample) {
+    // show what was sent, so it does not seem to vanish; the text stays in the field to retry
+    const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Голосовое сообщение" : "Фото"));
+    if (pic) mine.prepend(el("div",{className:"pics"+(pic.photos.length > 1 ? " multi" : "")}, ...pic.photos.map(ph => el("img",{src:ph.url, alt:"Отправленное фото", onload: toEnd}))));
+    toEnd(); $("askStatus").textContent = ERR.not_granted; return;
+  }
   if (!ready) { $("askStatus").textContent = "Дневник ещё загружается. Повтори через пару секунд."; return; }
   const meal = addMeal || mealByHour();
   // an easy entry ("150 г риса") can go to the quick model; questions, changes and photos need the strong one
@@ -1279,9 +1286,15 @@ $("keySave").onclick = async () => {
   }
   if (!GeminiAI.key()) { $("keyStatus").textContent = "Вставь ключ в поле."; return; }
   $("keySave").disabled = true; $("keyStatus").textContent = "Проверяю ключ…";
+  let failed = null;
   try { await GeminiAI.json('Ответь только JSON: {"ok":true}', {}); $("keyStatus").textContent = "Работает. Модель: "+GeminiAI.model(); }
-  catch (e) { $("keyStatus").textContent = (ERR[e.code] || "Проверка не прошла.") + (e.detail ? " Ответ Google: "+e.detail : ""); }
+  catch (e) { failed = e; $("keyStatus").textContent = (ERR[e.code] || "Проверка не прошла.") + (e.detail ? " Ответ Google: "+e.detail : ""); }
   finally { $("keySave").disabled = false; }
+  // a key Google rejected is not kept: otherwise settings say the AI is on while every request fails
+  if (failed && (failed.code === "bad_key" || failed.code === "no_key")) {
+    GeminiAI.setKey(""); showKey();
+    $("keyStatus").textContent = "Ключ не сохранён: Google его не принял. Скопируй его целиком или создай новый." + (failed.detail ? " Ответ Google: "+failed.detail : "");
+  }
 };
 function showGroq(){
   const has = !!GeminiAI.groqKey?.();
