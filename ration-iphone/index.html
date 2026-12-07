@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Рацион</title>
+<link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Рацион">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://world.openfoodfacts.org https://generativelanguage.googleapis.com https://api.groq.com https://*.workers.dev; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0e0f13">
+<script>try { const t = localStorage.getItem("ration-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
+<style>
+/* layout: app shell — week pills, calorie gauge, macro tiles, meal cards, bottom tab bar with a central add button, bottom sheets */
+:root{--bg:#0e0f13;--card:#181a21;--card2:#22252e;--ink:#f4f2ee;--mute:#979cab;--line:#2a2e39;--accent:#ff7a45;--accent2:#ffab5e;--on:#1d0d05;
+--glass:rgba(38,40,50,.66);--glassline:rgba(255,255,255,.13);--sel:rgba(255,255,255,.12);--hi:#ffab5e;--bar:#14161c;--p:#ff6384;--f:#ffc94d;--c:#55b8ff;--bad:#ff5a52;--font:-apple-system,system-ui,sans-serif;color-scheme:dark}
+:root[data-theme="light"]{--glass:rgba(255,255,255,.68);--glassline:rgba(0,0,0,.09);--sel:rgba(0,0,0,.07);--bg:#f2f1f6;--card:#ffffff;--card2:#ebeaf0;--ink:#17181c;--mute:#5f6472;--line:#dedde5;--hi:#b8430f;--p:#d6335c;--f:#a87400;--c:#1170bd;--bad:#c92a22;--bar:#fbfafd;color-scheme:light}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--glass:rgba(255,255,255,.68);--glassline:rgba(0,0,0,.09);--sel:rgba(0,0,0,.07);--bg:#f2f1f6;--card:#ffffff;--card2:#ebeaf0;--ink:#17181c;--mute:#5f6472;--line:#dedde5;--hi:#b8430f;--p:#d6335c;--f:#a87400;--c:#1170bd;--bad:#c92a22;--bar:#fbfafd;color-scheme:light}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 var(--font);font-variant-numeric:tabular-nums;min-height:100vh}
+main{max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(112px + env(safe-area-inset-bottom))}
+.view{display:flex;flex-direction:column;gap:14px;animation:in .12s ease}
+@keyframes in{from{transform:translateY(8px)}to{transform:none}}
+button,input,select,textarea{font:inherit;color:inherit}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;border:0;background:var(--card2);border-radius:16px;padding:12px 16px;font-weight:700;min-height:48px}
+button:active{transform:scale(.96);filter:brightness(1.25)}
+button.primary{background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on)}
+button.danger{color:var(--bad);background:transparent}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;width:100%;min-width:0;font-size:16px}
+textarea{resize:vertical;min-height:76px}
+label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:6px;min-width:0}
+label input,label select{color:var(--ink)}
+h1{font-size:26px;font-weight:800;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:17px;font-weight:800;margin:0}
+.card{background:var(--card);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1;min-width:0}
+.row>.fit{flex:0 0 auto}
+.small{font-size:12.5px;color:var(--mute)}
+.small:empty{display:none}
+[hidden]{display:none!important}
+.banner{border:1px solid var(--bad);border-radius:16px;padding:10px 14px;font-size:13px;margin-bottom:12px}
+header{display:flex;align-items:center;gap:8px}
+header h1{flex:1;min-width:0;font-size:22px}
+.round{width:44px;min-height:44px;padding:0;border-radius:50%;font-size:20px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{background:transparent;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mute);border-radius:18px}
+.day b{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:var(--ink);background:radial-gradient(closest-side,var(--bg) 74%,transparent 76%),conic-gradient(var(--accent) var(--part),var(--line) 0)}
+.day[aria-pressed="true"]{background:var(--card2);color:var(--ink)}
+.day[aria-pressed="true"] b{background:radial-gradient(closest-side,var(--card2) 74%,transparent 76%),conic-gradient(var(--accent) var(--part),var(--line) 0)}
+.gauge{position:relative;width:min(280px,100%);margin:0 auto -18px;aspect-ratio:1/.9}
+.gauge svg{width:100%;display:block;overflow:visible}
+.gauge circle{fill:none;stroke-width:16;stroke-linecap:round}
+#ring{transition:stroke-dasharray .6s ease}
+.gauge .in{position:absolute;left:0;right:0;top:25%;display:flex;flex-direction:column;align-items:center}
+.big{font-size:60px;font-weight:800;line-height:1.05;letter-spacing:-.04em}
+.pill{background:var(--card2);border-radius:99px;padding:4px 12px;margin-top:10px;font-size:12px;color:var(--mute)}
+.macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.macro{background:var(--card);border-radius:20px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.macro i{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:17px;background:radial-gradient(closest-side,var(--card) 76%,transparent 78%),conic-gradient(var(--col) var(--part),var(--line) 0)}
+.meal{padding:14px 16px;gap:4px}
+.mealhead{display:flex;align-items:center;gap:12px}
+.mealhead>div{flex:1;min-width:0}
+.mealhead>.ico{flex:0 0 44px}
+.ico{width:44px;height:44px;border-radius:15px;background:var(--card2);display:grid;place-items:center;flex:0 0 auto}
+.ico svg,nav svg,.tile svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.plus{width:40px;min-height:40px;padding:0;border-radius:50%;font-size:22px;color:var(--hi)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border-top:1px solid var(--line);border-radius:0;padding:12px 0;background:none;font-weight:600}
+.item b{white-space:nowrap;font-weight:800}
+.item span{min-width:0;overflow-wrap:anywhere}
+.item .small{font-weight:500}
+.list{background:var(--card);border-radius:24px;padding:0 16px}
+.list>:first-child{border-top:0}
+.list>div{padding:16px 0}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 4px;font-size:13px;background:var(--card2);border-radius:20px}
+.tile svg{width:30px;height:30px;color:var(--hi)}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.grid4 input{padding:12px 4px;text-align:center}
+.food{background:var(--card2);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px}
+img.preview{width:100%;max-height:240px;border-radius:18px;object-fit:cover}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats .card{gap:2px}
+.stats b{font-size:28px;font-weight:800}
+.chart{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;height:160px;position:relative}
+.chart div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;font-size:9px;color:var(--mute);min-width:0}
+.chart i{width:100%;border-radius:6px;background:linear-gradient(var(--accent2),var(--accent));min-height:4px}
+.chart i.none{background:var(--line)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav>div{max-width:464px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
+nav button{background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;color:var(--mute)}
+nav button[aria-current="page"]{color:var(--hi)}
+nav button.fab{justify-self:center;width:62px;height:62px;border-radius:50%;margin-top:-30px;justify-content:center;background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on);box-shadow:0 8px 24px rgba(255,122,69,.45)}
+nav .fab svg{width:30px;height:30px;stroke-width:2.6}
+dialog{background:var(--card);color:var(--ink);border:0;border-radius:28px 28px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:92vh;margin:auto auto 0;overflow:auto}
+dialog[open]{animation:up .16s cubic-bezier(.2,.8,.2,1);box-shadow:0 90px 0 0 var(--card)}
+@keyframes up{from{transform:translateY(60px)}to{transform:none}}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 14px}
+dialog>div,#review{display:flex;flex-direction:column;gap:12px}
+#uSum{font-size:20px;font-weight:800}
+.ask{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:linear-gradient(135deg,rgba(255,171,94,.18),rgba(255,99,132,.12));border:1px solid rgba(255,122,69,.45);border-radius:22px;padding:12px 14px}
+.ask .ico{background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on)}
+.ask span{min-width:0}
+.ico svg,.mic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#chat{display:flex;flex-direction:column;gap:8px}
+.msg{border-radius:18px;padding:10px 14px;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card2);align-self:flex-start;display:flex;flex-direction:column;gap:8px}
+.msg.me{align-self:flex-end;background:var(--accent);color:var(--on);font-weight:700}
+.mic{width:56px;min-height:56px;border-radius:50%;padding:0;display:grid;place-items:center}
+dialog{overscroll-behavior:contain}
+body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+html.sheet{background:var(--card)}
+#askSheet[open]{display:flex;flex-direction:column;overflow:hidden;height:92vh;height:92dvh}
+#askSheet>div{flex:1 1 auto;min-height:0}
+#askSheet #chat{overflow-y:auto;min-height:60px;flex:1 1 auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#chat>*{flex-shrink:0}
+#composer{display:flex;flex-direction:column;gap:10px;flex:0 0 auto}
+#askStatus:empty{display:none}
+#sendBtn{min-width:0;padding-left:8px;padding-right:8px}
+@media (max-width:359px){#composer .mic{width:48px;min-height:48px}}
+@media (max-width:340px){nav button{font-size:9.5px;letter-spacing:-.02em}}
+#askPic,#askVoice{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#askPic[hidden],#askVoice[hidden]{display:none}
+#askPic img{width:72px;height:72px;object-fit:cover;border-radius:14px;display:block}
+#askThumbs{display:flex;gap:8px;overflow-x:auto;flex:0 1 auto;min-width:0;max-width:62%;padding:4px 4px 0 0}
+#askThumbs .th{position:relative;flex:0 0 auto}
+#askThumbs .th button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;min-height:24px;padding:0;border-radius:50%;font-size:12px;line-height:1}
+.msg img{width:180px;max-width:100%;height:auto;flex:none;border-radius:12px;display:block}
+.msg .pics{display:flex;flex-wrap:wrap;gap:6px}
+.msg .pics.multi img{width:128px}
+.mic[aria-pressed="true"]{background:var(--bad);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,90,82,.2)}}
+video{width:100%;aspect-ratio:3/4;max-height:55vh;object-fit:cover;border-radius:20px;background:#000}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:99px;padding:10px 18px;font-weight:800;font-size:13px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#topbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:5}
+#setDlg[open]{height:92vh;height:92dvh}
+.menu{background:var(--card2)}
+.menu .item{min-height:62px}
+.menu .item>span{flex:1}
+.menu .item>b{color:var(--mute);font-size:20px}
+.avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on)}
+.page{display:flex;flex-direction:column;gap:12px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card2);border-radius:20px;padding:6px}
+.seg button{background:transparent;padding:10px 4px}
+.seg button[aria-pressed="true"]{background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on)}
+a{color:var(--hi)}
+.glass{background:var(--glass);border:1px solid var(--glassline);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:0 8px 30px rgba(0,0,0,.18),inset 0 1px 0 var(--glassline)}
+main{padding-bottom:calc(122px + env(safe-area-inset-bottom))}
+header h1{font-size:28px}
+.pillbar{display:flex;border-radius:99px;padding:0 4px}
+.pillbar button{background:none;width:42px;min-height:44px;padding:0;font-size:24px;border-radius:99px}
+#setBtn{min-height:46px;width:46px;flex:0 0 46px;padding:0;font-size:15px}
+.day b{width:36px;height:36px}
+.day{background:transparent}
+.day[aria-pressed="true"]{background:transparent;color:var(--ink);font-weight:800}
+.day[aria-pressed="true"] b{background:var(--accent);color:var(--on)}
+.streak{display:flex;align-items:center;gap:8px;margin:-4px 2px 0}
+.streak b{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:3px 10px;color:var(--hi)}
+.summary{gap:14px}
+.sumtop{display:flex;align-items:center;gap:12px}
+.sumtext{flex:1;min-width:0}
+.big{font-size:44px}
+.gauge{width:92px;margin:0;aspect-ratio:1;flex:0 0 92px}
+.gauge circle{stroke-width:22}
+.macros{gap:12px}
+.macro{background:none;padding:0;border-radius:0;align-items:stretch;gap:4px;text-align:left;font-size:12.5px}
+.macro i{width:auto;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--col) var(--part),var(--line) 0)}
+.macro b{font-size:15px}
+.meal{padding:6px 8px 6px 6px;gap:0;border-radius:22px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.mealhead{gap:4px}
+.mealtoggle{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;background:none;padding:10px;min-height:60px}
+.mealtoggle:active{transform:none}
+.mealtoggle>span:not(.mealicon){min-width:0;flex:1}
+.mealtoggle h2{font-size:18px}
+.mealicon{width:32px;height:32px;flex:0 0 32px}
+.mealicon svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.chev{width:9px;height:9px;flex:0 0 9px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:rotate(45deg) translate(-2px,-2px)}
+.mealtoggle[aria-expanded="true"] .chev{transform:rotate(225deg) translate(-2px,-2px)}
+.plus{background:none;width:52px;min-height:52px;flex:0 0 52px;font-size:36px;font-weight:500;line-height:1}
+.mealitems{padding:0 10px 4px}
+nav{background:none;border:0;left:12px;right:12px;bottom:max(10px,calc(env(safe-area-inset-bottom) - 12px));padding:0;z-index:4}
+nav>div{border-radius:99px;padding:6px;gap:2px}
+nav button{min-height:54px;border-radius:99px;color:var(--ink);justify-content:center;font-weight:700;min-width:0;padding:5px 0}
+nav button[aria-current="page"]{background:var(--sel);color:var(--hi)}
+nav button.fab{width:54px;height:54px;margin-top:0;box-shadow:0 4px 16px rgba(255,122,69,.4)}
+.toast{bottom:calc(100px + env(safe-area-inset-bottom))}
+@media (max-width:359px){nav{left:6px;right:6px}header h1{font-size:23px}}
+#askPic .round,#askVoice .round{align-self:center;width:44px;height:44px;min-height:44px;padding:0}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card2);border-radius:99px;padding:4px}
+.chips button{background:none;padding:6px 2px;min-height:38px;font-size:13px;border-radius:99px}
+.chips button[aria-pressed="true"]{background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on)}
+.typing{align-items:flex-end}
+.typing textarea{min-height:50px;height:50px;max-height:120px;resize:none;border-radius:25px;padding:13px 16px}
+#sendBtn{width:50px;min-height:50px;border-radius:50%;padding:0;font-size:22px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;font-size:11.5px;min-height:62px;border-radius:18px;min-width:0}
+.tool svg{width:24px;height:24px;fill:none;stroke:var(--hi);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool[aria-pressed="true"]{background:var(--bad);color:#fff;animation:pulse 1.2s infinite}
+.tool[aria-pressed="true"] svg{stroke:#fff}
+.draft{display:flex;flex-direction:column;gap:10px}
+.msg:has(.draft){max-width:100%;width:100%}
+.drows{display:flex;flex-direction:column;gap:10px}
+.drow{display:flex;align-items:center;gap:8px}
+.drow>div{flex:1;min-width:0}
+.dg{display:flex;flex-direction:row;align-items:center;gap:4px;flex:0 0 auto;margin:0}
+.dg input{width:68px;min-height:40px;padding:6px;text-align:center}
+.drow .round,.mem .round{width:36px;height:36px;min-height:36px;flex:0 0 36px;font-size:15px}
+.by{font-size:10.5px;opacity:.55}
+.mem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.mem span{min-width:0;overflow-wrap:anywhere}
+.seg.two{grid-template-columns:1fr 1fr}
+.glass{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+body.locked .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+button{transition:transform .1s ease}
+button:active{filter:none}
+
+/* ===== Liquid Glass layer (iOS 26/27): glass only for the controls on top of the content; the content stays calm ===== */
+:root{--spec:rgba(255,255,255,.34);--spec2:rgba(255,255,255,.07);--rim:rgba(255,255,255,.05);--shadow:rgba(0,0,0,.34);--ease:cubic-bezier(.34,1.45,.64,1);color-scheme:dark}
+:root[data-theme="light"]{--spec:rgba(255,255,255,.95);--spec2:rgba(255,255,255,.9);--rim:rgba(0,0,0,.04);--shadow:rgba(40,40,70,.16);color-scheme:light}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--spec:rgba(255,255,255,.95);--spec2:rgba(255,255,255,.9);--rim:rgba(0,0,0,.04);--shadow:rgba(40,40,70,.16);color-scheme:light}}
+/* soft colour behind everything, so the glass has something to bend */
+body::before{content:"";position:fixed;left:0;top:0;width:100%;height:70vh;max-width:100%;overflow:hidden;contain:strict;z-index:-1;pointer-events:none;
+ background:radial-gradient(44% 38% at 12% 12%,rgba(255,122,69,.22),transparent 72%),radial-gradient(38% 32% at 90% 4%,rgba(85,184,255,.15),transparent 72%),radial-gradient(44% 36% at 62% 52%,rgba(255,99,132,.10),transparent 74%)}
+html,body{overscroll-behavior:none}
+:root[data-theme="light"] body::before{opacity:.7}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) body::before{opacity:.7}}
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 55%),var(--glass);
+ -webkit-backdrop-filter:blur(30px) saturate(200%);backdrop-filter:blur(30px) saturate(200%);
+ box-shadow:0 12px 36px var(--shadow),inset 0 1px 0 var(--spec),inset 0 -1px 0 var(--rim),inset 0 0 22px var(--rim)}
+nav>div{border-radius:34px}
+nav button[aria-current="page"]{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.03)),var(--sel);box-shadow:inset 0 1px 0 var(--spec),0 3px 12px var(--shadow)}
+nav button.fab{background:radial-gradient(120% 90% at 30% 8%,rgba(255,255,255,.5),transparent 52%),linear-gradient(135deg,var(--accent2),var(--accent));
+ box-shadow:0 8px 22px rgba(255,122,69,.42),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 6px rgba(160,50,0,.28)}
+button.primary,.avatar,.seg button[aria-pressed="true"],.chips button[aria-pressed="true"]{background:radial-gradient(120% 90% at 30% 6%,rgba(255,255,255,.42),transparent 55%),linear-gradient(135deg,var(--accent2),var(--accent));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 14px rgba(255,122,69,.28)}
+.day[aria-pressed="true"] b{background:radial-gradient(120% 90% at 30% 6%,rgba(255,255,255,.42),transparent 55%),var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 12px rgba(255,122,69,.3)}
+.seg,.chips{background:var(--card2);box-shadow:inset 0 1px 3px var(--rim),inset 0 0 0 1px var(--glassline)}
+.chips button{min-height:44px}
+.card,.meal,.list,.macro{border:0}
+.card,.meal,.list{background:linear-gradient(180deg,var(--spec2),transparent 46px),var(--card);box-shadow:0 1px 0 var(--spec2) inset,0 2px 14px rgba(0,0,0,.10)}
+.ask{background:linear-gradient(135deg,rgba(255,171,94,.2),rgba(255,99,132,.13));box-shadow:inset 0 1px 0 var(--spec),0 6px 22px rgba(255,122,69,.12)}
+.msg{box-shadow:inset 0 1px 0 var(--spec2)}
+.msg.me{background:radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.32),transparent 60%),var(--accent)}
+dialog{background:linear-gradient(180deg,var(--spec2),transparent 140px),var(--card)}
+dialog[open]{box-shadow:0 90px 0 0 var(--card),inset 0 1px 0 var(--spec),0 -12px 40px rgba(0,0,0,.28)}
+dialog::backdrop{background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.toast{background:var(--glass);color:var(--ink);border:1px solid var(--glassline);-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);box-shadow:0 10px 30px var(--shadow),inset 0 1px 0 var(--spec)}
+button{transition:transform .38s var(--ease),filter .2s ease,background-color .2s ease}
+button:active{transform:scale(.94)}
+@media (max-width:600px){
+#askSheet.typing[open]{margin:calc(env(safe-area-inset-top) + 6px) auto auto;height:calc(100vh - env(safe-area-inset-top) - 6px);max-height:none;border-radius:28px 28px 0 0;padding-bottom:calc(52vh + 8px);animation:none;box-shadow:inset 0 1px 0 var(--spec),0 12px 40px rgba(0,0,0,.35)}
+#askSheet[open]{margin-top:8dvh;transition:height .35s cubic-bezier(.4,0,.2,1),margin-top .35s cubic-bezier(.4,0,.2,1),padding-bottom .35s cubic-bezier(.4,0,.2,1)}
+#askSheet .tools{max-height:110px;transition:max-height .35s cubic-bezier(.4,0,.2,1),opacity .25s ease,margin-top .35s cubic-bezier(.4,0,.2,1)}
+#askSheet.typing .tools{max-height:0;opacity:0;margin-top:-10px;overflow:hidden;pointer-events:none}
+#askSheet.typing #chat{min-height:80px}
+#askSheet.typing{touch-action:none}
+#askSheet.typing #chat,#askSheet.typing textarea{touch-action:pan-y;overscroll-behavior:contain}
+}
+@media (prefers-reduced-transparency:reduce){.glass,.toast{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card2)}dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.65)}body::before{display:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass,.toast{background:var(--card2)}}
+@media (prefers-contrast:more){:root{--glassline:rgba(140,140,150,.75)}.card,.meal,.list{box-shadow:inset 0 0 0 1px var(--line)}.glass{border-color:var(--glassline)}}
+</style>
+</head>
+<body>
+<div id="topbar" aria-hidden="true"></div>
+<main>
+  <div class="banner" id="banner" role="status" hidden></div>
+
+  <div class="view" id="view-today">
+    <header><h1 id="dateLabel"></h1><div class="pillbar glass"><button id="prev" aria-label="Предыдущий день">‹</button><button id="next" aria-label="Следующий день">›</button></div><button class="avatar" id="setBtn" hidden aria-label="Настройки"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
+    <div class="week" id="week"></div>
+    <div class="streak small" id="streak" hidden></div>
+    <section class="card summary">
+      <div class="sumtop"><div class="sumtext"><div class="big" id="left"></div><div id="leftLabel"></div><div class="small" id="eaten"></div></div>
+      <div class="gauge"><svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs><linearGradient id="grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent2)"/></linearGradient></defs>
+          <g transform="rotate(135 100 100)"><circle cx="100" cy="100" r="88" stroke="var(--card2)" stroke-dasharray="414.7 600"/><circle id="ring" cx="100" cy="100" r="88"/></g>
+        </svg></div></div>
+      <div class="macros" id="macros"></div>
+    </section>
+    <button class="ask" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span><span><b>AI-ассистент</b><div class="small">Голосом, фото или текстом</div></span></button>
+    <div id="meals" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+
+  <div class="view" id="view-catalog" hidden>
+    <h1>Каталог еды</h1>
+    <input type="file" id="codeFile" accept="image/jpeg,image/png,image/webp" hidden>
+    <button class="primary" id="scanBtn">Сканировать камерой</button>
+    <button id="photoScanBtn">Прочитать код с фото</button>
+    <div class="small" id="scanStatus" role="status">Незнакомые коды ищутся в открытой базе Open Food Facts.</div>
+    <div class="row"><input id="search" placeholder="Название или код" aria-label="Поиск в каталоге"><button class="fit" id="newBtn">Новый</button></div>
+    <div class="list" id="catalog"></div>
+    <button id="netBtn">Искать в интернет-базе</button>
+    <div class="small" id="netStatus" role="status">Open Food Facts, открытая база продуктов (лицензия ODbL).</div>
+    <div class="list" id="netList" hidden></div>
+    <button id="moreBtn" hidden></button>
+  </div>
+
+  <div class="view" id="view-history" hidden>
+    <h1>История</h1>
+    <div class="stats"><section class="card"><b id="sKcal">–</b><span class="small">средние ккал в день</span></section><section class="card"><b id="sDays">0</b><span class="small">дней с записями из 14</span></section></div>
+    <section class="card"><h2>Последние 14 дней</h2><div class="chart" id="chart"></div><div class="small" id="avg"></div></section>
+    <div class="list" id="dayList"></div>
+    <section class="card"><h2>Резервная копия</h2><div class="small">Дневник хранится только на этом телефоне. Сохраняй копию хотя бы раз в неделю.</div>
+      <button id="exportBtn">Сохранить копию</button><button id="importBtn">Восстановить из копии</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden><div class="small" id="backupStatus" role="status"></div></section>
+  </div>
+</main>
+
+<nav aria-label="Разделы"><div class="glass">
+  <button data-view="today" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Дневник</button>
+  <button data-view="catalog"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 5v14M11 5v14M15 5v14M20 5v14"/></svg>Каталог</button>
+  <button class="fab" id="addBtn" aria-label="Добавить еду"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-view="history"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>История</button>
+  <button id="navGear" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Настройки</button>
+  <button id="goalBtn" hidden aria-hidden="true"></button>
+</div></nav>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<dialog id="askSheet" aria-label="AI-ассистент"><div>
+  <div class="row"><h2>AI-ассистент</h2><button class="fit round" id="askClose" aria-label="Закрыть">✕</button></div>
+  <div class="chips" id="askMeals" role="group" aria-label="Приём пищи"><button data-ask-meal="breakfast" aria-pressed="false">Завтрак</button><button data-ask-meal="lunch" aria-pressed="false">Обед</button><button data-ask-meal="dinner" aria-pressed="false">Ужин</button><button data-ask-meal="snack" aria-pressed="false">Перекус</button></div>
+  <div id="chat"><div class="msg">Скажи, напиши или сфотографируй, что ты съел. Приём пищи отмечен сверху. Например: «200 г творога и банан» или «то же, что было вчера».</div></div>
+  <div id="composer">
+  <div class="small" id="askStatus" role="status"></div>
+  <button id="micCancel" hidden>Отменить запись</button>
+  <button class="toKey">Вставить ключ AI</button>
+  <div id="askPic" hidden><div id="askThumbs"></div><span class="small" id="askPicNote"></span><button class="fit round" id="askPicDel" aria-label="Убрать все фото">✕</button></div>
+  <div id="askVoice" hidden><span class="small">🎤 Голосовое готово, нажми «Отправить».</span><button class="fit round" id="askVoiceDel" aria-label="Убрать голосовое">✕</button></div>
+  <div class="row typing"><textarea id="askText" rows="1" aria-label="Сообщение ассистенту" placeholder="Что ты съел?"></textarea><button class="fit primary" id="sendBtn" aria-label="Отправить">↑</button></div>
+  <input type="file" id="askCamFile" accept="image/*" capture="environment" hidden><input type="file" id="askGalFile" accept="image/*" multiple hidden>
+  <div class="tools"><button class="tool" id="askCam" aria-label="Фото еды"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Фото еды</span></button><button class="tool" id="askGal" aria-label="Фото из галереи"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Галерея</span></button><button class="tool" id="askScan" aria-label="Штрихкод"><svg viewBox="0 0 24 24"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M8 8v8M12 8v8M16 8v8"/></svg><span>Штрихкод</span></button><button class="tool" id="micBtn" aria-label="Голосовое сообщение" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Голос</span></button></div>
+  </div>
+</div></dialog>
+
+<dialog id="camDlg" aria-label="Сканер"><div>
+  <h2>Наведи на штрихкод</h2>
+  <video id="video" playsinline muted></video>
+  <div class="small" id="camStatus" role="status"></div>
+  <button id="camClose">Закрыть</button>
+</div></dialog>
+
+<dialog id="setDlg" aria-label="Настройки"><div>
+  <div class="row"><button class="fit round" id="setBack" aria-label="Назад" hidden>‹</button><h2 id="setTitle">Настройки</h2><button class="fit round" id="setClose" aria-label="Закрыть">✕</button></div>
+  <div class="page" id="set-menu">
+    <div class="list menu"><button class="item" id="navProfile"><i class="avatar" id="avatar" aria-hidden="true"></i><span>Профиль<div class="small" id="navProfileSub"></div></span><b>›</b></button></div>
+    <div class="list menu"><button class="item" id="navGoal"><span>Цель на день<div class="small" id="navGoalSub"></div></span><b>›</b></button><button class="item" id="navTheme"><span>Тема<div class="small" id="navThemeSub"></div></span><b>›</b></button></div>
+    <div class="list menu"><button class="item" id="navApi"><span>AI-ассистент (API)<div class="small" id="navApiSub"></div></span><b>›</b></button><button class="item" id="navMemory"><span>Память AI<div class="small" id="navMemorySub"></div></span><b>›</b></button><button class="item" id="navSync"><span>Связь с Claude<div class="small" id="navSyncSub"></div></span><b>›</b></button></div>
+    <div class="list menu"><button class="item" id="navData"><span>Резервная копия<div class="small" id="navDataSub"></div></span><b>›</b></button></div>
+  </div>
+  <div class="page" id="set-profile" hidden>
+    <div class="row"><label>Имя<input id="prName" autocomplete="given-name" maxlength="40"></label><label>Фамилия<input id="prLast" autocomplete="family-name" maxlength="40"></label></div>
+    <div class="row"><label>Пол<select id="prSex"><option value="">Не указан</option><option value="m">Мужской</option><option value="w">Женский</option></select></label><label>Возраст, лет<input id="prAge" inputmode="numeric"></label></div>
+    <div class="row"><label>Рост, см<input id="prHeight" inputmode="decimal"></label><label>Вес, кг<input id="prWeight" inputmode="decimal"></label></div>
+    <label>Активность<select id="prActivity"><option value="1.2">Мало двигаюсь</option><option value="1.375">Тренировки 1–3 раза в неделю</option><option value="1.55">Тренировки 3–5 раз в неделю</option><option value="1.725">Тренировки почти каждый день</option></select></label>
+    <label>Чего хочу<select id="prAim"><option value="keep">Держать вес, рекомпозиция</option><option value="lose">Похудеть</option><option value="gain">Набрать массу</option></select></label>
+    <button class="primary" id="prSave">Сохранить профиль</button>
+    <button id="prCalc">Рассчитать норму</button>
+    <div class="small" id="prStatus" role="status"></div>
+    <button id="prUse" hidden>Поставить эту цель</button>
+    <div class="small">Профиль хранится на этом телефоне и входит в резервную копию. Расчёт примерный и не заменяет врача.</div>
+  </div>
+  <div class="page" id="set-theme" hidden>
+    <div class="seg" role="group" aria-label="Тема"><button data-theme-pick="light">Светлая</button><button data-theme-pick="dark">Тёмная</button><button data-theme-pick="auto">Авто</button></div>
+    <div class="small">«Авто» повторяет тему телефона.</div>
+  </div>
+  <div class="page" id="set-api" hidden>
+    <section class="card"><b>Как отвечать</b><div class="seg" role="group" aria-label="Режим AI"><button data-ai-mode="auto">Авто</button><button data-ai-mode="smart">Умный</button><button data-ai-mode="fast">Быстрый</button></div>
+      <div class="small">«Авто» само решает: простую запись («150 г риса») отдаёт быстрой модели, фото, вопросы и правки — умной. Если умная молчит дольше 5 секунд (с фото 9), параллельно включается быстрая, и ты получаешь тот ответ, что пришёл первым. «Умный» и «Быстрый» оставляют одну сторону. Название модели видно под каждым ответом.</div></section>
+    <section class="card"><b>Распознавание голоса</b><div class="seg" role="group" aria-label="Распознавание голоса"><button data-voice="keyboard">Клавиатура</button><button data-voice="auto">Авто</button><button data-voice="apple">Apple</button><button data-voice="gemini">Gemini</button><button data-voice="groq">Groq</button></div>
+      <div class="small" id="voiceNote">«Клавиатура»: кнопка микрофона открывает клавиатуру, а диктуешь ты значком микрофона на ней: это настоящая диктовка iPhone, самая точная. Слова остаются в поле, их можно поправить и нажать «Отправить». Остальные режимы работают через само приложение. «Groq»: запись, расшифровка только в Whisper (нужен ключ Groq ниже); слова появляются в поле по ходу с задержкой в пару секунд. «Gemini»: запись, расшифровка только в Gemini. «Авто»: слова сразу пишет Apple, а Gemini исправляет в них неверно услышанные названия еды и числа, сверяясь с твоим каталогом и дневником. «Apple» — то же, «Gemini» — вместо Apple звук записывается и расшифровывается в Gemini. После остановки микрофона текст остаётся в поле: поправь его, если нужно, и нажми «Отправить».</div>
+      <details class="small"><summary>Журнал голоса</summary><div id="voiceLog" style="white-space:pre-wrap;margin-top:6px"></div></details>
+      <details class="small"><summary>Размеры экрана</summary><div id="screenInfo" style="white-space:pre-wrap;margin-top:6px"></div></details></section>
+    <section class="card" id="aiCard">      <div class="small" id="keyState"></div>
+      <label>Введите API-ключ (Google AI Studio)<input id="keyInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ сюда"></label>
+      <button class="primary" id="keySave">Сохранить и проверить</button>
+      <button class="danger" id="keyDel" hidden>Удалить ключ с этого телефона</button>
+      <div class="small" id="keyStatus" role="status"></div>
+      <div class="small">Ключ хранится только в этом браузере и не попадает в резервную копию. Фото, голос, сообщения, память AI, свои продукты и записи дневника за неделю при обращении к AI отправляются в Google.</div>
+      <div class="small">Бесплатный ключ создаётся на <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</div>
+    </section>
+    <section class="card"><b>Groq — второй AI и распознавание речи</b>
+      <div class="small" id="groqState"></div>
+      <label>API-ключ Groq<input id="groqInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ Groq сюда"></label>
+      <button class="primary" id="groqSave">Сохранить и проверить</button>
+      <button class="danger" id="groqDel" hidden>Удалить ключ Groq</button>
+      <div class="small" id="groqStatus" role="status"></div>
+      <div class="small">С ключом Groq голос записывается и расшифровывается в Whisper — он точнее распознаёт русскую речь. Текстовые запросы при задержке или исчерпанном лимите Gemini переходят на модели Groq. Фото по-прежнему разбирает Gemini. Бесплатный ключ без карты: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. Текст и голос при этом отправляются и в Groq.</div>
+    </section>
+  </div>
+  <div class="page" id="set-memory" hidden>
+    <section class="card"><div class="small">Сюда AI записывает то, чему научился от тебя: твои поправки, обычные порции, продукты. Он учитывает это в каждом ответе. Лишнее удали.</div>
+    <div id="memList"></div>
+    <label>Добавить самому<input id="memInput" maxlength="200" placeholder="Например: творог у меня всегда 5%"></label>
+    <button class="primary" id="memAdd">Запомнить</button></section>
+  </div>
+  <div class="page" id="set-sync" hidden>
+    <section class="card" id="syncCard">    <div class="small">Нужен твой сервер на Cloudflare. Тогда дневник, цель и свои продукты копируются туда, и Claude может их читать и менять.</div>
+    <label>Адрес сервера<input id="srvUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://ration.имя.workers.dev"></label>
+    <label>Код доступа<input id="srvCode" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь или создай код"></label>
+    <div class="row"><button id="codeNew">Создать код</button><button id="codeCopy">Скопировать код</button></div>
+    <button class="primary" id="srvSave">Подключить и синхронизировать</button>
+    <button id="mcpCopy" hidden>Скопировать адрес для Claude</button>
+    <button class="danger" id="srvOff" hidden>Отключить</button>
+    <div class="small" id="srvStatus" role="status"></div>
+    <div class="small">Код и адрес для Claude работают как пароль: никому их не показывай.</div>
+  </section>
+  </div>
+</div></dialog>
+
+<dialog id="goalDlg" aria-label="Изменить цель"><div>
+  <h2>Моя цель на день</h2>
+  <div class="row" id="presets"></div>
+  <label>Калории<input id="gKcal" inputmode="numeric"></label>
+  <div class="row"><label>Белки, г<input id="gP" inputmode="numeric"></label><label>Жиры, г<input id="gF" inputmode="numeric"></label><label>Углеводы, г<input id="gC" inputmode="numeric"></label></div>
+  <div class="small" id="gHint"></div>
+  <button id="gUse">Взять калории из БЖУ</button>
+  <div class="row"><button class="primary" id="gSave">Сохранить цель</button><button class="fit" id="gClose">Закрыть</button></div>
+</div></dialog>
+
+<dialog id="editDlg" aria-label="Изменить запись"><div>
+  <h2>Изменить запись</h2>
+  <div id="editBox"></div>
+  <label>Приём пищи<select id="editMeal"></select></label>
+  <div class="row"><button class="primary" id="eSave">Сохранить</button><button class="fit" id="eClose">Закрыть</button></div>
+  <button class="danger" id="eDel">Удалить запись</button>
+</div></dialog>
+
+<dialog id="useDlg" aria-label="Продукт из каталога"><div>
+  <h2 id="uName"></h2>
+  <div class="small" id="uPer"></div>
+  <label>Сколько съел, г<input id="uG" inputmode="decimal"></label>
+  <div id="uSum"></div>
+  <label>Приём пищи<select id="uMeal"></select></label>
+  <div class="row"><button class="primary" id="uAdd">Добавить в дневник</button><button class="fit" id="uClose">Закрыть</button></div>
+  <button id="uEdit">Изменить продукт</button>
+</div></dialog>
+
+<dialog id="prodDlg" aria-label="Карточка продукта"><div>
+  <h2 id="pTitle"></h2>
+  <input type="file" id="labelFile" accept="image/jpeg,image/png,image/webp" hidden>
+  <button id="labelBtn">Заполнить по фото этикетки</button>
+  <div class="small" id="pStatus" role="status"></div>
+  <label>Название<input id="pName"></label>
+  <label>Цифры штрихкода или текст QR (если есть)<input id="pCode"></label>
+  <div class="small">Пищевая ценность на 100 г</div>
+  <div class="grid4"><label>Ккал<input id="pKcal" inputmode="decimal"></label><label>Белки<input id="pP" inputmode="decimal"></label><label>Жиры<input id="pF" inputmode="decimal"></label><label>Углев.<input id="pC" inputmode="decimal"></label></div>
+  <label>Обычная порция, г<input id="pPortion" inputmode="decimal"></label>
+  <div class="row"><button class="primary" id="pSave">Сохранить в каталог</button><button class="fit" id="pClose">Закрыть</button></div>
+  <button class="danger" id="pDel">Удалить из каталога</button>
+</div></dialog>
+
+<script src="zxing.js" defer></script>
+<script src="ai.js"></script>
+<script>if (typeof GeminiAI === "undefined") window.GeminiAI = {key:() => "", setKey:() => false, json:async () => { throw Object.assign(new Error("offline"), {code:"offline"}); }, dictation:() => null, transcribe:async () => "", peek:() => "", model:() => "", mode:() => "fast", setMode(){}, voice:() => "gemini", setVoice(){}, appleSpeech:() => false};</script>
+<script src="sync.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const MEALS = [["breakfast","Завтрак"],["lunch","Обед"],["dinner","Ужин"],["snack","Перекус"]];
+const NUM = ["g","kcal","p","f","c"];
+const DEFAULT_GOAL = {kcal:2800,p:160,f:70,c:383};
+const el = (tag, props={}, ...kids) => { const n = document.createElement(tag); Object.assign(n, props); n.append(...kids); return n; };
+const num = v => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) && x > 0 ? Math.min(x, 20000) : 0; };
+const r0 = v => Math.round(v), r1 = v => Math.round(v*10)/10;
+const key = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const shift = (k,n) => { const d = new Date(k+"T12:00:00"); d.setDate(d.getDate()+n); return key(d); };
+
+let today = key(new Date()), sel = today;
+let store = {};            // doc id -> data
+const KEY = "tarelka-v1";
+let ready = true, editing = null, sample = null, canImages = false;
+
+// broken numbers in a restored or synced diary must not break the screen: only positive numbers count
+const goal = () => { const g = store.goal || {}, o = {...DEFAULT_GOAL}; for (const k in o) if (Number(g[k]) > 0) o[k] = Number(g[k]); return o; };
+const items = day => { const a = store["d-"+day]?.items; return Array.isArray(a) ? a.filter(i => i && typeof i === "object") : []; };
+const total = list => list.reduce((s,i) => ({kcal:s.kcal+num(i.kcal), p:s.p+num(i.p), f:s.f+num(i.f), c:s.c+num(i.c)}), {kcal:0,p:0,f:0,c:0});
+function banner(msg){ $("banner").textContent = msg || ""; $("banner").hidden = !msg; }
+
+function write(id, data){
+  store = {...store, [id]:data}; render(); RationSync.soon();
+  try { localStorage.setItem(KEY, JSON.stringify(store)); banner(""); }
+  catch { banner("Не удалось сохранить: проверь, что на телефоне есть свободное место и выключен частный доступ."); }
+}
+
+const ICONS = {breakfast:'<path d="M12 3v3M5.6 8.6l2 2M18.4 8.6l-2 2M3 17h18M7 17a5 5 0 0110 0M6 21h12"/>',
+  lunch:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  dinner:'<path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z"/>',
+  snack:'<path d="M12 8c-5-3-8 1-7 6s4 8 7 6c3 2 6-1 7-6s-2-9-7-6zM12 8c0-3 1-4 3-5"/>'};
+const MEAL_COLOR = {breakfast:"#f2a91f", lunch:"#2f9ff0", dinner:"#ee7d5a", snack:"#9b66d6"};
+// which meals are unfolded is remembered on this phone
+// only one meal stays open: opening another one closes the rest
+const openMeals = new Set((() => { try { const a = JSON.parse(localStorage.getItem("ration-open")); return Array.isArray(a) ? a.slice(-1) : []; } catch { return []; } })());
+function keepOpen(){ try { localStorage.setItem("ration-open", JSON.stringify([...openMeals])); } catch {} }
+function openMeal(m){ openMeals.clear(); openMeals.add(m); keepOpen(); }
+function renderHistory(g){
+  const days = [...Array(14)].map((_,n) => shift(today, n-13)), sums = days.map(d => total(items(d)));
+  const max = Math.max(g.kcal, ...sums.map(x=>x.kcal));
+  $("chart").replaceChildren(...days.map((d,n) => { const bar = el("i",{className:sums[n].kcal?"":"none"});
+    bar.style.height = (sums[n].kcal/(max||1)*100*.85)+"%"; return el("div",{}, bar, el("span",{textContent:Number(d.slice(8))})); }));
+  const full = sums.filter((x,n)=>x.kcal && days[n]!==today);
+  $("sKcal").textContent = full.length ? r0(full.reduce((a,x)=>a+x.kcal,0)/full.length) : "–";
+  $("sDays").textContent = sums.filter(x=>x.kcal).length;
+  $("avg").textContent = "Цель: "+g.kcal+" ккал. Среднее считается без сегодняшнего дня.";
+  const rows = days.map((d,n)=>({d,x:sums[n]})).filter(r=>r.x.kcal).reverse();
+  $("dayList").replaceChildren(...rows.map(({d,x}) => el("button",{className:"item",onclick:()=>{sel=d;show("today");render();}},
+    el("span",{}, new Date(d+"T12:00:00").toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"}), el("div",{className:"small",textContent:"Б "+r0(x.p)+" · Ж "+r0(x.f)+" · У "+r0(x.c)})),
+    el("b",{textContent:r0(x.kcal)+" ккал"}))));
+  if (!rows.length) $("dayList").append(el("div",{className:"small",textContent:"Сохрани первую запись, и день появится здесь."}));
+}
+function show(view){
+  for (const v of ["today","catalog","history"]) $("view-"+v).hidden = v!==view;
+  document.querySelectorAll("nav [data-view]").forEach(b => b.dataset.view===view ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
+  window.scrollTo(0,0);
+}
+const mealByHour = () => { const h = new Date().getHours(); return h<11 ? "breakfast" : h<16 ? "lunch" : h<21 ? "dinner" : "snack"; };
+let addMeal = null;   // the meal chosen for what is being added
+function setAskMeal(m){ addMeal = m; document.querySelectorAll("[data-ask-meal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.askMeal === m)); }
+function openAdd(m){ setAskMeal(m || mealByHour()); $("askSheet").showModal(); $("chat").scrollTop = $("chat").scrollHeight; }
+let toastTimer;
+function toast(msg){ $("toast").textContent = msg; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(()=>$("toast").hidden=true, 2500); }
+
+function render(){
+  const g = goal(), list = items(sel), t = total(list);
+  $("dateLabel").textContent = (sel===today ? "Сегодня" : sel===shift(today,-1) ? "Вчера" : new Date(sel+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long"}));
+  $("next").disabled = sel >= today;
+  const left = r0(g.kcal - t.kcal);
+  $("left").textContent = Math.abs(left);
+  $("leftLabel").textContent = left >= 0 ? "ккал осталось" : "ккал сверх цели";
+  $("eaten").textContent = "съедено "+r0(t.kcal)+" из "+g.kcal;
+  const part = Math.min(1, t.kcal/(g.kcal||1));
+  $("ring").style.strokeDasharray = (414.7*part)+" 600";
+  $("ring").style.visibility = part ? "visible" : "hidden";
+  $("ring").style.stroke = left < -100 ? "var(--bad)" : "url(#grad)";
+  $("macros").replaceChildren(...[["Белки","p"],["Жиры","f"],["Углеводы","c"]].map(([name,k]) => {
+    const ring = el("i");
+    ring.style.setProperty("--part", Math.min(100, t[k]/(g[k]||1)*100)+"%"); ring.style.setProperty("--col", "var(--"+k+")");
+    return el("div",{className:"macro"}, el("div",{textContent:name}), ring, el("div",{}, el("b",{textContent:r0(t[k])}), el("span",{className:"small",textContent:" / "+g[k]+" г"})));
+  }));
+  $("meals").replaceChildren(...MEALS.map(([m,name]) => {
+    const own = list.filter(i => i.meal===m), ico = el("span",{className:"mealicon"}), open = openMeals.has(m);
+    ico.innerHTML = '<svg viewBox="0 0 24 24">'+ICONS[m]+'</svg>'; // fixed icons only
+    ico.style.color = MEAL_COLOR[m];
+    const sum = total(own);
+    const toggle = el("button",{className:"mealtoggle",onclick:()=>{ if (openMeals.has(m)) openMeals.delete(m); else { openMeals.clear(); openMeals.add(m); } keepOpen(); render(); }},
+      ico, el("span",{}, el("h2",{textContent:name}), el("div",{className:"small",textContent: own.length ? r0(sum.kcal)+" ккал · Б "+r0(sum.p)+" · Ж "+r0(sum.f)+" · У "+r0(sum.c) : ""})), el("i",{className:"chev"}));
+    toggle.setAttribute("aria-expanded", open); toggle.dataset.meal = m;
+    const plus = el("button",{className:"plus",textContent:"+",onclick:()=>openAdd(m)}); plus.setAttribute("aria-label","Добавить: "+name);
+    const body = el("div",{className:"mealitems",hidden:!open});
+    for (const i of own) body.append(el("button",{className:"item",onclick:()=>openEdit(i.id)},
+      el("span",{}, String(i.name), el("div",{className:"small",textContent:r0(num(i.g))+" г · Б "+r1(num(i.p))+" · Ж "+r1(num(i.f))+" · У "+r1(num(i.c))})),
+      el("b",{textContent:r0(num(i.kcal))})));
+    if (!own.length) body.append(el("div",{className:"item small",textContent:"Пока пусто. Нажми «+», чтобы добавить."}));
+    return el("section",{className:"card meal"}, el("div",{className:"mealhead"}, toggle, plus), body);
+  }));
+  // days in a row with at least one entry; an empty today does not break the row yet
+  let run = 0; for (let d = items(today).length ? today : shift(today,-1); items(d).length && run < 999; d = shift(d,-1)) run++;
+  $("streak").hidden = run < 2;
+  $("streak").replaceChildren(el("b",{textContent:run+" 🔥"}), el("span",{textContent:"Записываешь еду без перерыва: "+run+" дн."}));
+  const p_ = store.profile || {};
+  const days = [...Array(7)].map((_,n) => shift(today, n-6));
+  $("week").replaceChildren(...days.map(d => {
+    const k = total(items(d)).kcal, date = new Date(d+"T12:00:00"), num_ = el("b",{textContent:date.getDate()});
+    num_.style.setProperty("--part", Math.min(100,k/(g.kcal||1)*100)+"%");
+    const b = el("button",{className:"day",onclick:()=>{sel=d;render();}}, el("span",{textContent:date.toLocaleDateString("ru-RU",{weekday:"short"})}), num_);
+    b.setAttribute("aria-pressed", d===sel); return b;
+  }));
+  renderHistory(g);
+  renderCatalog();
+  $("goalBtn").disabled = $("eSave").disabled = $("eDel").disabled = !ready;
+}
+
+// editable food card; changing grams rescales the rest
+function foodCard(d, onRemove){
+  const inputs = {};
+  const field = (k,label) => { const i = el("input",{inputMode:"decimal",value:d[k],id:"x"+Math.random().toString(36).slice(2)});
+    inputs[k]=i; return el("label",{},label,i); };
+  const name = el("input",{value:d.name,id:"n"+Math.random().toString(36).slice(2)});
+  name.oninput = () => d.name = name.value;
+  const box = el("div",{className:"food"}, el("label",{},"Название",name), field("g","Вес, г"),
+    el("div",{className:"grid4"}, field("kcal","Ккал"), field("p","Белки"), field("f","Жиры"), field("c","Углев.")));
+  let base = {...d};
+  for (const k of NUM) inputs[k].oninput = () => {
+    d[k] = num(inputs[k].value);
+    if (k==="g" && base.g > 0 && d.g > 0) for (const m of NUM.slice(1)) { d[m] = r1(base[m]*d.g/base.g); inputs[m].value = d[m]; }
+    else if (k!=="g") base = {...d};
+  };
+  if (onRemove) box.append(el("button",{className:"danger",textContent:"Убрать",onclick:onRemove}));
+  return box;
+}
+
+const ERR = {not_granted:"Сначала вставь ключ Gemini: Настройки, «AI-ассистент (API)».",
+  bad_key:"Google не принял ключ. Проверь, что он скопирован целиком, или создай новый.",
+  region:"Google не разрешает бесплатный доступ из этого региона. Нужен платный тариф или другой сервис.",
+  rate_limited:"Бесплатный лимит Gemini на сейчас исчерпан. Попробуй позже.", no_model:"Ни одна из моделей Gemini не ответила. Попробуй позже.",
+  offline:"Нет связи с Google. Проверь интернет.", image_rejected:"Это фото не подходит. Выбери другое.",
+  invalid_json:"Ответ пришёл в неверном виде. Повтори ещё раз.", request:"Google отклонил запрос. Повтори или попробуй другое фото."};
+
+for (const [v,n] of MEALS) for (const id of ["editMeal","uMeal"]) $(id).append(el("option",{value:v,textContent:n}));
+// catalog: values per 100 g
+const BASIC = [["Рисовый хлебец",385,8,3,80,8],["Рис белый, сухой",350,7,1,78,80],["Рис варёный",130,2.7,0.3,28,200],["Макароны, сухие",360,12.5,1.5,72,100],
+  ["Овсяные хлопья",370,13,7,60,60],["Картофель варёный",80,2,0.1,17,250],["Куриная грудка, сырая",110,23,1.5,0,200],["Яйцо куриное",145,12.5,10,1,55],
+  ["Банан",90,1.1,0.3,20,120],["Творог нежирный",70,12,0.3,4,250],["Масло растительное",884,0,100,0,10],["Гречка сухая",340,12.6,3.3,68,70],["Хлеб ржаной",230,6.5,1.5,45,50],["Молоко 1,5%",47,3.4,1.5,4.9,250],
+  ["Сыр твёрдый",360,25,28,0.5,30],["Яблоко",52,0.3,0.2,12,180],["Протеин сывороточный",390,78,6,8,30],["Говядина постная, сырая",150,21,7,0,200],["Лосось, сырой",200,20,13,0,150]]
+  .map(([name,kcal,p,f,c,portion],n) => ({id:"b"+n,name,kcal,p,f,c,portion,code:"",basic:true}));
+// own entries come first; a saved copy of a basic item replaces it
+function products(){
+  const raw = store.catalog?.items, own = (Array.isArray(raw) ? raw : []).filter(x => x && typeof x === "object");
+  const ids = new Set(own.map(x=>x.id));
+  return [...own, ...BASIC.filter(x=>!ids.has(x.id))].filter(x=>!x.hidden);
+}
+const ownItems = () => Array.isArray(store.catalog?.items) ? store.catalog.items.filter(x => x && typeof x === "object") : [];
+let showAll = false, using = null, prodId = null;
+function renderCatalog(){
+  const q = $("search").value.trim().toLowerCase();
+  const found = products().filter(x => !q || String(x.name).toLowerCase().includes(q) || String(x.code||"").includes(q));
+  const shown = showAll || q ? found : found.slice(0,5);
+  $("catalog").replaceChildren(...shown.map(x => el("button",{className:"item",onclick:()=>openUse(x)},
+    el("span",{}, String(x.name), el("div",{className:"small",textContent:(x.basic?"Базовый, значения примерные":"Мой продукт")})),
+    el("b",{textContent:r0(num(x.kcal))+" ккал / 100 г"}))));
+  if (!found.length) $("catalog").append(el("div",{className:"small",textContent:"Ничего не найдено. Нажми «Новый», чтобы добавить продукт."}));
+  $("moreBtn").hidden = !!q || found.length <= 5;
+  $("moreBtn").textContent = showAll ? "Свернуть" : "Показать все ("+found.length+")";
+}
+const portionOf = (x,g) => ({name:x.name, g, kcal:r0(num(x.kcal)*g/100), p:r1(num(x.p)*g/100), f:r1(num(x.f)*g/100), c:r1(num(x.c)*g/100)});
+function sum(){ const d = portionOf(using, num($("uG").value)); $("uSum").textContent = d.kcal+" ккал · Б "+d.p+" · Ж "+d.f+" · У "+d.c; }
+function openUse(x){
+  using = x; $("uName").textContent = x.name;
+  $("uPer").textContent = "На 100 г: "+num(x.kcal)+" ккал · Б "+num(x.p)+" · Ж "+num(x.f)+" · У "+num(x.c);
+  $("uG").value = num(x.portion) || 100; $("uMeal").value = addMeal || mealByHour(); $("uAdd").disabled = $("uEdit").disabled = !ready; sum(); $("useDlg").showModal();
+}
+const P = {name:"pName",code:"pCode",kcal:"pKcal",p:"pP",f:"pF",c:"pC",portion:"pPortion"};
+function openProduct(x, status){
+  prodId = x.id || null; $("pTitle").textContent = prodId ? "Изменить продукт" : "Новый продукт";
+  for (const k in P) $(P[k]).value = x[k] ?? "";
+  $("pStatus").textContent = status || ""; $("labelBtn").classList.remove("primary"); $("pDel").hidden = !prodId; $("pDel").textContent = "Удалить из каталога";
+  $("pSave").disabled = $("pDel").disabled = !ready; $("prodDlg").showModal();
+}
+async function toCanvas(file, max, turn){
+  const bmp = await createImageBitmap(file), k = Math.min(1, max/Math.max(bmp.width,bmp.height));
+  const w = r0(bmp.width*k), h = r0(bmp.height*k), cv = el("canvas",{width:turn?h:w, height:turn?w:h}), x = cv.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0,0,cv.width,cv.height);
+  if (turn) { x.translate(h,0); x.rotate(Math.PI/2); }
+  x.drawImage(bmp,0,0,w,h); return cv;
+}
+// shop barcodes only: fewer formats means faster and surer reading
+function codeHints(){
+  const F = ZXing.BarcodeFormat, h = new Map();
+  h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.ITF]);
+  h.set(ZXing.DecodeHintType.TRY_HARDER, true); return h;
+}
+// check digit of EAN / UPC, so a misread number is rejected
+const validEan = s => /^(\d{8}|\d{12}|\d{13}|\d{14})$/.test(s) && [...s].reverse().reduce((a,d,i)=>a+Number(d)*(i%2?3:1),0)%10===0;
+const goodCode = s => /^\d+$/.test(s) ? validEan(s) : false;
+async function readCode(file){
+  if (window.BarcodeDetector) try { const r = await new BarcodeDetector().detect(await createImageBitmap(file)); const c = r.map(x => x.rawValue).find(goodCode); if (c) return c; } catch {}
+  if (!window.ZXing) return "";
+  const reader = new ZXing.BrowserMultiFormatReader(codeHints());
+  for (const max of [1600,1000,640,2400]) for (const turn of [false,true]) {
+    try { const r = await reader.decodeFromImageUrl((await toCanvas(file,max,turn)).toDataURL("image/png")); if (r && goodCode(r.getText())) return r.getText(); } catch {}
+  }
+  return "";
+}
+let reader = null, camRun = 0;
+function stopCamera(){ camRun++; reader?.reset(); reader = null; }
+async function startCamera(){
+  stopCamera(); const run = camRun;
+  $("camStatus").textContent = "Включаю камеру…"; if (!$("camDlg").open) $("camDlg").showModal();
+  try {
+    if (!window.ZXing || !navigator.mediaDevices?.getUserMedia) throw new Error("no camera");
+    const r = reader = new ZXing.BrowserMultiFormatReader(codeHints(), 120);
+    // a sharp, large picture reads small and curved codes; a code counts only with a correct check digit
+    const video = {facingMode:{ideal:"environment"}, width:{ideal:1920}, height:{ideal:1080}, advanced:[{focusMode:"continuous"}]};
+    let last = "", seen = 0;
+    const hit = res => {
+      if (!res || run !== camRun) return;
+      const code = res.getText(); if (!goodCode(code)) return;
+      // the same number twice in a row, unless the check digit already makes it near certain (EAN-13)
+      seen = code === last ? seen+1 : 1; last = code; if (seen < 2 && code.length !== 13) return;
+      stopCamera(); $("camDlg").close(); navigator.vibrate?.(40); found(code);
+    };
+    try { await r.decodeFromConstraints({video}, $("video"), hit); }
+    catch { if (run !== camRun) return; await r.decodeFromConstraints({video:{facingMode:{ideal:"environment"}}}, $("video"), hit); }
+    if (run !== camRun) r.reset(); else $("camStatus").textContent = "Наведи на штрихкод, 10–20 см. Если не ловит, отодвинь телефон чуть дальше.";
+    // still nothing after a while: point to the other ways
+    setTimeout(() => { if (run === camRun && $("camDlg").open) $("camStatus").textContent = "Не ловит? Включи свет, держи код ровно или закрой и нажми «Прочитать код с фото»."; }, 12000);
+  } catch { if (run === camRun) $("camStatus").textContent = "Камера недоступна. Разреши доступ к камере или используй «Прочитать код с фото»."; }
+}
+// the same product is filed under different lengths of the same number (UPC 12 = EAN 13 with a leading 0)
+function codeVariants(code){
+  const v = [code];
+  if (code.length === 12) v.push("0"+code);
+  if (code.length === 13 && code[0] === "0") v.push(code.slice(1));
+  if (code.length === 14 && code[0] === "0") v.push(code.slice(1));
+  return [...new Set(v)];
+}
+async function offGet(code){
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const stop = new AbortController(), t = setTimeout(()=>stop.abort(), 12000);
+    try {
+      const r = await fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?fields=product_name,product_name_ru,product_name_de,product_name_en,generic_name,brands,nutriments,serving_quantity", {signal:stop.signal});
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error("server");
+      const j = await r.json(); return j.status === 1 && j.product ? j.product : null;
+    } catch (e) { if (attempt) throw e; await new Promise(ok => setTimeout(ok, 800)); }
+    finally { clearTimeout(t); }
+  }
+}
+async function lookup(code){
+  if (!/^\d{8,14}$/.test(code)) return null;
+  let p = null, failed = 0;
+  for (const c of codeVariants(code)) { try { p = await offGet(c); if (p) break; } catch { failed++; } }
+  if (!p) { if (failed) throw new Error("offline"); return null; }
+  const n = p.nutriments || {}, val = k => n[k] == null || n[k] === "" ? null : num(n[k]);
+  // some products list only kJ
+  let kcal = val("energy-kcal_100g"); if (kcal == null && val("energy-kj_100g") != null) kcal = val("energy-kj_100g")/4.184;
+  if (kcal == null && val("energy_100g") != null) kcal = val("energy_100g")/4.184;
+  const v = x => x == null ? "" : r1(x);
+  return {code, name:[p.product_name_ru || p.product_name || p.product_name_de || p.product_name_en || p.generic_name, p.brands].filter(Boolean).join(", "),
+    kcal:v(kcal), p:v(val("proteins_100g")), f:v(val("fat_100g")), c:v(val("carbohydrates_100g")), portion:num(p.serving_quantity) || 100};
+}
+async function found(code){
+  const hit = products().find(x => x.code && codeVariants(code).includes(x.code));
+  if (hit) { $("scanStatus").textContent = "Найдено: "+hit.name; openUse(hit); return; }
+  $("scanStatus").textContent = "Код "+code+": ищу в Open Food Facts…";
+  let x = null, offline = false;
+  try { x = await lookup(code); } catch { offline = true; }
+  $("scanStatus").textContent = "Код прочитан: "+code;
+  const empty = x && (x.kcal === "" || !x.name);
+  openProduct(x || {code, portion:100}, x && !empty ? "Найдено в Open Food Facts. Сверь цифры с упаковкой и сохрани." :
+    empty ? "В базе неполные данные. Нажми «Заполнить по фото этикетки» и сфотографируй таблицу Nährwerte." :
+    offline ? "База сейчас недоступна. Нажми «Заполнить по фото этикетки» или впиши цифры." : "Этого продукта нет в базе. Нажми «Заполнить по фото этикетки» и сфотографируй таблицу Nährwerte: AI сам впишет цифры, и в следующий раз код найдётся сразу.");
+  if (!x || empty) $("labelBtn").classList.add("primary");
+}
+$("scanBtn").onclick = startCamera;
+$("camClose").onclick = () => $("camDlg").close();
+$("camDlg").addEventListener("close", () => { if (!$("camDlg").open) stopCamera(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && $("camDlg").open) $("camDlg").close(); });
+$("photoScanBtn").onclick = () => $("codeFile").click();
+$("codeFile").onchange = async () => {
+  const file = $("codeFile").files[0]; $("codeFile").value = ""; if (!file) return;
+  $("scanStatus").textContent = "Читаю код…";
+  const code = await readCode(file).catch(()=>"");
+  if (code) found(code); else $("scanStatus").textContent = "Код не читается. Сфотографируй ближе и ровнее.";
+};
+async function toBlob(file){ const cv = await toCanvas(file,1600,false); return new Promise(ok => cv.toBlob(ok,"image/jpeg",.9)); }
+$("labelBtn").onclick = () => $("labelFile").click();
+$("labelFile").onchange = async () => {
+  const file = $("labelFile").files[0]; $("labelFile").value = ""; if (!file) return;
+  if (!sample) { $("pStatus").textContent = ERR.not_granted; return; }
+  $("labelBtn").disabled = true; $("pStatus").textContent = "Читаю этикетку…";
+  try {
+    const res = await sample.json('На фото упаковка продукта с таблицей пищевой ценности (например, на немецком: Nährwerte, Brennwert, Eiweiß, Fett, Kohlenhydrate). Выпиши значения на 100 г. Только то, что видно, ничего не придумывай; если значения не видно, ставь null. Название по-русски, марку оставь как есть. Ответь только JSON: {"name":"","kcal":null,"protein":null,"fat":null,"carbs":null}', {images:await toBlob(file)});
+    const map = {pKcal:res?.kcal, pP:res?.protein, pF:res?.fat, pC:res?.carbs}; let missing = false;
+    for (const id in map) { if (map[id] == null) missing = true; else $(id).value = r1(num(map[id])); }
+    if (res?.name && !$("pName").value.trim()) $("pName").value = String(res.name);
+    $("pStatus").textContent = missing ? "Не все цифры видны. Проверь пустые поля." : "Готово. Сверь цифры с упаковкой и сохрани.";
+  } catch (e) { $("pStatus").textContent = ERR[e.code] || "Не получилось прочитать этикетку."; }
+  finally { $("labelBtn").disabled = false; }
+};
+$("exportBtn").onclick = async () => {
+  const name = "ration-"+today+".json", file = new File([JSON.stringify({app:"tarelka", data:store})], name, {type:"application/json"});
+  if (navigator.canShare?.({files:[file]})) { try { await navigator.share({files:[file]}); $("backupStatus").textContent = "Копия передана."; } catch {} return; }
+  const a = el("a",{href:URL.createObjectURL(file), download:name}); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 5000); $("backupStatus").textContent = "Файл копии скачан.";
+};
+let pending = null;
+$("importBtn").onclick = () => {
+  if (pending) { store = pending; pending = null; write("goal", goal()); $("importBtn").textContent = "Восстановить из копии"; $("backupStatus").textContent = "Дневник восстановлен."; return; }
+  $("importFile").click();
+};
+$("importFile").onchange = async () => {
+  const file = $("importFile").files[0]; $("importFile").value = ""; if (!file) return;
+  try {
+    const j = JSON.parse(await file.text());
+    if (j.app !== "tarelka" || !j.data || typeof j.data !== "object") throw new Error("bad");
+    pending = j.data; $("importBtn").textContent = "Да, заменить дневник"; $("backupStatus").textContent = "Нажми ещё раз: нынешние записи заменятся записями из копии.";
+  } catch { $("backupStatus").textContent = "Это не файл копии «Рациона»."; }
+};
+$("search").oninput = renderCatalog;
+$("moreBtn").onclick = () => { showAll = !showAll; renderCatalog(); };
+$("newBtn").onclick = () => openProduct({portion:100});
+$("uG").oninput = sum;
+$("uClose").onclick = () => $("useDlg").close();
+$("uEdit").onclick = () => { $("useDlg").close(); openProduct(using); };
+$("uAdd").onclick = () => {
+  if (!ready) return;
+  const g = num($("uG").value);
+  if (!g) { const f = $("uG"); f.focus(); f.select?.(); toast("Укажи количество в граммах"); return; }
+  openMeal($("uMeal").value);
+  write("d-"+sel, {items:[...items(sel), {...portionOf(using,g), meal:$("uMeal").value, id:Date.now().toString(36)+Math.random().toString(36).slice(2,7)}]});
+  $("useDlg").close(); show("today"); toast("Добавлено в дневник");
+};
+$("pClose").onclick = () => $("prodDlg").close();
+$("pSave").onclick = () => {
+  const name = $("pName").value.trim();
+  if (!name || $("pKcal").value.trim() === "") { $("pStatus").textContent = "Нужны название и калории на 100 г."; return; }
+  const x = {id: prodId || "u"+Date.now().toString(36), name, code:$("pCode").value.trim()};
+  for (const k of ["kcal","p","f","c","portion"]) x[k] = num($(P[k]).value);
+  write("catalog", {items:[x, ...ownItems().filter(i=>i.id!==x.id)]}); $("prodDlg").close(); openUse(x);
+};
+$("pDel").onclick = () => {
+  if ($("pDel").textContent !== "Точно удалить?") { $("pDel").textContent = "Точно удалить?"; return; }
+  const rest = ownItems().filter(i=>i.id!==prodId);
+  write("catalog", {items: prodId.startsWith("b") ? [...rest, {id:prodId, hidden:true}] : rest}); $("prodDlg").close();
+};
+
+document.querySelectorAll("nav [data-view]").forEach(b => b.onclick = () => { addMeal = null; show(b.dataset.view); });
+$("addBtn").onclick = () => openAdd();
+
+
+
+
+function openEdit(id){
+  const i = items(sel).find(x=>x.id===id); if (!i) return;
+  editing = {day:sel, d:{...i}}; $("editBox").replaceChildren(foodCard(editing.d));
+  $("editMeal").value = i.meal; $("eDel").textContent = "Удалить запись"; $("editDlg").showModal();
+}
+$("eClose").onclick = () => $("editDlg").close();
+$("eSave").onclick = () => { const {day,d} = editing; d.meal = $("editMeal").value; d.name = String(d.name || "").trim() || "Еда"; openMeal(d.meal);
+  write("d-"+day, {items: items(day).map(x => x.id===d.id ? d : x)}); $("editDlg").close(); };
+$("eDel").onclick = () => {
+  if ($("eDel").textContent !== "Точно удалить?") { $("eDel").textContent = "Точно удалить?"; return; }
+  const {day,d} = editing; write("d-"+day, {items: items(day).filter(x=>x.id!==d.id)}); $("editDlg").close();
+};
+
+const G = {kcal:"gKcal",p:"gP",f:"gF",c:"gC"};
+const fromMacros = () => r0(num($("gP").value)*4 + num($("gC").value)*4 + num($("gF").value)*9);
+const hint = () => { const m = fromMacros(), d = m - r0(num($("gKcal").value));
+  $("gHint").textContent = "Из БЖУ получается " + m + " ккал" + (Math.abs(d) > 30 ? ". Это на " + Math.abs(d) + (d>0?" больше":" меньше") + ", чем в поле «Калории»." : ". Всё сходится."); };
+const fillGoal = g => { for (const k in G) $(G[k]).value = g[k]; hint(); };
+for (const k in G) $(G[k]).oninput = hint;
+for (const [kcal,c] of [[2650,345],[2700,358],[2800,383]]) $("presets").append(el("button",{textContent:kcal,onclick:()=>fillGoal({kcal,p:160,f:70,c})}));
+$("goalBtn").onclick = () => { fillGoal(goal()); $("goalDlg").showModal(); };
+$("gClose").onclick = () => $("goalDlg").close();
+$("gUse").onclick = () => { $("gKcal").value = fromMacros(); hint(); };
+$("gSave").onclick = () => {
+  const g = {}; for (const k in G) g[k] = r0(num($(G[k]).value));
+  if (g.kcal < 1200 || g.kcal > 6000) { $("gHint").textContent = "Укажи калории от 1200 до 6000."; return; }
+  write("goal", g); $("goalDlg").close();
+};
+
+$("prev").onclick = () => { sel = shift(sel,-1); render(); };
+$("next").onclick = () => { if (sel<today) { sel = shift(sel,1); render(); } };
+document.addEventListener("visibilitychange", () => { const now = key(new Date()); if (!document.hidden && now!==today) { if (sel===today) sel=now; today=now; render(); } });
+
+// assistant: the model proposes actions, the page checks and applies them
+let dictation = null, history_ = [], askCtl = null, askPhotos = [], askVoice = null, recTimer = 0;
+const MEAL_NAME = Object.fromEntries(MEALS);
+const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const okDate = d => typeof d==="string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d+"T12:00:00")) && d<=today;
+const okMeal = m => Object.hasOwn(MEAL_NAME, m);
+const dayName = d => d===today ? "сегодня" : d===shift(today,-1) ? "вчера" : new Date(d+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
+function bubble(text, me){ const m = el("div",{className:"msg"+(me?" me":""),textContent:text}); $("chat").append(m); m.scrollIntoView({block:"nearest"}); return m; }
+function addEntries(day, entries){ write("d-"+day, {items:[...items(day), ...entries]}); }
+function removeIds(day, ids){ write("d-"+day, {items:items(day).filter(i=>!ids.includes(i.id))}); }
+function actionButton(box, label, run){
+  const b = el("button",{textContent:label});
+  b.onclick = () => { if (!ready) return; b.disabled = true; b.textContent = run(); };
+  box.append(b);
+}
+function apply(actions, box){
+  const added = [], lines = [];
+  for (const a of actions.slice(0,8)) {
+    if (a?.type==="copy" || a?.type==="add") {
+      const day = a.type==="copy" ? a.toDate : a.date; if (!okDate(day)) continue;
+      let src = [];
+      if (a.type==="copy") {
+        if (!okDate(a.fromDate)) continue;
+        src = items(a.fromDate).filter(i => a.fromMeal==="all" || i.meal===a.fromMeal).map(i => ({...i, meal: okMeal(a.toMeal) ? a.toMeal : i.meal}));
+        if (!src.length) { lines.push("За "+dayName(a.fromDate)+" в этом приёме пищи записей нет."); continue; }
+      } else {
+        const meal = okMeal(a.meal) ? a.meal : mealByHour();
+        src = (Array.isArray(a.items)?a.items:[]).slice(0,20).map(i => ({name:String(i.name||"Еда"), g:r0(num(i.grams)), kcal:r0(num(i.kcal)), p:r1(num(i.protein)), f:r1(num(i.fat)), c:r1(num(i.carbs)), meal}));
+        if (!src.length) continue;
+      }
+      const entries = src.map(i => ({...i, id:newId()}));
+      addEntries(day, entries); added.push({day, ids:entries.map(e=>e.id)});
+      for (const e of entries) lines.push("✓ "+MEAL_NAME[e.meal]+", "+dayName(day)+": "+e.name+", "+r0(num(e.g))+" г, "+r0(num(e.kcal))+" ккал");
+    }
+  }
+  if (lines.length) box.append(el("div",{textContent:lines.join("\n")}));
+  if (added.length) actionButton(box, "Отменить добавление", () => { for (const x of added) removeIds(x.day, x.ids); return "Отменено"; });
+  // deleting and changing the goal wait for a tap
+  for (const a of actions.slice(0,8)) {
+    if (a?.type==="delete" && okDate(a.date)) {
+      const hit = items(a.date).filter(i => (a.meal==="all" || i.meal===a.meal) && (!a.name || String(i.name).toLowerCase()===String(a.name).toLowerCase()));
+      if (!hit.length) { box.append(el("div",{textContent:"Нечего удалять: таких записей нет."})); continue; }
+      box.append(el("div",{textContent:"Удалить ("+dayName(a.date)+"): "+hit.map(i=>i.name).join(", ")+"?"}));
+      actionButton(box, "Да, удалить", () => { removeIds(a.date, hit.map(i=>i.id)); return "Удалено"; });
+    }
+    if (a?.type==="set_goal") {
+      const g = {}; for (const k of ["kcal","p","f","c"]) g[k] = r0(num(a[k]) || goal()[k]);
+      if (g.kcal<1200 || g.kcal>6000) { box.append(el("div",{textContent:"Такую цель поставить нельзя: калории должны быть от 1200 до 6000."})); continue; }
+      box.append(el("div",{textContent:"Новая цель: "+g.kcal+" ккал, Б "+g.p+", Ж "+g.f+", У "+g.c}));
+      actionButton(box, "Поставить эту цель", () => { write("goal", g); return "Цель изменена"; });
+    }
+  }
+}
+// what the assistant has learnt from the user; stays on the phone and goes into the backup
+const memory = () => Array.isArray(store.memory?.list) ? store.memory.list : [];
+const sameNote = (a,b) => a.toLowerCase() === b.toLowerCase();
+function remember(note){
+  const text = String(note || "").replace(/\s+/g," ").trim().slice(0,200);
+  if (!text || !ready || loadFailed) return "";
+  write("memory", {list:[...memory().filter(n => !sameNote(n,text)), text].slice(-40)}); return text;
+}
+const forget = note => write("memory", {list:memory().filter(n => !sameNote(n,note))});
+function learn(actions, box){
+  for (const a of actions.slice(0,8)) {
+    if (a?.type !== "remember") continue;
+    const text = remember(a.note); if (!text) continue;
+    box.append(el("div",{className:"small", textContent:"🧠 Запомнил: "+text}));
+    actionButton(box, "Не запоминать это", () => { forget(text); return "Забыл"; });
+  }
+}
+// fixes an entry that is already in the diary
+function fix(actions, box){
+  for (const a of actions.slice(0,8)) {
+    if (a?.type !== "update" || !okDate(a.date) || !a.set) continue;
+    const old = items(a.date).filter(i => String(i.name).toLowerCase() === String(a.name||"").toLowerCase() && (!okMeal(a.meal) || i.meal === a.meal)).pop();
+    if (!old) { box.append(el("div",{textContent:"Не нашёл запись, которую надо исправить."})); continue; }
+    const next = {...old}, v = a.set;
+    if (v.name) next.name = String(v.name).slice(0,120);
+    if (okMeal(v.meal)) next.meal = v.meal;
+    if (num(v.grams) > 0) { next.g = r0(num(v.grams)); if (num(old.g) > 0) { const k = next.g/num(old.g); next.kcal = r0(old.kcal*k); for (const m of ["p","f","c"]) next[m] = r1(old[m]*k); } }
+    if (v.kcal != null) next.kcal = r0(num(v.kcal));
+    for (const [from,to] of [["protein","p"],["fat","f"],["carbs","c"]]) if (v[from] != null) next[to] = r1(num(v[from]));
+    const put = entry => write("d-"+a.date, {items:items(a.date).map(i => i.id === entry.id ? entry : i)});
+    put(next); openMeal(next.meal);
+    box.append(el("div",{textContent:"✓ Исправил: "+next.name+", "+r0(num(next.g))+" г, "+r0(num(next.kcal))+" ккал"}));
+    actionButton(box, "Вернуть как было", () => { put(old); return "Вернул"; });
+  }
+}
+// food seen on a photo waits here until the user agrees
+let draft = null;
+function draftEntries(actions){
+  const list = [];
+  for (const a of actions.slice(0,8)) {
+    if (a?.type !== "add" || !okDate(a.date)) continue;
+    const meal = okMeal(a.meal) ? a.meal : addMeal || mealByHour();
+    for (const i of (Array.isArray(a.items)?a.items:[]).slice(0,20)) {
+      const e = {name:String(i.name||"Еда").slice(0,120), g:r0(num(i.grams)), kcal:r0(num(i.kcal)), p:r1(num(i.protein)), f:r1(num(i.fat)), c:r1(num(i.carbs)), meal, day:a.date};
+      list.push({...e, seen:{...e}});
+    }
+  }
+  return list.slice(0,20);
+}
+function closeDraft(d, note){
+  d.card.replaceChildren(el("div",{className:"small", textContent:note}));
+  if (draft === d) draft = null;
+}
+function showDraft(list, box, pic){
+  // a new version of the same photo replaces the old one; another photo keeps its own card
+  if (draft && draft.pic === pic) closeDraft(draft, "Заменён новым вариантом ниже.");
+  const d = {list, pic, card:el("div",{className:"draft"})};
+  const total = el("b"), meal = el("select",{ariaLabel:"Приём пищи для этой еды"});
+  for (const [v,n] of MEALS) meal.append(el("option",{value:v,textContent:n}));
+  meal.value = list[0].meal; meal.onchange = () => { for (const e of d.list) e.meal = meal.value; };
+  const sum = () => total.textContent = "Всего "+r0(d.list.reduce((a,e)=>a+e.kcal,0))+" ккал" + (list[0].day === today ? "" : ", "+dayName(list[0].day));
+  const rows = el("div",{className:"drows"});
+  for (const e of list) {
+    const info = el("div",{className:"small"}), grams = el("input",{inputMode:"decimal", value:e.g, ariaLabel:"Граммы: "+e.name});
+    const paint = () => info.textContent = r0(e.kcal)+" ккал · Б "+e.p+" · Ж "+e.f+" · У "+e.c;
+    grams.oninput = () => {
+      const g = num(grams.value), from = e.seen;
+      e.g = r0(g); if (from.g > 0) { const k = g/from.g; e.kcal = r0(from.kcal*k); for (const m of ["p","f","c"]) e[m] = r1(from[m]*k); }
+      paint(); sum();
+    };
+    const row = el("div",{className:"drow"}, el("div",{}, el("div",{textContent:e.name}), info), el("label",{className:"dg"}, grams, "г"),
+      el("button",{className:"fit round", textContent:"✕", ariaLabel:"Убрать: "+e.name, onclick:() => { d.list = d.list.filter(x => x !== e); row.remove(); sum(); if (!d.list.length) closeDraft(d, "Ничего не записано."); }}));
+    paint(); rows.append(row);
+  }
+  d.confirm = () => {
+    if (!ready) return "";
+    const done = [], ids = {};
+    for (const {day, seen, ...e} of d.list) {
+      if (!(e.g > 0) && !(e.kcal > 0)) continue;
+      const entry = {...e, id:newId()}; addEntries(day, [entry]); (ids[day] ||= []).push(entry.id); openMeal(e.meal);
+      done.push("✓ "+MEAL_NAME[e.meal]+", "+dayName(day)+": "+e.name+", "+e.g+" г, "+e.kcal+" ккал");
+      // a changed weight is worth knowing next time
+      if (seen.g > 0 && e.g > 0 && Math.abs(e.g-seen.g) >= Math.max(10, seen.g*0.15)) remember("Порция «"+e.name+"»: в прошлый раз было "+e.g+" г, а по фото ты оценил в "+seen.g+" г.");
+    }
+    if (!done.length) return "";
+    d.card.replaceChildren(el("div",{textContent:done.join("\n")}));
+    actionButton(d.card, "Отменить добавление", () => { for (const day in ids) removeIds(day, ids[day]); return "Отменено"; });
+    if (draft === d) draft = null;
+    history_.push({user:"(подтвердил запись)", assistant:"Записано: "+done.join("; ")});
+    return done.join("\n");
+  };
+  d.card.append(el("div",{className:"small", textContent:"Проверь и нажми «Записать». Не то? Напиши или скажи, что исправить."}), rows, meal, total,
+    el("button",{className:"primary", textContent:"Записать в дневник", onclick:() => d.confirm()}),
+    el("button",{textContent:"Не записывать", onclick:() => closeDraft(d, "Не записано.")}));
+  sum(); box.append(d.card); draft = d;
+}
+function say(node, text){
+  let part = node.querySelector(".say"); if (!part) { part = el("span",{className:"say"}); node.prepend(part); const img = node.querySelector("img"); if (img) node.prepend(img); }
+  part.textContent = text;
+}
+const toEnd = () => { $("chat").scrollTop = $("chat").scrollHeight; };
+// byMic: the words came from the phone's own recognition, so there is no recording to tell by
+async function send(arg){
+  if (dictation?.active()) await dictation.stop().catch(()=>{});
+  // keyboard dictation of the phone ends when the field loses focus: otherwise its microphone stays on after sending
+  if (GeminiAI.voice() === "keyboard") $("askText").blur();
+  const byMic = arg === true || micText; micText = false;
+  const msg = $("askText").value.trim(), pic = askPhotos.length ? {photos: askPhotos.slice(), blob: askPhotos[0].blob, url: askPhotos[0].url} : null, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
+  if (!sample) {
+    // show what was sent, so it does not seem to vanish; the text stays in the field to retry
+    const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Голосовое сообщение" : "Фото"));
+    if (pic) mine.prepend(el("div",{className:"pics"+(pic.photos.length > 1 ? " multi" : "")}, ...pic.photos.map(ph => el("img",{src:ph.url, alt:"Отправленное фото", onload: toEnd}))));
+    toEnd(); $("askStatus").textContent = ERR.not_granted; return;
+  }
+  if (!ready) { $("askStatus").textContent = "Дневник ещё загружается. Повтори через пару секунд."; return; }
+  const meal = addMeal || mealByHour();
+  // an easy entry ("150 г риса") can go to the quick model; questions, changes and photos need the strong one
+  const said = msg.toLowerCase(), simple = (!!voice && !msg && !pic && !draft?.card.isConnected) || !pic && (!voice || byMic) && !draft?.card.isConnected && /\d|грам|штук|ложк|стакан|половин|один|одн|два|две|три|пять|десять|сто/.test(said) && said.split(/\s+/).length <= 14 &&
+    !/[?]|скопир|повтор|как вчера|удал|убер|убра|исправ|замен|поменя|не то|ошиб|цел[ьи]|почему|сколько|посовет|лучше|итог|недел|вчера|позавчера|запомни/.test(said);
+  const diary = {}; for (let n=0;n<7;n++) { const d = shift(today,-n), l = items(d); if (l.length) diary[d] = l.map(({meal,name,g,kcal,p,f,c})=>({meal,name,g,kcal,p,f,c})); }
+  if (!diary[sel] && items(sel).length) diary[sel] = items(sel).map(({meal,name,g,kcal,p,f,c})=>({meal,name,g,kcal,p,f,c}));
+  const catalog = products().slice(0,100).map(({name,kcal,p,f,c})=>({name,kcal,p,f,c}));
+  const prompt = "Ты ассистент в личном дневнике питания. Отвечай по-русски, одним-двумя короткими предложениями. Сегодня "+today+", вчера "+shift(today,-1)+". На экране открыт день "+sel+", выбран приём пищи "+meal+".\n"+
+    "Приёмы пищи: breakfast (завтрак), lunch (обед), dinner (ужин), snack (перекус).\n"+
+    "Цель на день: "+JSON.stringify(goal())+"\nДневник за 7 дней: "+JSON.stringify(diary)+"\nКаталог (на 100 г): "+JSON.stringify(catalog)+"\n"+
+    "Предыдущие сообщения: "+JSON.stringify(history_.slice(-4))+"\n"+
+    (voice ? 'Ответь только JSON, поля строго в этом порядке: {"heard":"дословные слова из голосового","reply":"...","actions":[]}.' : 'Ответь только JSON, поля в этом порядке: {"reply":"...","actions":[]}.')+' Виды actions:\n'+
+    '{"type":"copy","fromDate":"ГГГГ-ММ-ДД","fromMeal":"breakfast|lunch|dinner|snack|all","toDate":"ГГГГ-ММ-ДД","toMeal":"приём пищи или пусто, чтобы оставить тот же"} - повторить записи из дневника;\n'+
+    '{"type":"add","date":"...","meal":"...","items":[{"name":"","grams":0,"kcal":0,"protein":0,"fat":0,"carbs":0}]} - добавить новую еду, числа на всю порцию;\n'+
+    '{"type":"delete","date":"...","meal":"... или all","name":"точное название или пусто"};\n{"type":"set_goal","kcal":0,"p":0,"f":0,"c":0}.\n'+
+    "Если дата не названа, это открытый на экране день. Если приём пищи не назван, это выбранный приём пищи. Рассказ о съеденной еде считай просьбой записать её. Присланное без возражений фото еды тоже. Остальные действия делай только по просьбе. Если непонятно, что или сколько, задай вопрос и верни пустой actions. "+
+    "Страница сама выполнит действия и покажет результат, поэтому в reply не перечисляй их и не пиши, что уже сделано.\nСообщение пользователя: "+(msg || (voice ? "(голосовое сообщение приложено)" : "(без текста, только фото)"))+
+    (byMic ? "\nСообщение надиктовано, текст набрало распознавание речи телефона и в нём бывают ошибки: похожие по звучанию слова вместо названий еды, перепутанные или склеенные числа. Пользователь мог уже поправить текст руками: осмысленные числа и названия бери как есть, исправляй только явные ошибки распознавания, сверяясь с каталогом, дневником и тем, что ты знаешь о пользователе."+(voice ? " Приложена и сама запись: главное то, что слышно на записи, а текст телефона только подсказка." : " Если смысл всё равно неясен, переспроси.") : "")+
+    (voice ? "\nПриложено голосовое сообщение, обычно по-русски и о еде: выполни то, что в нём сказано. Начало и конец фразы важны; числа в heard пиши цифрами, не теряя ни одной (шестьдесят три = 63), название продукта не пропускай. Если речи нет, heard пустой и actions пустой." : "")+
+    (pic ? "\nК сообщению "+(pic.photos.length > 1 ? "приложено "+pic.photos.length+" фото (все относятся к одной еде или приёму пищи, если не сказано иное)" : "приложено фото")+". Определи еду или продукт и съеденное количество (с этикетки бери значения с упаковки). Если пользователь только спрашивает или просит не записывать, actions пустой; иначе добавь действием add. В reply коротко напиши, что видно, и что вес и цифры это оценка. Если на фото не еда, скажи об этом и верни пустой actions." : "");
+  // words sent while a photo is waiting are about that photo
+  const waiting = !pic && draft?.card.isConnected ? draft : null, seen = pic || waiting?.pic;
+  const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Распознаю…" : ""));
+  if (pic) mine.prepend(el("div",{className:"pics"+(pic.photos.length > 1 ? " multi" : "")}, ...pic.photos.map(ph => el("img",{src:ph.url, alt:"Отправленное фото", onload: toEnd}))));
+  sendGen++; setAskVoice(null); setAskPhoto(null); $("askText").value = ""; $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
+  let box = null, heard = "";
+  // with dictation the words heard on the recording replace the phone's draft
+  const spoken = text => { heard = text; say(mine, [byMic ? micBase : msg, text].filter(Boolean).join(" ")); };
+  const onText = text => {
+    if (voice) { const h = GeminiAI.peek(text,"heard"); if (h) spoken(h); }
+    const r = GeminiAI.peek(text,"reply"); if (r) { box ||= bubble(""); say(box, r); $("askStatus").textContent = ""; }
+    toEnd();
+  };
+  try {
+    const known = memory().length ? "\nЧто ты уже узнал об этом пользователе от него самого (это важнее твоих догадок): "+JSON.stringify(memory()) : "";
+    const rules = "\nЗаписывай только то, что пользователь назвал или что действительно видно на фото, ничего не придумывай. Названные им граммы и цифры бери точно. Название продукта и его состояние (сырой, вареный, жареный, запеченный, сухой, с кожурой и т.п.) бери ровно так, как сказал пользователь, и пиши в name; калории считай именно для этого состояния (сырая картошка около 77 ккал на 100 г, вареная около 86). Не меняй продукт на похожий и не добавляй того, чего он не называл. Свои продукты из каталога и дневника узнавай и бери их значения. Калории должны сходиться с белками, жирами и углеводами."+
+      '\nЕщё два вида actions:\n{"type":"update","date":"...","meal":"...","name":"точное название записи в дневнике","set":{"name":"","grams":0,"kcal":0,"protein":0,"fat":0,"carbs":0}} - исправить уже записанное, в set только то, что меняется (при смене продукта дай все поля);\n{"type":"remember","note":"короткое правило на будущее"}.\n'+
+      "Когда пользователь поправляет тебя (не тот продукт, вес или калории), исправь и обязательно добавь remember: что было перепутано и как правильно. Так же запоминай его обычные порции, марки продуктов и свои блюда, о которых он рассказал. Разовые события и сведения о здоровье не запоминай.";
+    const check = seen ? "\nРазбирая фото: каждый продукт отдельной позицией; вес оцени по размеру тарелки, приборов, рук или упаковки; учти видимое масло и соусы. Если не уверен, что это за продукт, выбери самый вероятный и в reply коротко скажи, в чём сомневаешься, и спроси."+
+      "\nЕсли на фото упаковка продукта (спереди название, с обратной или боковой стороны таблица: Nährwerte, Brennwert, Eiweiß, Fett, Kohlenhydrate, Пищевая ценность, Energy), НЕ оценивай по виду и вес упаковки не оценивай: прочитай таблицу дословно, цифры как напечатаны. Название и состояние продукта (сырой, готовый и т.п.) возьми с лицевой стороны. Из таблицы бери колонку «на 100 г» (per 100 g, pro 100 g), калории в kcal, а не в kJ. Вес в add: тот, что назвал пользователь; если не назвал, то 100 г (не вес всей упаковки), чтобы цифры совпали с таблицей. В add значения = цифры из таблицы на 100 г × вес / 100, с точностью до 0,1. В reply одной фразой напиши прочитанные значения на 100 г и принятый вес, чтобы пользователь сверил, и если на упаковке указан её вес или порция, назови его. Если цифры в таблице не читаются, так и скажи, ничего не выдумывай и спроси." : "";
+    const open = waiting ? "\nПриложено то же фото. Есть черновик, ещё НЕ записанный в дневник: "+JSON.stringify(waiting.list.map(({name,g,kcal,p,f,c,meal,day})=>({date:day,meal,name,grams:g,kcal,protein:p,fat:f,carbs:c})))+
+      '. Если пользователь его поправляет или дополняет, верни действиями add весь новый список целиком (update для черновика не нужен). Если он согласен и просит записать, верни {"type":"confirm"}.' : "";
+    const res = await sample.json(prompt+known+rules+check+open, {signal:askCtl.signal, cache:false, onText, simple, ...(seen ? {images:(seen.photos || [seen]).map(x => x.blob)} : {}), ...(voice ? {audio:voice} : {})});
+    const reply = String(res?.reply || ""), actions = Array.isArray(res?.actions) ? res.actions : [];
+    if (voice) {
+      const said = String(res?.heard || "").trim();
+      if (said) spoken(said);
+      else if (res?.heard === "" && !actions.length && !msg && !pic) { GeminiAI.log?.("Gemini: на записи речи нет"); mine.remove(); box?.remove(); $("askStatus").textContent = MIC_ERR.silent; return; }
+      // the model skipped the words: write them down separately, without holding up the answer
+      else if (byMic && msg) {}
+      else { say(mine, msg || "🎤 Голосовое сообщение"); sample.transcribe(voice, undefined, true).then(t => { if (t) spoken(t); }).catch(()=>{}); }
+    }
+    box ||= bubble(""); say(box, reply || (actions.length ? "Вот что получилось:" : "Не понял запрос. Скажи по-другому."));
+    const proposed = seen ? draftEntries(actions) : [];
+    if (seen) {
+      if (proposed.length) showDraft(proposed, box, seen);
+      else if (waiting && actions.some(a => a?.type === "confirm")) { const done = waiting.confirm(); if (done) box.append(el("div",{className:"small",textContent:"Записал то, что в черновике."})); }
+      apply(actions.filter(a => a?.type !== "add"), box);
+    } else {
+      for (const a of actions) if (a?.type === "add") openMeal(a.meal);
+      apply(actions, box);
+    }
+    fix(actions, box); learn(actions, box);
+    const used = sample.model?.(); if (used) box.append(el("div",{className:"by", textContent:used}));
+    toEnd(); if (proposed.length) box.scrollIntoView({block:"nearest"});
+    history_.push({user:(pic?"[фото] ":"")+(byMic && heard ? [micBase,heard] : [msg,heard]).filter(Boolean).join(" "), assistant:reply}); $("askStatus").textContent = "";
+  } catch (e) {
+    mine.remove(); box?.remove(); if (!$("askText").value) $("askText").value = msg; if (pic && !askPhotos.length) setAskPhotos(pic.photos); if (voice && !askVoice) setAskVoice(voice); $("askStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
+  } finally { $("sendBtn").disabled = false; }
+}
+const KEYBOARD_MIC = "Здесь кнопка диктовки недоступна. Нажми на значок микрофона на клавиатуре телефона и говори.";
+const MIC_ERR = {processing:"", no_key:ERR.not_granted, silent:"Речь не расслышана. Попробуй ещё раз.", done:"", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
+let dictBase = "", micBase = "", micText = false;
+// a message that was sent must not come back into the field from a late speech result: every send starts a new generation
+let sendGen = 0, dictGen = 0;
+const CHECK_TEXT = "Проверь текст, поправь, если нужно, и нажми «Отправить»."; const fitText = () => { const t = $("askText"); t.style.height = "auto"; t.style.height = Math.min(120, t.scrollHeight)+"px"; };
+let switchNote = "", switching = false;
+function wireDictation(d){
+  dictation = d; if (!d) return;
+  d.onSwitch?.(() => { switchNote = "Apple не расслышал, теперь слушает Gemini. Повтори, пожалуйста. "; switching = true; });
+  d.onPartial(({text}) => { if (text && dictGen === sendGen && dictation.active()) { $("askText").value = (dictBase+" "+text).trim(); fitText(); } });
+  // the rough live preview is removed: the recording itself is what gets sent
+  // recording way: the words are written into the box first, so they can be corrected before sending
+  d.onAudio(async wav => {
+    if (!wav) { GeminiAI.log?.("запись пустая"); $("askStatus").textContent = MIC_ERR.silent; return; }
+    const base = dictBase, gen = dictGen; $("askStatus").textContent = "Распознаю речь…";
+    try {
+      const text = await GeminiAI.transcribe(wav, undefined, true);
+      if (gen !== sendGen) return;
+      if (!text) { $("askStatus").textContent = MIC_ERR.silent; return; }
+      $("askText").value = (base+" "+text).trim(); fitText(); micText = true; micBase = base; $("askStatus").textContent = CHECK_TEXT;
+    } catch { if (gen !== sendGen) return; if (GeminiAI.voice() === "groq") { $("askStatus").textContent = "Whisper не ответил. Попробуй ещё раз (подробности в «Журнале голоса»)."; return; } setAskVoice(wav); $("askStatus").textContent = "Текст не получился. Голосовое приложено: нажми «Отправить»."; }
+  });
+  // the phone's words plus the recording: Gemini checks the words against what was really said
+  d.onFinal(({text, audio}) => { if (dictGen !== sendGen) return; $("askText").value = (dictBase+text).trim(); fitText(); if (audio) setAskVoice(audio); micBase = dictBase; micText = true; });
+  d.onState(({state,reason}) => {
+    $("micBtn").setAttribute("aria-pressed", state!=="idle"); if (state==="starting") { dictBase = $("askText").value.trim(); dictGen = sendGen; }
+    $("micCancel").hidden = state!=="listening"; clearInterval(recTimer);
+    if (state==="listening") { const from = Date.now(); const tick = () => { const n = Math.floor((Date.now()-from)/1000); $("askStatus").textContent = switchNote+"Записываю 0:"+String(Math.min(n,59)).padStart(2,"0")+". Нажми на микрофон, чтобы остановить."; }; tick(); recTimer = setInterval(tick, 500); }
+    if (state==="processing") $("askStatus").textContent = "Распознаю речь…";
+    $("sendBtn").dataset.mic = state;
+    if (state==="listening") switching = false;
+    if (state==="idle" && !switching) switchNote = "";
+    if (state==="idle") { $("askStatus").textContent = reason === "done" && micText ? CHECK_TEXT : MIC_ERR[reason] || ""; }
+  });
+}
+function feedVocab(){ try { const names = new Set(); for (let n=0;n<14;n++) items(shift(today,-n)).forEach(x => names.add(x.name)); products().slice(0,60).forEach(x => names.add(x.name)); GeminiAI.setVocab?.([...names].filter(Boolean)); } catch {} }
+$("micBtn").onclick = () => { feedVocab(); dictGen = sendGen;
+  // the phone's own keyboard dictation: the button only brings up the keyboard
+  if (GeminiAI.voice() === "groq" && !GeminiAI.groqKey()) { $("askStatus").textContent = "Для режима Groq нужен ключ: вставь его в настройках AI, в блоке Groq."; return; }
+  if (GeminiAI.voice() === "keyboard") { focusTyping(); $("askStatus").textContent = "Нажми на значок микрофона на клавиатуре и говори. Потом нажми «Отправить»."; return; }
+  if (!dictation) { $("askText").focus(); $("askStatus").textContent = KEYBOARD_MIC; return; }
+  if (dictation.active()) dictation.stop().catch(()=>{});
+  else dictation.start().catch(e => { if (MIC_ERR[e.code]) $("askStatus").textContent = MIC_ERR[e.code]; });
+};
+$("askBtn").onclick = () => openAdd();
+document.querySelectorAll("[data-ask-meal]").forEach(b => b.onclick = () => setAskMeal(b.dataset.askMeal));
+$("askScan").onclick = () => { $("askSheet").close(); show("catalog"); startCamera(); };
+$("askClose").onclick = () => $("askSheet").close();
+$("askSheet").addEventListener("close", () => { dictation?.cancel(); $("askText").blur(); });
+// after the keyboard goes away iOS can leave the page shifted, with a dark strip under the sheet: put the view back
+const resetView = () => { if (document.body.classList.contains("locked")) setTimeout(() => { scrollTo(0, 0); }, 60); };
+$("askText").addEventListener("blur", resetView);
+// iOS does not shrink the page for the keyboard, and the numbers it reports for it are unreliable (it also pans the page).
+// So the sheet does not measure anything: while typing it sits at the top of the screen with a fixed share of the height,
+// well above the keyboard on every iPhone, and iOS has no reason to pan the page.
+let kbInfo = "", typingOff = 0;
+const typingMode = on => {
+  clearTimeout(typingOff); const d = $("askSheet");
+  if (on) { d.classList.add("typing"); [60, 380].forEach(t => setTimeout(() => { $("chat").scrollTop = $("chat").scrollHeight; }, t)); }
+  else typingOff = setTimeout(() => { d.classList.remove("typing"); d.style.transform = ""; }, 60);
+};
+const kbLog = () => { const v = window.visualViewport; if (v) kbInfo = "клавиатура: окно "+innerWidth+"×"+innerHeight+", видимая область "+Math.round(v.height)+" со сдвигом "+Math.round(v.offsetTop)+", поле ввода "+Math.round($("askText").getBoundingClientRect().top)+"–"+Math.round($("askText").getBoundingClientRect().bottom); };
+// iOS decides how far to pan the page at the moment the field is focused, looking at where the field is THEN.
+// So the sheet is moved first and the field is focused one frame later; whatever pan is left is cancelled by moving the sheet back.
+// focus() MUST run inside the touch handler itself: iOS shows the keyboard only for a focus made within the user gesture
+// (with requestAnimationFrame the sheet moved, the field looked focused, but no keyboard came until the second tap).
+// Reading offsetHeight forces the new layout first, so iOS sees the field already in its new place.
+const focusTyping = () => { typingMode(true); void $("askSheet").offsetHeight; $("askText").focus({preventScroll: true}); [100, 350, 800, 1500].forEach(t => setTimeout(unpan, t)); };
+const unpan = () => {
+  const d = $("askSheet"), v = window.visualViewport;
+  if (!d.classList.contains("typing")) { d.style.transform = ""; return; }
+  scrollTo(0, 0);
+  d.style.transform = v && v.offsetTop > 1 ? "translateY(" + Math.round(v.offsetTop) + "px)" : "";
+};
+window.visualViewport?.addEventListener("resize", unpan);
+window.visualViewport?.addEventListener("scroll", unpan);
+$("askText").addEventListener("touchend", e => { if (document.activeElement !== $("askText")) { e.preventDefault(); focusTyping(); } }, {passive: false});
+$("askText").addEventListener("focus", () => { typingMode(true); [150, 700].forEach(t => { setTimeout(kbLog, t); setTimeout(unpan, t); }); });
+$("askText").addEventListener("blur", () => typingMode(false));
+$("askSheet").addEventListener("close", () => { clearTimeout(typingOff); $("askSheet").classList.remove("typing"); $("askSheet").style.transform = ""; });
+window.visualViewport?.addEventListener("resize", () => { const v = visualViewport; if (v.offsetTop > 0 && Math.abs(v.height - innerHeight) < 2) resetView(); });
+$("sendBtn").onclick = () => send();
+// while typing, a swipe must not pan the page behind the keyboard (the sheet and the caret jump): only the chat and the field scroll themselves
+{ const dlg = $("askSheet"); let sy = 0;
+  dlg.addEventListener("touchstart", e => { sy = e.touches[0].clientY; }, {passive:true});
+  dlg.addEventListener("touchmove", e => {
+    if (!dlg.classList.contains("typing") || !e.cancelable) return;
+    const box = [$("chat"), $("askText")].find(x => x.contains(e.target)), dy = e.touches[0].clientY - sy;
+    if (box && box.scrollHeight > box.clientHeight) {
+      const top = box.scrollTop <= 0, end = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
+      if (!((dy > 0 && top) || (dy < 0 && end))) return;
+    }
+    e.preventDefault();
+  }, {passive:false});
+}
+$("askText").addEventListener("input", () => { if (!$("askText").value.trim()) micText = false; });
+function setAskVoice(v){ askVoice = v; $("askVoice").hidden = !v; }
+$("askVoiceDel").onclick = () => setAskVoice(null);
+$("micCancel").onclick = () => dictation?.cancel();
+// a sheet can be pulled down by its top strip (the grabber and the title) to close it
+function swipeClose(dlg){
+  let y0 = null, dy = 0, t0 = 0;
+  const reset = () => { dlg.style.transition = dlg.style.transform = ""; };
+  dlg.addEventListener("touchstart", e => {
+    const t = e.touches[0], top = dlg.getBoundingClientRect().top;
+    if (e.touches.length !== 1 || t.clientY - top > 76 || e.target.closest("button,input,textarea,select,a")) { y0 = null; return; }
+    y0 = t.clientY; dy = 0; t0 = Date.now(); dlg.style.transition = "none";
+  }, {passive:true});
+  dlg.addEventListener("touchmove", e => {
+    if (y0 == null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0); dlg.style.transform = "translateY("+dy+"px)";
+    if (dy > 0 && e.cancelable) e.preventDefault();
+  }, {passive:false});
+  const end = () => {
+    if (y0 == null) return; y0 = null;
+    const flick = dy > 50 && dy / Math.max(1, Date.now()-t0) > 0.5;
+    if (dy > Math.min(160, dlg.offsetHeight*0.25) || flick) {
+      dlg.style.transition = "transform .18s ease-in"; dlg.style.transform = "translateY(110%)";
+      setTimeout(() => { if (dlg.open) dlg.close(); reset(); }, 180);
+    } else { dlg.style.transition = "transform .2s ease-out"; dlg.style.transform = ""; setTimeout(reset, 220); }
+  };
+  dlg.addEventListener("touchend", end); dlg.addEventListener("touchcancel", end);
+}
+document.querySelectorAll("dialog").forEach(d => { if (d.id !== "camDlg") swipeClose(d); });
+// the page behind an open sheet stays where it is
+let lockY = null;
+function lockPage(){
+  const open = !!document.querySelector("dialog[open]"), b = document.body;
+  // while a sheet is open the whole page background takes the sheet colour: a gap under the sheet then looks like part of it
+  document.documentElement.classList.toggle("sheet", open);
+  if (open && lockY === null) { lockY = scrollY; b.style.top = -lockY+"px"; b.classList.add("locked"); }
+  else if (!open && lockY !== null) { b.classList.remove("locked"); b.style.top = ""; scrollTo(0, lockY); lockY = null; }
+}
+const lockWatch = new MutationObserver(lockPage);
+{ const show = HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal = function(){ show.call(this); if (matchMedia("(pointer:coarse)").matches) document.activeElement?.blur?.(); }; }
+document.querySelectorAll("dialog").forEach(d => lockWatch.observe(d, {attributes:true, attributeFilter:["open"]}));
+document.addEventListener("touchstart", () => {}, {passive:true});
+let askPickRun = 0;
+function setAskPhotos(list){
+  askPhotos = list.slice(); $("askPic").hidden = !askPhotos.length;
+  const box = $("askThumbs"); box.replaceChildren();
+  askPhotos.forEach((ph, i) => {
+    const x = el("button",{type:"button", ariaLabel:"Убрать это фото", textContent:"✕"});
+    x.onclick = () => { askPickRun++; setAskPhotos(askPhotos.filter((_, j) => j !== i)); };
+    box.append(el("div",{className:"th"}, el("img",{src:ph.url, alt:"Выбранное фото "+(i+1)}), x));
+  });
+  $("askPicNote").textContent = askPhotos.length ? (askPhotos.length === 1 ? "Можно добавить ещё фото, слова или сразу отправить." : "Фото: "+askPhotos.length+". Можно добавить ещё или отправить.") : "";
+}
+const setAskPhoto = p => setAskPhotos(p ? [p] : []);
+async function pickAskPhoto(input){
+  const files = [...input.files]; input.value = ""; if (!files.length) return;
+  const run = ++askPickRun; let failed = false;
+  for (const file of files) {
+    try {
+      // small print on a nutrition table needs a sharp picture
+      const cv = await toCanvas(file, GeminiAI.mode() === "fast" ? 1280 : 1920, false), blob = await new Promise(ok => cv.toBlob(ok,"image/jpeg",.85));
+      if (run !== askPickRun) return;
+      setAskPhotos([...askPhotos, {blob, url:cv.toDataURL("image/jpeg",.6)}]); $("askStatus").textContent = ""; $("askPic").scrollIntoView({block:"nearest"});
+    } catch { failed = true; }
+  }
+  if (failed) $("askStatus").textContent = "Не удалось открыть часть фото. Выбери их ещё раз.";
+}
+for (const [btn,input] of [["askCam","askCamFile"],["askGal","askGalFile"]]) { $(btn).onclick = () => $(input).click(); $(input).onchange = () => pickAskPhoto($(input)); }
+$("askPicDel").onclick = () => { askPickRun++; setAskPhotos([]); };
+
+async function searchNet(){
+  const q = $("search").value.trim();
+  if (q.length < 2) { $("netStatus").textContent = "Напиши название в поле поиска, например «Skyr» или «гречка»."; return; }
+  $("netBtn").disabled = true; $("netStatus").textContent = "Ищу…"; $("netList").hidden = true;
+  const stop = new AbortController(), t = setTimeout(()=>stop.abort(), 15000);
+  try {
+    const r = await fetch("https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=25&sort_by=unique_scans_n&fields=code,product_name,brands,nutriments,serving_quantity&search_terms="+encodeURIComponent(q), {signal:stop.signal});
+    if (!r.ok) throw new Error("server");
+    const list = ((await r.json()).products || []).filter(x => x.product_name && x.nutriments?.["energy-kcal_100g"] != null).map(x => {
+      const v = k => r1(num(x.nutriments[k]));
+      return {code:String(x.code||""), name:[x.product_name, x.brands].filter(Boolean).join(", "), kcal:v("energy-kcal_100g"), p:v("proteins_100g"), f:v("fat_100g"), c:v("carbohydrates_100g"), portion:num(x.serving_quantity)||100};
+    });
+    $("netList").replaceChildren(...list.map(x => el("button",{className:"item", onclick:()=>openProduct(x, "Из Open Food Facts. Сверь цифры и сохрани.")}, el("span",{textContent:x.name}), el("b",{textContent:r0(x.kcal)+" ккал"}))));
+    $("netList").hidden = !list.length; $("netStatus").textContent = list.length ? "Найдено в интернете: "+list.length+" (значения на 100 г)" : "Ничего не найдено. Попробуй название на языке упаковки.";
+  } catch { $("netStatus").textContent = "Интернет-база не ответила. Попробуй через минуту или отсканируй штрихкод."; }
+  finally { clearTimeout(t); $("netBtn").disabled = false; }
+}
+$("netBtn").onclick = searchNet;
+
+function showKey(){
+  const has = !!GeminiAI.key();
+  sample = has ? GeminiAI : null; canImages = has;
+  $("keyState").textContent = has ? "Ключ сохранён. AI включён." : "Ключа нет, AI выключен.";
+  $("keyDel").hidden = !has;
+  document.querySelectorAll(".toKey").forEach(b => b.hidden = has);
+}
+$("keySave").onclick = async () => {
+  const typed = $("keyInput").value.replace(/\s/g,"");
+  if (typed) {
+    if (!/^[\x21-\x7e]{20,}$/.test(typed)) { $("keyStatus").textContent = "Это не похоже на ключ. Скопируй его целиком."; return; }
+    if (!GeminiAI.setKey(typed)) { $("keyStatus").textContent = "Не удалось сохранить ключ: выключи частный доступ."; return; }
+    $("keyInput").value = ""; showKey();
+  }
+  if (!GeminiAI.key()) { $("keyStatus").textContent = "Вставь ключ в поле."; return; }
+  $("keySave").disabled = true; $("keyStatus").textContent = "Проверяю ключ…";
+  let failed = null;
+  try { await GeminiAI.json('Ответь только JSON: {"ok":true}', {}); $("keyStatus").textContent = "Работает. Модель: "+GeminiAI.model(); }
+  catch (e) { failed = e; $("keyStatus").textContent = (ERR[e.code] || "Проверка не прошла.") + (e.detail ? " Ответ Google: "+e.detail : ""); }
+  finally { $("keySave").disabled = false; }
+  // a key Google rejected is not kept: otherwise settings say the AI is on while every request fails
+  if (failed && (failed.code === "bad_key" || failed.code === "no_key")) {
+    GeminiAI.setKey(""); showKey();
+    $("keyStatus").textContent = "Ключ не сохранён: Google его не принял. Скопируй его целиком или создай новый." + (failed.detail ? " Ответ Google: "+failed.detail : "");
+  }
+};
+function showGroq(){
+  const has = !!GeminiAI.groqKey?.();
+  $("groqState").textContent = has ? "Ключ Groq сохранён." : "Ключа Groq нет.";
+  $("groqDel").hidden = !has;
+}
+$("groqSave").onclick = async () => {
+  const typed = $("groqInput").value.replace(/\s/g,"");
+  if (typed) {
+    if (!/^[\x21-\x7e]{20,}$/.test(typed)) { $("groqStatus").textContent = "Это не похоже на ключ. Скопируй его целиком."; return; }
+    if (!GeminiAI.setGroqKey(typed)) { $("groqStatus").textContent = "Не удалось сохранить ключ."; return; }
+    $("groqInput").value = ""; showGroq();
+    if (GeminiAI.voice() === "keyboard") { GeminiAI.setVoice("groq"); if (typeof paintVoice === "function") paintVoice(); }
+  }
+  if (!GeminiAI.groqKey()) { $("groqStatus").textContent = "Вставь ключ в поле."; return; }
+  $("groqSave").disabled = true; $("groqStatus").textContent = "Проверяю ключ…";
+  try {
+    const m = await GeminiAI.checkGroq();
+    $("groqStatus").textContent = "Ключ работает. " + (m.whisper ? "Голос распознаёт " + m.whisper + ". " : "Whisper этому ключу недоступен, голос пишет Gemini. ") + (m.smart || m.fast ? "Запасные модели: " + [...new Set([m.smart, m.fast].filter(Boolean))].join(", ") + "." : "Текстовых моделей для этого ключа не нашлось.");
+  }
+  catch (e) { $("groqStatus").textContent = (e.code === "bad_key" ? "Ключ не подходит." : "Проверка не прошла.") + (e.detail ? " Ответ Groq: "+e.detail : ""); }
+  finally { $("groqSave").disabled = false; }
+};
+$("groqDel").onclick = () => { GeminiAI.setGroqKey(""); showGroq(); $("groqStatus").textContent = "Ключ Groq удалён."; };
+$("keyDel").onclick = () => { GeminiAI.setKey(""); showKey(); $("keyStatus").textContent = "Ключ удалён."; };
+document.querySelectorAll(".toKey").forEach(b => b.onclick = () => { $("askSheet").close(); $("setDlg").showModal(); setPage("api"); $("keyInput").focus(); });
+$("setBtn").onclick = () => { setPage("menu"); $("setDlg").showModal(); };
+$("navGear").onclick = () => $("setBtn").click();
+$("setClose").onclick = () => $("setDlg").close();
+showKey();
+wireDictation(GeminiAI.dictation());
+
+function showSync(){
+  const c = RationSync.config();
+  $("srvUrl").value = c.url; $("srvCode").value = c.code;
+  $("srvOff").hidden = $("mcpCopy").hidden = !c.on;
+}
+const cleanUrl = v => { try { const u = new URL(v.trim()); return u.protocol === "https:" && u.hostname.endsWith(".workers.dev") ? u.origin : ""; } catch { return ""; } };
+async function copy(value, done){
+  try { await navigator.clipboard.writeText(value); $("srvStatus").textContent = done; }
+  catch { $("srvStatus").textContent = "Не получилось скопировать. Разреши доступ к буферу обмена."; }
+}
+$("codeNew").onclick = () => {
+  const c = RationSync.config();
+  if (c.code && $("codeNew").textContent !== "Заменить код?") { $("codeNew").textContent = "Заменить код?"; return; }
+  RationSync.save({...c, code:RationSync.makeCode(), on:false}); showSync(); $("codeNew").textContent = "Создать код";
+  $("srvStatus").textContent = "Новый код создан и сохранён. Скопируй его в Cloudflare (секрет CODE).";
+};
+$("codeCopy").onclick = () => { const v = $("srvCode").value.trim(); if (v) copy(v, "Код скопирован."); else $("srvStatus").textContent = "Сначала создай или вставь код."; };
+$("mcpCopy").onclick = () => { const c = RationSync.config(); copy(c.url+"/mcp/"+c.code, "Адрес для Claude скопирован."); };
+$("srvSave").onclick = () => {
+  const url = cleanUrl($("srvUrl").value), code = $("srvCode").value.trim();
+  if (!url) { $("srvStatus").textContent = "Адрес должен выглядеть так: https://ration.имя.workers.dev"; return; }
+  if (!/^[\w-]{32,}$/.test(code)) { $("srvStatus").textContent = "Код должен быть не короче 32 символов: буквы, цифры, - и _."; return; }
+  if (!RationSync.save({url, code, on:true})) { $("srvStatus").textContent = "Не удалось сохранить: выключи частный доступ."; return; }
+  showSync(); RationSync.now();
+};
+$("srvOff").onclick = () => { RationSync.save({...RationSync.config(), on:false}); showSync(); $("srvStatus").textContent = "Отключено. Записи на телефоне остались."; };
+showSync();
+
+const TITLES = {menu:"Настройки", profile:"Профиль", theme:"Тема", api:"AI-ассистент (API)", sync:"Связь с Claude", memory:"Память AI"};
+const THEMES = {light:"Светлая", dark:"Тёмная", auto:"Авто, как на телефоне"};
+const profile = () => store.profile || {};
+function themeNow(){ const t = document.documentElement.dataset.theme; return t === "light" || t === "dark" ? t : "auto"; }
+function paintBar(){ document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); }
+function paintTheme(){ document.querySelectorAll("[data-theme-pick]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themePick === themeNow())); paintBar(); }
+function setTheme(t){
+  if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("ration-theme", t); } catch {}
+  paintTheme();
+}
+document.querySelectorAll("[data-theme-pick]").forEach(b => b.onclick = () => setTheme(b.dataset.themePick));
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", paintBar);
+function paintMenu(){
+  const p = profile(), g = goal(), name = [p.name, p.last].filter(Boolean).join(" ");
+  $("avatar").textContent = ((p.name || "")[0] || "") + ((p.last || "")[0] || "") || "Я";
+  $("navProfileSub").textContent = name || "Имя, рост, вес";
+  $("navGoalSub").textContent = g.kcal+" ккал · Б "+g.p+" · Ж "+g.f+" · У "+g.c;
+  $("navThemeSub").textContent = THEMES[themeNow()];
+  $("navApiSub").textContent = GeminiAI.key() ? "Ключ сохранён" : "Ключ не введён";
+  $("navMemorySub").textContent = memory().length ? "Запомнено: "+memory().length : "Пока пусто";
+  $("navSyncSub").textContent = RationSync.config().on ? "Включена" : "Выключена";
+  $("navDataSub").textContent = "Сохранить или восстановить дневник";
+}
+const PROFILE = {prName:"name", prLast:"last", prSex:"sex", prAge:"age", prHeight:"height", prWeight:"weight", prActivity:"activity", prAim:"aim"};
+let advised = null;
+function fillProfile(){
+  const p = {activity:"1.55", aim:"keep", ...profile()};
+  for (const [id,k] of Object.entries(PROFILE)) $(id).value = p[k] ?? "";
+  advised = null; $("prUse").hidden = true; $("prStatus").textContent = "";
+}
+const readProfile = () => Object.fromEntries(Object.entries(PROFILE).map(([id,k]) => [k, $(id).value.trim()]));
+function setPage(page){
+  for (const k in TITLES) $("set-"+k).hidden = k !== page;
+  $("setTitle").textContent = TITLES[page]; $("setBack").hidden = page === "menu";
+  if (page === "menu") paintMenu();
+  if (page === "profile") fillProfile();
+  if (page === "theme") paintTheme();
+  if (page === "memory") paintMemory();
+  if (page === "api") { paintMode(); paintVoice(); showGroq(); }
+  $("setDlg").scrollTop = 0;
+}
+$("setBack").onclick = () => setPage("menu");
+function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.aiMode === GeminiAI.mode())); }
+document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
+function paintVoice(){
+  document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
+  { const v = window.visualViewport; $("screenInfo").textContent = "версия 54\nэкран "+screen.width+"×"+screen.height+"\nокно страницы "+innerWidth+"×"+innerHeight+"\nвидимая область "+(v ? Math.round(v.width)+"×"+Math.round(v.height)+", сдвиг "+Math.round(v.offsetTop) : "нет")+"\nполноэкранный режим: "+(navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ? "да" : "нет")+(kbInfo ? "\n"+kbInfo : ""); }
+  $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
+  if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
+}
+document.querySelectorAll("[data-voice]").forEach(b => b.onclick = () => { GeminiAI.setVoice(b.dataset.voice); paintVoice(); });
+function paintMemory(){
+  $("memList").replaceChildren(...memory().slice().reverse().map(n => el("div",{className:"mem"}, el("span",{textContent:n}),
+    el("button",{className:"fit round", textContent:"✕", ariaLabel:"Забыть: "+n, onclick:() => { forget(n); paintMemory(); }}))));
+}
+$("memAdd").onclick = () => { if (remember($("memInput").value)) { $("memInput").value = ""; paintMemory(); } };
+for (const [id,page] of [["navProfile","profile"],["navTheme","theme"],["navApi","api"],["navSync","sync"],["navMemory","memory"]]) $(id).onclick = () => setPage(page);
+$("navGoal").onclick = () => $("goalBtn").click();
+$("goalDlg").addEventListener("close", paintMenu);
+$("navData").onclick = () => { $("setDlg").close(); show("history"); setTimeout(() => $("exportBtn").scrollIntoView({block:"center"}), 50); };
+$("prSave").onclick = () => {
+  if (!ready || loadFailed) return;
+  write("profile", readProfile()); $("prStatus").textContent = "Профиль сохранён.";
+};
+// Mifflin-St Jeor estimate; for adults only
+function advise(p){
+  const age = num(p.age), h = num(p.height), w = num(p.weight);
+  if (!p.sex || !age || !h || !w) return {error:"Заполни пол, возраст, рост и вес."};
+  if (age < 18) return {error:"Расчёт подходит только для взрослых. Норму лучше подобрать с врачом."};
+  if (age > 100 || h < 120 || h > 230 || w < 35 || w > 250) return {error:"Проверь возраст, рост и вес: числа выглядят необычно."};
+  const rest = 10*w + 6.25*h - 5*age + (p.sex === "m" ? 5 : -161), all = rest * (num(p.activity) || 1.55);
+  const kcal = Math.round(Math.max(rest, all * ({lose:.85, gain:1.1}[p.aim] || 1)) / 10) * 10;
+  const protein = r0(Math.min(w * (p.aim === "lose" ? 2 : 1.8), kcal * .35 / 4)), fat = r0(Math.min(w * .9, kcal * .35 / 9));
+  return {goal:{kcal, p:protein, f:fat, c:Math.max(0, r0((kcal - protein*4 - fat*9) / 4))}};
+}
+$("prCalc").onclick = () => {
+  const res = advise(readProfile()); advised = res.goal || null; $("prUse").hidden = !advised;
+  $("prStatus").textContent = res.error || "Примерная норма: "+advised.kcal+" ккал · белки "+advised.p+" г · жиры "+advised.f+" г · углеводы "+advised.c+" г.";
+};
+for (const id in PROFILE) $(id).addEventListener("input", () => { advised = null; $("prUse").hidden = true; });
+$("prUse").onclick = () => {
+  if (!advised || !ready || loadFailed) return;
+  write("profile", readProfile()); write("goal", advised); advised = null; $("prUse").hidden = true; $("prStatus").textContent = "Цель обновлена, профиль сохранён.";
+};
+paintTheme();
+
+let loadFailed = false;
+try { const saved = JSON.parse(localStorage.getItem(KEY) || "{}"); if (saved && typeof saved === "object") store = saved; }
+catch { loadFailed = true; banner("Не удалось прочитать дневник. Восстанови его из копии в разделе «История»."); }
+render();
+navigator.storage?.persist?.().catch(()=>{});
+RationSync.start({
+  get: () => store, ready: () => !loadFailed,
+  saved: () => !!localStorage.getItem(KEY),
+  set: next => { try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { return false; } store = next; render(); return true; },
+  status: msg => { $("srvStatus").textContent = msg; }
+});
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  // a new version takes over in the background: show it at once instead of on the next visit, unless a sheet is open
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !document.querySelector("dialog[open]")) location.reload(); });
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
