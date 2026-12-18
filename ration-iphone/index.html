@@ -1105,7 +1105,7 @@ function fix(actions, box){
 let draft = null;
 // Resolve the explicit "same cheese as yesterday" shortcut from this device only.
 const CHEESE = /(?:^|[^\p{L}])сыр(?:а|ом|у|е|ы)?(?=$|[^\p{L}])/iu;
-function spokenGrams(value){
+function spokenGrams(value,strict=false){
   const words = {один:1,одна:1,два:2,две:2,три:3,четыре:4,пять:5,шесть:6,семь:7,восемь:8,девять:9,десять:10,одиннадцать:11,двенадцать:12,тринадцать:13,четырнадцать:14,пятнадцать:15,шестнадцать:16,семнадцать:17,восемнадцать:18,девятнадцать:19,двадцать:20,тридцать:30,сорок:40,пятьдесят:50,шестьдесят:60,семьдесят:70,восемьдесят:80,девяносто:90,сто:100,двести:200,триста:300,четыреста:400,пятьсот:500,шестьсот:600,семьсот:700,восемьсот:800,девятьсот:900};
   const text = value.toLowerCase().replace(/(\d)(?=г(?:рамм(?:ов|а)?)?(?=$|[^\p{L}\d]))/gu,"$1 "), units = /(?:^|\s)г(?:рамм(?:ов|а)?)?(?=$|[^\p{L}\d])/gu;
   const marks = [...text.matchAll(units)];
@@ -1113,8 +1113,11 @@ function spokenGrams(value){
   let prefix = text.slice(0,marks[0].index).trimEnd();
   const digits = prefix.match(/(?:^|[^\d.,])(\d+(?:[.,]\d+)?)$/);
   let weight = digits ? r1(enteredNumber(digits[1])) : 0;
+  if (strict && digits && prefix.trim()!==digits[1]) return 0;
   if (!digits) {
-    for (const word of (prefix.match(/[\p{L}]+/gu)||[]).reverse().slice(0,3)) {
+    const numbers=(prefix.match(/[\p{L}]+/gu)||[]).reverse();
+    if(strict && (numbers.length>3 || numbers.some(x=>!Object.hasOwn(words,x)))) return 0;
+    for (const word of numbers.slice(0,3)) {
       if (!Object.hasOwn(words,word)) break;
       weight += words[word];
     }
@@ -1159,9 +1162,14 @@ function draftFromYesterday(message,day,meal){
   toEnd();
   return true;
 }
+function referencedPortion(message){
+  const original=String(message).trim();
+  const match=original.match(/^(?:(?:запиши|записать|добавь|добавить|поставь)\s+(?:мне\s+)?)?(?:(?:этого|этой|это|эту)(?:\s+на)?|(?:(?:измени|поменяй|исправь)\s+)?(?:вес|порци[яию])(?:\s+на)?)\s*[:=–-]?\s*(.+?)\s*г(?:рамм(?:ов|а)?)?[.!?]*$/iu);
+  return match ? spokenGrams(match[1]+" г",true) : 0;
+}
 function retuneLabelDraft(message){
-  const current=draft, weight=spokenGrams(message);
-  if (!weight || !current?.pic || current.settled || !current.card.isConnected || current.list.length!==1 || !current.list[0].label || !/(?:^|[^\p{L}])(?:этого|этой|это|эту|вес|порцию)(?=$|[^\p{L}])/iu.test(message)) return false;
+  const current=draft, weight=referencedPortion(message);
+  if (!weight || !current?.pic || current.settled || !current.card.isConnected || current.list.length!==1 || !current.list[0].label) return false;
   const previous=current.list[0], e={...previous,...portionOf({...previous.label,name:previous.name},weight),label:{...previous.label}};
   $("askText").value=""; fitText(); $("askStatus").textContent=""; setAskVoice(null);
   bubble(message,true);
@@ -1369,7 +1377,8 @@ async function send(arg){
     (voice ? "\nПриложено голосовое сообщение, обычно по-русски и о еде: выполни то, что в нём сказано. Начало и конец фразы важны; числа в heard пиши цифрами, не теряя ни одной (шестьдесят три = 63), название продукта не пропускай. Если речи нет, heard пустой и actions пустой." : "")+
     (pic ? "\nК сообщению "+(pic.photos.length > 1 ? "приложено "+pic.photos.length+" фото (все относятся к одной еде или приёму пищи, если не сказано иное)" : "приложено фото")+". Определи еду или продукт и съеденное количество (с этикетки бери значения с упаковки). Если пользователь только спрашивает или просит не записывать, actions пустой; иначе добавь действием add. В reply коротко напиши, что видно, и что вес и цифры это оценка. Если на фото не еда, скажи об этом и верни пустой actions." : "");
   // words sent while a photo is waiting are about that photo
-  const waiting = !pic && draft?.pic && draft.card.isConnected ? draft : null, seen = pic || waiting?.pic;
+  const refinesPhoto=referencedPortion(msg)>0 || /^(?:(?:на|по)\s+фото|в\s+черновике|уточни|исправь|поправь|замени|убери)(?=$|[^\p{L}])/iu.test(msg.trim());
+  const waiting = !pic && refinesPhoto && draft?.pic && draft.card.isConnected ? draft : null, seen = pic || waiting?.pic;
   const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Распознаю…" : ""));
   if (pic) mine.prepend(el("div",{className:"pics"+(pic.photos.length > 1 ? " multi" : "")}, ...pic.photos.map(ph => el("img",{src:ph.url, alt:"Отправленное фото", onload: toEnd}))));
   setAskVoice(null); setAskPhoto(null); $("askText").value = ""; fitText(); $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
