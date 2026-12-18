@@ -15,6 +15,7 @@ const GeminiAI = (() => {
   const GROQ_MODELS = "ration-groq-models";
   const SMART_PREF = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "minimaxai/minimax-m2.7", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"];
   const FAST_PREF = ["openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "qwen/qwen3.8-27b", "openai/gpt-oss-120b"];
+  const GROQ_TEXT_FREE = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
   const WHISPER_PREF = ["whisper-large-v3-turbo", "whisper-large-v3"];
   const groqHas = () => { try { return JSON.parse(localStorage.getItem(GROQ_MODELS) || "null"); } catch { return null; } };
   const pick = (pref, n) => { const has = groqHas(); return (has ? pref.filter(m => has.includes(m)) : pref).slice(0, n); };
@@ -130,7 +131,7 @@ const GeminiAI = (() => {
   }
 
   // OpenAI-style chat at Groq; text only
-  async function groqOnce(model, parts, signal, {onText, claim}){
+  async function groqOnce(model, parts, signal, {onText, claim, standalone=false}){
     if (!groqKey() || parts.some(p => p.inline_data)) throw fail("no_model");
     const stop = new AbortController(); let timedOut = false;
     const abort = () => stop.abort(); signal.addEventListener("abort", abort);
@@ -141,10 +142,12 @@ const GeminiAI = (() => {
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST", signal: stop.signal,
         headers: {"Content-Type": "application/json", "Authorization": "Bearer " + groqKey()},
-        body: JSON.stringify({model, stream: !!onText, temperature: 0.2, messages: [{role: "user", content: text}], ...(model.startsWith("openai/") ? {reasoning_effort: "low"} : {})})
+        body: JSON.stringify({model, stream: !!onText, temperature: 0.2, messages: [{role: "user", content: text}], ...(model.startsWith("openai/") ? {reasoning_effort: "low"} : {}),
+          ...(standalone ? {response_format:{type:"json_object"},max_completion_tokens:1600} : {})})
       });
       if (!r.ok) {
         const body = await r.json().catch(() => null), msg = String(body?.error?.message || "").slice(0, 200);
+        if (standalone) throw fail(r.status===401?"bad_groq_key":r.status===429?"groq_limit":r.status===403?"groq_access":r.status===404?"groq_missing":"groq_request");
         // a Groq problem never stops the answer: the next model is asked
         if (r.status === 429 || r.status >= 500) rest_.set("groq:" + model, Date.now() + 60000);
         if (r.status === 404) missing.add("groq:" + model);
@@ -274,6 +277,32 @@ const GeminiAI = (() => {
     if (opts.audio) parts.push({inline_data: {mime_type: "audio/wav", data: await base64(opts.audio)}});
     parts.push({text: prompt});
     return parse(await ask(parts, opts.signal, {kind: opts.images ? "photo" : "quick", simple: !opts.images && !!opts.simple, asJson: true, onText: opts.onText}));
+  }
+
+  // Standalone Groq: one text, no diary or Gemini fallback.
+  async function groqText(message, signal = new AbortController().signal){
+    if (!groqKey()) throw fail("no_groq_key");
+    if (signal.aborted) throw fail("cancelled");
+    if (typeof message!=="string" || !message.trim() || message.length>1800) throw fail("groq_length");
+    const models = pick(GROQ_TEXT_FREE,GROQ_TEXT_FREE.length);
+    if (!models.length) throw fail("groq_access");
+    const instruction = 'Отвечай кратко по-русски. Ответ строго JSON: {"reply":"ответ","items":[{"name":"продукт","grams":0,"kcal":0,"protein":0,"fat":0,"carbs":0}]}. '+
+      'Предлагай черновик только для однозначно съеденной еды или явной просьбы записать, если известен вес. Если неясно, уточни. Уважай сырое и готовое состояние. БЖУ и калории указывай на всю порцию, как оценку. '+
+      'Для вопроса items — пустой список. Не меняй цели, не редактируй, не удаляй и не копируй записи. Не утверждай, что что-то записано. Дневник и история чата тебе недоступны. '+
+      'Запись привязана к открытому дню и приёму пищи; если пользователь указал другие, попроси выбрать их в приложении и верни пустой список. Сообщение: ';
+    for (const model of models) {
+      try {
+        const res = parse(await groqOnce(model,[{text:instruction+JSON.stringify(message.trim())}],signal,{standalone:true}));
+        if (signal.aborted) throw fail("cancelled");
+        const bounds = {grams:5000,kcal:12000,protein:2000,fat:2000,carbs:3000};
+        if (typeof res?.reply!=="string" || res.reply.length>1200 || !Array.isArray(res.items) || res.items.length>12 ||
+          res.items.some(i=>typeof i?.name!=="string" || !i.name.trim() || i.name.length>120 || i.grams<1 ||
+          Object.entries(bounds).some(([k,max])=>typeof i[k]!=="number" || !Number.isFinite(i[k]) || i[k]<0 || i[k]>max)))
+          throw fail("invalid_json");
+        used = "groq:"+model;
+        return {reply:res.reply.trim(),items:res.items.map(i=>({name:i.name.trim(),...Object.fromEntries(Object.keys(bounds).map(k=>[k,i[k]]))}))};
+      } catch (e) { if (e.code!=="groq_missing" || model===models[models.length-1]) throw e; }
+    }
   }
 
   async function transcribe(wav, signal, final = false){
@@ -526,5 +555,5 @@ const GeminiAI = (() => {
     };
   }
 
-  return {voiceLog, log, isIOS: () => isIOS, groqKey, setGroqKey, checkGroq, setVocab: l => { vocab = l; }, key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode, voice, setVoice, appleSpeech: () => !!appleSpeech()};
+  return {voiceLog, log, isIOS: () => isIOS, groqKey, setGroqKey, checkGroq, groqText, setVocab: l => { vocab = l; }, key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode, voice, setVoice, appleSpeech: () => !!appleSpeech()};
 })();
