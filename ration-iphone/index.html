@@ -397,7 +397,8 @@ img,a{-webkit-user-drag:none}
   <div class="chips" id="askMeals" role="group" aria-label="Приём пищи"><button data-ask-meal="breakfast" aria-pressed="false">Завтрак</button><button data-ask-meal="lunch" aria-pressed="false">Обед</button><button data-ask-meal="dinner" aria-pressed="false">Ужин</button><button data-ask-meal="snack" aria-pressed="false">Перекус</button></div>
   <div id="chat">
     <section id="askRecents" hidden><h3>Недавние продукты</h3><div id="askRecentList"></div></section>
-    <div class="msg">Например: «150 г варёного риса и 2 яйца». Чтобы добавить без AI, нажми «Поиск».</div>
+    <div class="msg">Надиктуй: «Тот же сыр, что вчера, 17 грамм». Если на фото этикетка, скажи: «Запиши этого 150 грамм».</div>
+    <button id="askManualQuick" class="fit">Ввести КБЖУ вручную</button>
   </div>
   <div id="composer">
   <div id="askExtras">
@@ -1084,7 +1085,7 @@ let draft = null;
 const CHEESE = /(?:^|[^\p{L}])сыр(?:а|ом|у|е|ы)?(?=$|[^\p{L}])/iu;
 function spokenGrams(value){
   const words = {один:1,одна:1,два:2,две:2,три:3,четыре:4,пять:5,шесть:6,семь:7,восемь:8,девять:9,десять:10,одиннадцать:11,двенадцать:12,тринадцать:13,четырнадцать:14,пятнадцать:15,шестнадцать:16,семнадцать:17,восемнадцать:18,девятнадцать:19,двадцать:20,тридцать:30,сорок:40,пятьдесят:50,шестьдесят:60,семьдесят:70,восемьдесят:80,девяносто:90,сто:100,двести:200,триста:300,четыреста:400,пятьсот:500,шестьсот:600,семьсот:700,восемьсот:800,девятьсот:900};
-  const text = value.toLowerCase(), units = /(?:^|\s)г(?:рамм(?:ов|а)?)?(?=$|[^\p{L}\d])/gu;
+  const text = value.toLowerCase().replace(/(\d)(?=г(?:рамм(?:ов|а)?)?(?=$|[^\p{L}\d]))/gu,"$1 "), units = /(?:^|\s)г(?:рамм(?:ов|а)?)?(?=$|[^\p{L}\d])/gu;
   const marks = [...text.matchAll(units)];
   if (marks.length !== 1) return 0;
   let prefix = text.slice(0,marks[0].index).trimEnd();
@@ -1099,16 +1100,18 @@ function spokenGrams(value){
   return weight>0 && weight<=20000 ? weight : 0;
 }
 function draftFromYesterday(message,day,meal){
-  const same = /тот\s+же|такой\s+же|как\s+вчера|вчерашн|повтори/iu.test(message);
-  if (!same || !/вчера/iu.test(message) || !CHEESE.test(message)) return false;
+  const same = /(?:тот|того|ту|то|такой|такую)\s+же|как\s+вчера|вчерашн|повтори/iu.test(message);
+  if (!same || !/вчера/iu.test(message)) return false;
   const weight = spokenGrams(message);
+  const normalized = value=>String(value||"").trim().toLowerCase().replace(/ё/g,"е");
+  const source = items(shift(today,-1)).filter(x=>num(x.g)>0);
+  const specific = source.filter(x=>normalized(x.name).length>=4 && normalized(message).includes(normalized(x.name)));
+  const cheese=CHEESE.test(message);
+  if (!weight && !cheese && !specific.length) return false;
   bubble(message,true);
   $("askText").value=""; fitText(); $("askStatus").textContent=""; setAskVoice(null);
-  if (!weight) { bubble("Какой вес сыра записать? Например: «тот же сыр, что вчера, 17 грамм»."); return true; }
-  const normalized = value=>String(value||"").trim().toLowerCase().replace(/ё/g,"е");
-  const source = items(shift(day,-1)).filter(x=>num(x.g)>0);
-  const specific = source.filter(x=>normalized(x.name).length>=4 && normalized(message).includes(normalized(x.name)));
-  const found = (specific.length ? specific : source.filter(x=>CHEESE.test(x.name))).reverse();
+  if (!weight) { bubble("Какой вес записать? Повтори название продукта и укажи граммы."); return true; }
+  const found = (specific.length ? specific : cheese ? source.filter(x=>CHEESE.test(x.name)) : []).reverse();
   const candidates = [];
   for (const x of found) {
     const per100 = Object.fromEntries(["kcal","p","f","c"].map(k=>[k,num(x[k])*100/num(x.g)]));
@@ -1119,10 +1122,10 @@ function draftFromYesterday(message,day,meal){
     const e = {name:String(x.name||"Сыр"),...portionOf({...per100,name:x.name},weight),meal,day};
     showDraft([{...e,seen:{...e}}],box,null);
   };
-  if (!candidates.length) bubble("В дневнике за вчера не нашёл сыр с указанным весом. Можно выбрать продукт через «Поиск».");
+  if (!candidates.length) bubble("Не нашёл этот продукт с указанным весом в дневнике за вчера. Уточни название или нажми «Поиск».");
   else if (candidates.length === 1) open(candidates[0],bubble("Взял состав из вчерашней записи. Проверь порцию."));
   else {
-    const box=bubble("Вчера было несколько записей сыра. Выбери нужную:");
+    const box=bubble("Вчера было несколько подходящих записей. Выбери нужную:");
     const choice=el("div",{className:"draft"}); box.append(choice);
     for (const candidate of candidates) {
       const {x,per100}=candidate;
@@ -1463,7 +1466,7 @@ $("micBtn").onclick = () => { feedVocab();
 };
 $("askBtn").onclick = () => openAdd();
 $("askCatalog").onclick = () => { closeAsk(); sel=askDay; $("search").value=""; renderCatalog(); show("catalog"); };
-$("askLabelManual").onclick = () => {
+$("askManualQuick").onclick = $("askLabelManual").onclick = () => {
   const weight = spokenGrams($("askText").value) || askManualPortion || 100;
   closeAsk(); sel=askDay || sel;
   openProduct({portion:weight},"Перепиши калории и БЖУ из колонки «на 100 г». Затем проверь вес порции.");
