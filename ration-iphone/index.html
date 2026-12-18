@@ -1113,9 +1113,11 @@ function spokenGrams(value,strict=false){
   let prefix = text.slice(0,marks[0].index).trimEnd();
   const digits = prefix.match(/(?:^|[^\d.,])(\d+(?:[.,]\d+)?)$/);
   let weight = digits ? r1(enteredNumber(digits[1])) : 0;
+  if (digits && /(?:[-−–]|(?:^|[^\p{L}])минус)\s*$/iu.test(prefix.slice(0,-digits[1].length))) return 0;
   if (strict && digits && prefix.trim()!==digits[1]) return 0;
   if (!digits) {
     const numbers=(prefix.match(/[\p{L}]+/gu)||[]).reverse();
+    if(numbers.includes("минус")) return 0;
     if(strict && (numbers.length>3 || numbers.some(x=>!Object.hasOwn(words,x)))) return 0;
     for (const word of numbers.slice(0,3)) {
       if (!Object.hasOwn(words,word)) break;
@@ -1164,7 +1166,7 @@ function draftFromYesterday(message,day,meal){
 }
 function referencedPortion(message){
   const original=String(message).trim();
-  const match=original.match(/^(?:(?:запиши|записать|добавь|добавить|поставь)\s+(?:мне\s+)?)?(?:(?:этого|этой|это|эту)(?:\s+на)?|(?:(?:измени|поменяй|исправь)\s+)?(?:вес|порци[яию])(?:\s+на)?)\s*[:=–-]?\s*(.+?)\s*г(?:рамм(?:ов|а)?)?[.!?]*$/iu);
+  const match=original.match(/^(?:(?:запиши|записать|добавь|добавить|поставь)\s+(?:мне\s+)?)?(?:(?:этого|этой|это|эту)(?:\s+на)?|(?:(?:измени|поменяй|исправь)\s+)?(?:вес|порци[яию])(?:\s+на)?)\s*[:=]?\s*(.+?)\s*г(?:рамм(?:ов|а)?)?[.!?]*$/iu);
   return match ? spokenGrams(match[1]+" г",true) : 0;
 }
 function retuneLabelDraft(message){
