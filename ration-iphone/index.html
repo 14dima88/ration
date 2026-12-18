@@ -604,6 +604,28 @@ dialog[open],#askSheet[open]{box-shadow:0 -7px 24px rgba(0,0,0,.26)}
 .mealtoggle[aria-expanded="false"] .meal-band{background:var(--v64-meal-tint,var(--v63-meal-soft))}
 nav.diary-nav>div{box-shadow:var(--v64-dock-shadow,0 5px 16px rgba(0,0,0,.20),inset 0 1px 1px var(--v63-rim))}
 [data-theme-pick]{min-height:44px}
+
+/* v65: use distinct, high-contrast accent inks without tinting the diary’s surfaces. */
+:root{
+ --v65-glyph:#61ed7d;--v65-text:#67ed82;--v65-day:#61ed7d;--v65-secondary:#aeb7c9;
+ --v65-sunrise:#ffc43d;--v65-sky:#45c1ff;--v65-sunset:#ff8a4d;--v65-moon:#c579ff;
+}
+:root[data-theme="light"]{--v65-glyph:#008e3b;--v65-text:#007535;--v65-day:#008137;--v65-secondary:#535967;
+ --v65-sunrise:#c17d00;--v65-sky:#008acb;--v65-sunset:#e4671e;--v65-moon:#993bcf;}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--v65-glyph:#008e3b;--v65-text:#007535;--v65-day:#008137;--v65-secondary:#535967;
+ --v65-sunrise:#c17d00;--v65-sky:#008acb;--v65-sunset:#e4671e;--v65-moon:#993bcf;}}
+#meals .mealtoggle[data-meal="breakfast"] .mealicon svg{color:var(--v65-sunrise)}
+#meals .mealtoggle[data-meal="lunch"] .mealicon svg{color:var(--v65-sky)}
+#meals .mealtoggle[data-meal="dinner"] .mealicon svg{color:var(--v65-sunset)}
+#meals .mealtoggle[data-meal="snack"] .mealicon svg{color:var(--v65-moon)}
+#meals .meal-add,#week .day[data-logged] b{color:var(--v65-glyph)}
+#week .day[aria-pressed="true"] b{background:var(--v65-day);border-color:var(--v65-day);color:var(--on)}
+#week .day[aria-pressed="true"]>span,#meals .log-grams,nav.diary-nav button[aria-current="page"]{color:var(--v65-text)}
+nav.diary-nav button[aria-current="page"] svg{color:var(--v65-glyph)}
+.diary-progress:not([data-over])::-webkit-progress-value{background:var(--v65-day)}
+.diary-progress:not([data-over])::-moz-progress-bar{background:var(--v65-day)}
+.diary-numbers .macro span,.diary-details .diary-footnote,#meals .log-macros{color:var(--v65-secondary)}
+
 </style>
 </head>
 <body>
@@ -2093,7 +2115,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  $("screenInfo").textContent = "Версия 64";
+  $("screenInfo").textContent = "Версия 65";
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech() && !$("voiceNote").textContent.includes("Apple здесь недоступен.")) $("voiceNote").textContent += " Apple здесь недоступен.";
 }
