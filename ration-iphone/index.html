@@ -322,13 +322,35 @@ img,a{-webkit-user-drag:none}
 .draft .drow>div{overflow-wrap:anywhere}
 .draft [aria-invalid="true"]{outline:2px solid var(--bad);outline-offset:-2px}
 .draft .draft-check:empty{display:none}
-#askSheet .meal-tools #micBtn:not([aria-pressed="true"]){background:var(--hi);color:var(--on);font-weight:850}
+#askSheet .meal-tools #micBtn:not([aria-pressed="true"]){background:linear-gradient(155deg,var(--accent2),var(--accent));color:var(--on);font-weight:850;box-shadow:inset 0 1px 0 var(--spec)}
 #askSheet .meal-tools #micBtn:not([aria-pressed="true"]) svg{stroke:currentColor}
 .dlabel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border:0;padding:0;margin:6px 0 0;min-width:0}
 .dlabel legend{font-size:12px;padding:0 0 3px}
 .dlabel label{gap:4px;font-size:12px}
 .dlabel input{min-height:44px;padding:6px}
 #askLabelManual[hidden]{display:none}
+/* A quiet glass frame for actions only; calories, foods and draft remain on solid surfaces. */
+:root{--meal-sheet:rgba(24,26,33,.93);--meal-composer:rgba(151,156,171,.11)}
+:root[data-theme="light"]{--meal-sheet:rgba(255,255,255,.94);--meal-composer:rgba(40,40,70,.055)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--meal-sheet:rgba(255,255,255,.94);--meal-composer:rgba(40,40,70,.055)}}
+nav>div.glass{-webkit-backdrop-filter:blur(16px) saturate(145%);backdrop-filter:blur(16px) saturate(145%)}
+#askSheet[open]{background:var(--card)}
+#askSheet #composer{border-radius:20px;background:var(--meal-composer);box-shadow:inset 0 0 0 1px var(--glassline);padding:4px}
+#askSheet[data-compact] #composer{padding:1px 3px}
+#askSheet .meal-tools .tool:not(#micBtn){background:linear-gradient(175deg,var(--rim),transparent),var(--card2);box-shadow:inset 0 1px 0 var(--rim)}
+#askSheet .draft{background:var(--card2);border-radius:14px}
+#askManualQuick{align-self:flex-start;min-height:44px}
+#askSheet button:focus-visible,#askSheet input:focus-visible,#askSheet textarea:focus-visible,#askSheet select:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+  #askSheet[open]{background:var(--meal-sheet);-webkit-backdrop-filter:blur(12px) saturate(130%);backdrop-filter:blur(12px) saturate(130%)}
+}
+@supports not ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+  nav>div.glass,#askSheet #composer{background:var(--card)}
+}
+@media(prefers-reduced-transparency:reduce){
+  nav>div.glass,#askSheet[open],#askSheet #composer{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+
 </style>
 </head>
 <body>
