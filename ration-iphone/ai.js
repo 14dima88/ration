@@ -15,6 +15,7 @@ const GeminiAI = (() => {
   const GROQ_MODELS = "ration-groq-models";
   const SMART_PREF = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "minimaxai/minimax-m2.7", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"];
   const FAST_PREF = ["openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "qwen/qwen3.8-27b", "openai/gpt-oss-120b"];
+  const GROQ_TEXT_FREE = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
   const WHISPER_PREF = ["whisper-large-v3-turbo", "whisper-large-v3"];
   const groqHas = () => { try { return JSON.parse(localStorage.getItem(GROQ_MODELS) || "null"); } catch { return null; } };
   const pick = (pref, n) => { const has = groqHas(); return (has ? pref.filter(m => has.includes(m)) : pref).slice(0, n); };
@@ -130,7 +131,7 @@ const GeminiAI = (() => {
   }
 
   // OpenAI-style chat at Groq; text only
-  async function groqOnce(model, parts, signal, {onText, claim}){
+  async function groqOnce(model, parts, signal, {onText, claim, standalone=false}){
     if (!groqKey() || parts.some(p => p.inline_data)) throw fail("no_model");
     const stop = new AbortController(); let timedOut = false;
     const abort = () => stop.abort(); signal.addEventListener("abort", abort);
@@ -141,10 +142,12 @@ const GeminiAI = (() => {
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST", signal: stop.signal,
         headers: {"Content-Type": "application/json", "Authorization": "Bearer " + groqKey()},
-        body: JSON.stringify({model, stream: !!onText, temperature: 0.2, messages: [{role: "user", content: text}], ...(model.startsWith("openai/") ? {reasoning_effort: "low"} : {})})
+        body: JSON.stringify({model, stream: !!onText, temperature: 0.2, messages: [{role: "user", content: text}], ...(model.startsWith("openai/") ? {reasoning_effort: "low"} : {}),
+          ...(standalone ? {response_format:{type:"json_object"},max_completion_tokens:1600} : {})})
       });
       if (!r.ok) {
         const body = await r.json().catch(() => null), msg = String(body?.error?.message || "").slice(0, 200);
+        if (standalone) throw fail(r.status===401?"bad_groq_key":r.status===429?"groq_limit":r.status===403?"groq_access":r.status===404?"groq_missing":"groq_request");
         // a Groq problem never stops the answer: the next model is asked
         if (r.status === 429 || r.status >= 500) rest_.set("groq:" + model, Date.now() + 60000);
         if (r.status === 404) missing.add("groq:" + model);
@@ -175,7 +178,9 @@ const GeminiAI = (() => {
     return n > 0 && loud / n > 0.05;
   }
   async function whisper(wav, signal){
+    if (signal?.aborted) throw fail("cancelled");
     if (!(await hasSpeech(wav))) return "";
+    if (signal?.aborted) throw fail("cancelled");
     const f = new FormData();
     f.append("file", wav, "voice.wav"); f.append("model", whisperModel()); f.append("language", "ru"); f.append("temperature", "0"); f.append("response_format", "verbose_json");
     if (vocab.length) f.append("prompt", ("Продукты: " + vocab.slice(0, 40).join(", ")).slice(0, 600));
@@ -219,6 +224,7 @@ const GeminiAI = (() => {
 
   // a lane walks its models in turn; a second lane with quick models starts if the first is slow to answer
   async function ask(parts, outer, {kind = "quick", asJson = false, onText = null, simple = false} = {}){
+    if (outer?.aborted) throw fail("cancelled");
     if (!key()) throw fail("not_granted");
     const photo = kind === "photo", p = plan(kind, simple);
     // text-only requests also have Groq: as the quick backup and as the last resort
@@ -273,11 +279,39 @@ const GeminiAI = (() => {
     return parse(await ask(parts, opts.signal, {kind: opts.images ? "photo" : "quick", simple: !opts.images && !!opts.simple, asJson: true, onText: opts.onText}));
   }
 
+  // Standalone Groq: one text, no diary or Gemini fallback.
+  async function groqText(message, signal = new AbortController().signal){
+    if (!groqKey()) throw fail("no_groq_key");
+    if (signal.aborted) throw fail("cancelled");
+    if (typeof message!=="string" || !message.trim() || message.length>1800) throw fail("groq_length");
+    const models = pick(GROQ_TEXT_FREE,GROQ_TEXT_FREE.length);
+    if (!models.length) throw fail("groq_access");
+    const instruction = 'Отвечай кратко по-русски. Ответ строго JSON: {"reply":"ответ","items":[{"name":"продукт","grams":0,"kcal":0,"protein":0,"fat":0,"carbs":0}]}. '+
+      'Предлагай черновик только для однозначно съеденной еды или явной просьбы записать, если известен вес. Если неясно, уточни. Уважай сырое и готовое состояние. БЖУ и калории указывай на всю порцию, как оценку. '+
+      'Для вопроса items — пустой список. Не меняй цели, не редактируй, не удаляй и не копируй записи. Не утверждай, что что-то записано. Дневник и история чата тебе недоступны. '+
+      'Запись привязана к открытому дню и приёму пищи; если пользователь указал другие, попроси выбрать их в приложении и верни пустой список. Сообщение: ';
+    for (const model of models) {
+      try {
+        const res = parse(await groqOnce(model,[{text:instruction+JSON.stringify(message.trim())}],signal,{standalone:true}));
+        if (signal.aborted) throw fail("cancelled");
+        const bounds = {grams:5000,kcal:12000,protein:2000,fat:2000,carbs:3000};
+        if (typeof res?.reply!=="string" || res.reply.length>1200 || !Array.isArray(res.items) || res.items.length>12 ||
+          res.items.some(i=>typeof i?.name!=="string" || !i.name.trim() || i.name.length>120 || i.grams<1 ||
+          Object.entries(bounds).some(([k,max])=>typeof i[k]!=="number" || !Number.isFinite(i[k]) || i[k]<0 || i[k]>max)))
+          throw fail("invalid_json");
+        used = "groq:"+model;
+        return {reply:res.reply.trim(),items:res.items.map(i=>({name:i.name.trim(),...Object.fromEntries(Object.keys(bounds).map(k=>[k,i[k]]))}))};
+      } catch (e) { if (e.code!=="groq_missing" || model===models[models.length-1]) throw e; }
+    }
+  }
+
   async function transcribe(wav, signal, final = false){
     const only = voice() === "groq";
+    if (signal?.aborted) throw fail("cancelled");
+    if (only && !groqKey()) throw fail("no_groq_key");
     if (final && groqKey() && voice() !== "gemini") {
       try { const t = await whisper(wav, signal); log("Whisper: " + (t ? "готово" : "пусто")); if (t || only) return t; }
-      catch (e) { if (only) { log("Whisper не ответил: " + (e.detail || e.code)); throw e; } log("Whisper не ответил, пишет Gemini"); }
+      catch (e) { if (signal?.aborted) throw fail("cancelled"); if (only) { log("Whisper не ответил: " + (e.detail || e.code)); throw e; } log("Whisper не ответил, пишет Gemini"); }
     }
     const text = (await ask([{inline_data: {mime_type: "audio/wav", data: await base64(wav)}},
       {text: "Запиши дословно, что сказано. Обычно это русская (иногда украинская) речь о еде: команда записать продукт, его вес или объём. Числа пиши цифрами, полностью, не теряя ни одной цифры (шестьдесят три = 63), единицы пиши словами (грамм, миллилитров), название продукта не пропускай. Начало и конец фразы важны. Верни только текст без кавычек и пояснений. Если речи нет, верни слово ПУСТО."}], signal, {kind: final ? "final" : "words"})).trim();
@@ -287,7 +321,9 @@ const GeminiAI = (() => {
   // recording -> 16 kHz mono WAV, a format Gemini accepts from every browser
   async function toWav(blob){
     const Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx();
-    const audio = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
+    let audio;
+    try { audio = await ctx.decodeAudioData(await blob.arrayBuffer()); }
+    finally { ctx.close().catch(()=>{}); }
     const rate = 16000, off = new OfflineAudioContext(1, Math.max(1, Math.ceil(audio.duration * rate)), rate);
     const src = off.createBufferSource(); src.buffer = audio; src.connect(off.destination); src.start();
     const data = (await off.startRendering()).getChannelData(0), v = new DataView(new ArrayBuffer(44 + data.length * 2));
@@ -299,136 +335,164 @@ const GeminiAI = (() => {
     return new Blob([v], {type: "audio/wav"});
   }
 
-  // microphone button: record, then let Gemini write down the words
+  const getMic = () => navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+  const releaseMic = stream => stream?.getTracks().forEach(t => t.stop());
+  const stopRecorder = rec => { try { if (rec && rec.state !== "inactive") rec.stop(); } catch {} };
+
+  // Each recording owns its permission request, stream and callbacks.
   function geminiDictation(){
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
-    let rec = null, state = "idle", limit = 0, finished = Promise.resolve(), drop = false, live = 0, busy = false, ending = false, stopping = false, warm = null, warmOff = 0, session = 0;
-    // the microphone stays open for a short while, so the next recording starts at once and the first word is not lost
-    const release = () => { clearTimeout(warmOff); warm?.getTracks().forEach(t => t.stop()); warm = null; };
-    const mic = async () => {
-      clearTimeout(warmOff);
-      if (warm && warm.getAudioTracks().some(t => t.readyState === "live")) return warm;
-      warm = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
-      return warm;
-    };
+    let current = null, state = "idle";
     const on = {partial() {}, state() {}, audio: null};
     const set = (s, reason) => { state = s; on.state({state: s, reason}); };
+    const cleanup = s => { clearTimeout(s.live); clearTimeout(s.limit); s.preview.abort(); releaseMic(s.stream); s.stream = null; };
+    const finish = (s, reason) => { if (current === s) { current = null; cleanup(s); set("idle", reason); } s.done(); };
+    const cancel = () => {
+      const s = current; if (!s) return;
+      finish(s); stopRecorder(s.rec);
+    };
     return {
       onPartial: f => on.partial = f, onState: f => on.state = f, onAudio: f => on.audio = f,
-      active: () => state !== "idle",
+      active: () => current !== null,
       async start(){
-        if (state !== "idle") return;
-        if (!key()) { set("idle", "no_key"); return; }
-        set("starting");
+        if (current) return;
+        const viaGroq = voice() === "groq";
+        if (viaGroq ? !groqKey() : !key()) { set("idle", viaGroq ? "no_groq_key" : "no_key"); return; }
+        const s = {preview: new AbortController()};
+        s.finished = new Promise(done => s.done = done);
+        current = s; set("starting");
         let stream;
-        try { stream = await mic(); }
-        catch { release(); set("idle", "not_granted"); return; }
-        const sid = ++session, chunks = []; drop = false; ending = false; busy = false; stopping = false;
-        rec = new MediaRecorder(stream);
-        rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-        finished = new Promise(done => rec.onstop = async () => {
-          if (sid === session) { clearTimeout(limit); clearTimeout(live); ending = true; }
-          release();
-          if (drop) { set("idle"); return done(); }
-          set("processing");
-          try {
-            const wav = await toWav(new Blob(chunks, {type: rec.mimeType}));
-            if (drop) { set("idle"); return done(); }
-            // the recording goes to the assistant as it is: one request hears and answers
-            set("idle", "done"); on.audio?.(wav);
-          } catch { set("idle", "upstream_error"); }
-          done();
-        });
-        rec.start(1000); set("listening");
+        try { stream = await getMic(); }
+        catch { finish(s, "not_granted"); return; }
+        if (current !== s) { releaseMic(stream); return; }
+        s.stream = stream;
+        const chunks = [];
+        try {
+          const rec = s.rec = new MediaRecorder(stream);
+          rec.ondataavailable = e => { if (current === s && e.data.size) chunks.push(e.data); };
+          rec.onstop = async () => {
+            if (current !== s) return;
+            cleanup(s); set("processing");
+            let wav;
+            try { wav = await toWav(new Blob(chunks, {type: rec.mimeType})); }
+            catch { finish(s, "upstream_error"); return; }
+            if (current !== s) return;
+            finish(s, "done"); on.audio?.(wav);
+          };
+          rec.onerror = () => { finish(s, "upstream_error"); stopRecorder(rec); };
+          rec.start(1000); set("listening");
+        } catch { finish(s, "upstream_error"); stopRecorder(s.rec); return; }
         // while the person speaks, the recording so far is written down again and again, with a pause between passes to spare the free quota
         const pass = async () => {
-          if (ending || sid !== session) return;
-          // in Groq mode the preview comes from Whisper itself, with a longer pause to stay under its free limit of requests per minute
-          const viaGroq = voice() === "groq" && !!groqKey();
+          const signal = s.preview.signal, isLive = () => current === s && !signal.aborted;
+          if (!isLive()) return;
           if (chunks.length >= 2) {
-            busy = true;
             try {
-              const clip = await toWav(new Blob(chunks.slice(), {type: rec.mimeType}));
-              const text = viaGroq ? await whisper(clip) : await transcribe(clip);
-              if (!ending && !drop && sid === session && text) on.partial({text});
-            } catch {} finally { busy = false; }
+              const clip = await toWav(new Blob(chunks.slice(), {type: s.rec.mimeType}));
+              if (!isLive()) return;
+              const text = viaGroq ? await whisper(clip, signal) : await transcribe(clip, signal);
+              if (isLive() && text) on.partial({text});
+            } catch {}
           }
-          if (!ending && sid === session) live = setTimeout(pass, chunks.length < 2 ? 700 : viaGroq ? 4000 : 2500);
+          if (isLive()) s.live = setTimeout(pass, chunks.length < 2 ? 700 : viaGroq ? 4000 : 2500);
         };
-        live = setTimeout(pass, 1500);
-        limit = setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 60000);
+        s.live = setTimeout(pass, 1500);
+        s.limit = setTimeout(() => { if (current === s) stopRecorder(s.rec); }, 60000);
       },
       // the last word is often still being spoken when the button is pressed: record a moment longer
       async stop(){
-        if (rec?.state === "recording" && !stopping) { stopping = true; await new Promise(r => setTimeout(r, 600)); if (rec?.state === "recording") rec.stop(); }
-        await finished;
+        const s = current; if (!s) return;
+        if (state === "starting") { cancel(); return; }
+        if (s.rec?.state === "recording" && !s.stopping) {
+          s.stopping = true; await new Promise(r => setTimeout(r, 600));
+          if (current === s) stopRecorder(s.rec);
+        }
+        await s.finished;
       },
-      cancel(){ drop = true; clearTimeout(live); if (rec?.state === "recording") rec.stop(); release(); }
+      cancel
     };
   }
 
   // the phone's own speech recognition: the words appear while the person speaks
   function appleDictation(SR){
-    let rec = null, state = "idle", drop = false, heard = false, said = "", broken = false, userStop = false, limit = 0, done = () => {}, finished = Promise.resolve();
+    let current = null, state = "idle", broken = false;
     const on = {partial() {}, final() {}, state() {}, fail() {}, empty: () => false};
     const set = (s, reason) => { state = s; on.state({state: s, reason}); };
-    let began = 0;
+    const finish = (s, reason) => { if (current === s) { current = null; clearTimeout(s.limit); set("idle", reason); } s.done(); };
     return {
       onPartial: f => on.partial = f, onFinal: f => on.final = f, onState: f => on.state = f, onFail: f => on.fail = f, onEmpty: f => on.empty = f,
-      quickEnd: () => !heard && !userStop && Date.now() - began < 1500,
       broken: () => broken, active: () => state !== "idle",
       async start(){
-        if (state !== "idle") return;
-        set("starting"); drop = false; heard = false; said = ""; userStop = false; began = Date.now();
-        finished = new Promise(r => done = r);
-        try { rec = new SR(); } catch { broken = true; set("idle"); done(); return on.fail(); }
+        if (current) return;
+        const s = {said:"", began:Date.now()};
+        s.finished = new Promise(done => s.done = done);
+        current = s; set("starting");
+        let rec;
+        try { rec = s.rec = new SR(); } catch { broken = true; finish(s); return on.fail(); }
         rec.lang = "ru-RU"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
-        rec.onstart = () => { log("Apple: слушаю"); if (state === "starting") set("listening"); };
+        rec.onstart = () => { if (current === s && state === "starting") { log("Apple: слушаю"); set("listening"); } };
         rec.onresult = e => {
+          if (current !== s) return;
           let text = "";
           for (let i = 0; i < e.results.length; i++) text += (i ? " " : "") + e.results[i][0].transcript.trim();
-          said = text.trim(); if (!heard) log("Apple: пошли слова"); heard = true; if (!drop && said) on.partial({text: said});
+          s.said = text.trim(); if (!s.heard) log("Apple: пошли слова"); s.heard = true; if (!s.failed && s.said) on.partial({text: s.said});
         };
         rec.onerror = e => {
+          if (current !== s) return;
           log("Apple: ошибка " + e.error);
           // the phone refused the recognizer before anything was heard: go back to the recording way
-          if (!heard && (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "language-not-supported" || e.error === "audio-capture")) { broken = true; drop = true; }
+          if (!s.heard && ["not-allowed","service-not-allowed","language-not-supported","audio-capture"].includes(e.error)) { broken = true; s.failed = true; }
         };
         rec.onend = () => {
-          clearTimeout(limit); log("Apple: конец, слов " + (said ? said.split(/\s+/).length : 0) + (userStop ? ", нажата кнопка" : ", сам"));
-          if (broken && !heard) { set("idle"); done(); on.fail(); return; }
-          if (drop) { set("idle"); return done(); }
+          if (current !== s) return;
+          log("Apple: конец, слов " + (s.said ? s.said.split(/\s+/).length : 0) + (s.userStop ? ", нажата кнопка" : ", сам"));
+          if (s.failed) { finish(s); on.fail(); return; }
           set("processing");
-          if (said) { on.final({text: " " + said}); set("idle", "done"); } else if (on.empty()) set("idle", "done"); else set("idle", "silent");
-          done();
+          if (s.said) { on.final({text: " " + s.said}); finish(s, "done"); }
+          else finish(s, on.empty(!s.heard && !s.userStop && Date.now() - s.began < 1500) ? "done" : "silent");
         };
-        try { rec.start(); } catch { broken = true; set("idle"); done(); return on.fail(); }
-        limit = setTimeout(() => { try { rec.stop(); } catch {} }, 60000);
+        s.limit = setTimeout(() => { if (current === s) try { rec.stop(); } catch {} }, 60000);
+        try { rec.start(); } catch { broken = true; finish(s); return on.fail(); }
       },
-      async stop(){ if (state === "listening" || state === "starting") { userStop = true; try { rec.stop(); } catch {} } await finished; },
-      cancel(){ drop = true; clearTimeout(limit); if (state !== "idle") { try { rec.abort(); } catch {} } }
+      async stop(){ const s = current; if (!s) return; if (state === "listening" || state === "starting") { s.userStop = true; try { s.rec.stop(); } catch { finish(s); } } await s.finished; },
+      cancel(){ const s = current; if (!s) return; finish(s); try { s.rec?.abort(); } catch {} }
     };
   }
 
   // a quiet recording next to the phone's recognition; gives the WAV when stopped
   function sideRecorder(){
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
-    let rec = null, stream = null, chunks = [], from = 0;
-    const off = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; };
+    let current = null;
+    const cancel = () => {
+      const s = current; if (!s) return;
+      current = null; stopRecorder(s.rec); releaseMic(s.stream); s.done?.();
+    };
     return {
       async start(){
-        chunks = []; stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
-        rec = new MediaRecorder(stream); rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-        rec.start(500); from = Date.now();
+        cancel();
+        const s = {chunks:[]}; current = s;
+        try {
+          const stream = await getMic();
+          if (current !== s) { releaseMic(stream); return; }
+          s.stream = stream; s.rec = new MediaRecorder(stream);
+          s.rec.ondataavailable = e => { if (current === s && e.data.size) s.chunks.push(e.data); };
+          s.rec.start(500); s.from = Date.now();
+        } catch (e) { if (current === s) { cancel(); throw e; } }
       },
-      running: () => rec?.state === "recording",
       async stop(){
-        if (!rec || rec.state !== "recording") { off(); return null; }
-        const r = rec; await new Promise(ok => { r.onstop = ok; r.stop(); }); off();
-        if (Date.now() - from < 600 || !chunks.length) return null;
-        try { return await toWav(new Blob(chunks, {type: r.mimeType})); } catch { return null; }
+        const s = current;
+        if (s?.rec?.state !== "recording") { cancel(); return null; }
+        await new Promise(ok => { s.done = s.rec.onstop = ok; try { s.rec.stop(); } catch { ok(); } });
+        if (current !== s) return null;
+        releaseMic(s.stream); s.stream = null;
+        try {
+          if (Date.now() - s.from < 600 || !s.chunks.length) return null;
+          const wav = await toWav(new Blob(s.chunks, {type: s.rec.mimeType}));
+          return current === s ? wav : null;
+        } catch { return null; }
+        finally { if (current === s) current = null; }
       },
-      cancel(){ try { if (rec?.state === "recording") rec.stop(); } catch {} off(); }
+      cancel
     };
   }
 
@@ -437,41 +501,59 @@ const GeminiAI = (() => {
     const g = geminiDictation(), SR = appleSpeech();
     if (!g && !SR) return null;
     const a = SR ? appleDictation(SR) : null, side = a && g ? sideRecorder() : null;
-    let cur = g || a, both = false, onFinal = () => {}, onAudio = () => {}, onSwitch = () => {};
+    let cur = g || a, both = false, finishing = false, generation = 0, fallbackTimer = 0,
+      onFinal = () => {}, onAudio = () => {}, onSwitch = () => {}, onState = () => {};
+    const later = () => {
+      const gen = generation;
+      clearTimeout(fallbackTimer);
+      fallbackTimer = setTimeout(() => { fallbackTimer = 0; if (gen === generation && g) { cur = g; g.start(); } }, 0);
+    };
     // Apple heard nothing: switch to the recording way at once, so the person only has to say it again
-    const toRecording = why => { log(why + ", дальше запись Gemini"); markDeaf(); cur = g; onSwitch(); setTimeout(() => g.start(), 0); };
+    const toRecording = why => { log(why + ", дальше запись Gemini"); markDeaf(); onSwitch(); later(); };
     const fallback = () => { log("Apple отказал, включаю запись Gemini"); side?.cancel(); if (both) markNoBoth(); both = false; if (g) { cur = g; g.start(); } };
     a?.onFail(fallback);
-    a?.onFinal(async ({text}) => { const wav = both ? await side.stop().catch(() => null) : null; both = false; onFinal({text, audio: wav}); });
-    a?.onEmpty(() => {
+    a?.onFinal(async ({text}) => {
+      const gen = generation, hasSide = both; both = false;
+      if (hasSide) finishing = true;
+      const wav = hasSide ? await side.stop() : null;
+      if (gen === generation) { finishing = false; onFinal({text, audio: wav}); }
+    });
+    a?.onEmpty(quickEnd => {
       if (!both) { if (voice() === "auto" && g) { toRecording("Apple ничего не расслышал"); return true; } return false; }
       // Apple heard nothing while recording ran: this device does not allow both, so next time Apple works alone
       markNoBoth(); log("Apple ничего не услышал при записи, дальше без записи");
-      if (a.quickEnd()) { both = false; markNoBoth(); side.cancel(); setTimeout(() => { if (g) { cur = g; g.start(); } }, 0); return true; }
-      both = false; side.stop().then(wav => onAudio(wav)).catch(() => onAudio(null)); return true;
+      if (quickEnd) { both = false; side.cancel(); later(); return true; }
+      const gen = generation; both = false; finishing = true;
+      side.stop().then(wav => { if (gen === generation) { finishing = false; onAudio(wav); } }); return true;
     });
     g?.onAudio(wav => onAudio(wav));
     return {
       onPartial: f => { g?.onPartial(f); a?.onPartial(f); },
       onFinal: f => onFinal = f,
-      onState: f => { g?.onState(f); a?.onState(f); },
+      onState: f => { onState = f; g?.onState(f); a?.onState(f); },
       onAudio: f => onAudio = f,
       onSwitch: f => onSwitch = f,
-      active: () => cur.active() || !!(g?.active() || a?.active()),
+      active: () => !!(fallbackTimer || finishing || g?.active() || a?.active()),
       async start(){
+        const gen = ++generation;
+        clearTimeout(fallbackTimer); fallbackTimer = 0; finishing = false; side?.cancel();
         const v = voice(); log("старт, режим " + v + (isIOS ? " (iPhone)" : ""));
         if (v !== "gemini" && v !== "groq" && a && !a.broken() && !(v === "auto" && g && (appleDeaf() || groqKey()))) {
           cur = a; both = false;
           await a.start();
-          if (v === "auto" && side && !isIOS && !noBoth() && a.active()) { both = true; log("запись параллельно"); side.start().catch(() => { both = false; log("запись не включилась"); }); }
+          if (gen === generation && v === "auto" && side && !isIOS && !noBoth() && a.active()) { both = true; log("запись параллельно"); side.start().catch(() => { if (gen === generation) { both = false; log("запись не включилась"); } }); }
           return;
         }
+        if ((v === "groq" || v === "gemini") && !g) { onState({state:"idle", reason:"unavailable"}); return; }
         cur = g || a; return cur.start();
       },
-      async stop(){ return (a?.active() ? a : cur).stop(); },
-      cancel(){ both = false; side?.cancel(); g?.cancel(); a?.cancel(); }
+      async stop(){
+        if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = 0; return; }
+        return (a?.active() ? a : cur).stop();
+      },
+      cancel(){ ++generation; clearTimeout(fallbackTimer); fallbackTimer = 0; both = false; finishing = false; side?.cancel(); g?.cancel(); a?.cancel(); }
     };
   }
 
-  return {voiceLog, log, isIOS: () => isIOS, groqKey, setGroqKey, checkGroq, setVocab: l => { vocab = l; }, key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode, voice, setVoice, appleSpeech: () => !!appleSpeech()};
+  return {voiceLog, log, isIOS: () => isIOS, groqKey, setGroqKey, checkGroq, groqText, setVocab: l => { vocab = l; }, key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode, voice, setVoice, appleSpeech: () => !!appleSpeech()};
 })();

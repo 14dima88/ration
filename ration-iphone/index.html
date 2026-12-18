@@ -129,7 +129,8 @@ html.sheet{background:var(--card)}
 #askPic img{width:72px;height:72px;object-fit:cover;border-radius:14px;display:block}
 #askThumbs{display:flex;gap:8px;overflow-x:auto;flex:0 1 auto;min-width:0;max-width:62%;padding:4px 4px 0 0}
 #askThumbs .th{position:relative;flex:0 0 auto}
-#askThumbs .th button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;min-height:24px;padding:0;border-radius:50%;font-size:12px;line-height:1}
+#askThumbs .th button{position:absolute;top:0;right:0;width:44px;height:44px;min-height:44px;padding:3px;display:grid;justify-items:end;align-items:start;background:none;font-size:0;line-height:1}
+#askThumbs .th button::after{content:"×";display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--card);color:var(--ink);font-size:17px;box-shadow:0 1px 5px rgba(0,0,0,.4)}
 .msg img{width:180px;max-width:100%;height:auto;flex:none;border-radius:12px;display:block}
 .msg .pics{display:flex;flex-wrap:wrap;gap:6px}
 .msg .pics.multi img{width:128px}
@@ -154,7 +155,7 @@ a{color:var(--hi)}
 main{padding-bottom:calc(122px + env(safe-area-inset-bottom))}
 header h1{font-size:28px}
 .pillbar{display:flex;border-radius:99px;padding:0 4px}
-.pillbar button{background:none;width:42px;min-height:44px;padding:0;font-size:24px;border-radius:99px}
+.pillbar button{background:none;width:44px;min-height:44px;padding:0;font-size:24px;border-radius:99px}
 #setBtn{min-height:46px;width:46px;flex:0 0 46px;padding:0;font-size:15px}
 .day b{width:36px;height:36px}
 .day{background:transparent}
@@ -209,9 +210,9 @@ nav button.fab{width:54px;height:54px;margin-top:0;box-shadow:0 4px 16px rgba(25
 .drow{display:flex;align-items:center;gap:8px}
 .drow>div{flex:1;min-width:0}
 .dg{display:flex;flex-direction:row;align-items:center;gap:4px;flex:0 0 auto;margin:0}
-.dg input{width:68px;min-height:40px;padding:6px;text-align:center}
-.drow .round,.mem .round{width:36px;height:36px;min-height:36px;flex:0 0 36px;font-size:15px}
-.by{font-size:10.5px;opacity:.55}
+.dg input{width:68px;min-height:44px;padding:6px;text-align:center}
+.drow .round,.mem .round{width:44px;height:44px;min-height:44px;flex:0 0 44px;font-size:15px}
+.by{font-size:12px;color:var(--mute)}
 .mem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
 .mem span{min-width:0;overflow-wrap:anywhere}
 .seg.two{grid-template-columns:1fr 1fr}
@@ -270,6 +271,28 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,.msg,#voiceLog,#keyStatus,#groqStatus,#srvStatus{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 img,a{-webkit-user-drag:none}
 ::-webkit-scrollbar{display:none}
+/* A useful centre for the existing calorie ring, including when it is still empty. */
+.gaugeCaption{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;pointer-events:none}
+.gaugeCaption b{font-size:19px;line-height:1.15;letter-spacing:-.03em}
+.gaugeCaption small{font-size:11px;color:var(--mute)}
+.day[aria-current="date"]:not([aria-pressed="true"])>span{color:var(--hi);text-decoration:underline;text-underline-offset:3px}
+.seg.voiceModes{grid-template-columns:minmax(max-content,1.35fr) repeat(2,minmax(0,1fr))}
+@media (max-width:379px){.week{gap:0}}
+@media (max-width:339px){.week{margin-inline:-12px}}
+/* Keep the contents reachable with a short viewport or a tall attachment/status. */
+#askSheet[open]{overflow-x:hidden;overflow-y:auto}
+#askCatalog{min-height:44px;padding:6px 10px;border-radius:14px;color:var(--hi);font-size:13px;white-space:nowrap}
+@media (orientation:landscape) and (max-height:520px){
+  #askSheet[open]{height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0 auto;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  #askSheet::before{margin-bottom:6px}
+  #askSheet>div{gap:8px}
+}
+@media (prefers-reduced-motion:no-preference){
+  @keyframes mealReveal{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+  .mealitems.reveal{animation:mealReveal .16s ease-out}
+  .mealtoggle:active,.ask:active,.item:active{transform:scale(.985)}
+}
+@media (prefers-reduced-motion:reduce){button:active{transform:none!important}}
 </style>
 </head>
 <body>
@@ -287,7 +310,7 @@ img,a{-webkit-user-drag:none}
       <div class="gauge"><svg viewBox="0 0 200 200" aria-hidden="true">
           <defs><linearGradient id="grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent2)"/></linearGradient></defs>
           <g transform="rotate(135 100 100)"><circle cx="100" cy="100" r="88" stroke="var(--card2)" stroke-dasharray="414.7 600"/><circle id="ring" cx="100" cy="100" r="88"/></g>
-        </svg></div></div>
+        </svg><span class="gaugeCaption" aria-hidden="true"><b id="gaugePercent"></b><small>от цели</small></span></div></div>
       <div class="macros" id="macros"></div>
     </section>
     <button class="ask" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span><span><b>AI-ассистент</b><div class="small">Голосом, фото или текстом</div></span></button>
@@ -296,6 +319,7 @@ img,a{-webkit-user-drag:none}
 
   <div class="view" id="view-catalog" hidden>
     <h1>Каталог еды</h1>
+    <div class="small" id="catalogContext" hidden></div>
     <input type="file" id="codeFile" accept="image/jpeg,image/png,image/webp" hidden>
     <button class="primary" id="scanBtn">Сканировать камерой</button>
     <button id="photoScanBtn">Прочитать код с фото</button>
@@ -330,7 +354,10 @@ img,a{-webkit-user-drag:none}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <dialog id="askSheet" aria-label="AI-ассистент"><div>
-  <div class="row"><h2>AI-ассистент</h2><button class="fit round" id="askClose" aria-label="Закрыть">✕</button></div>
+  <div class="row"><h2>AI-ассистент</h2>
+    <button class="fit" id="askCatalog" aria-label="Из каталога, без AI">Из каталога</button>
+    <button class="fit round" id="askClose" aria-label="Закрыть">✕</button>
+  </div>
   <div class="chips" id="askMeals" role="group" aria-label="Приём пищи"><button data-ask-meal="breakfast" aria-pressed="false">Завтрак</button><button data-ask-meal="lunch" aria-pressed="false">Обед</button><button data-ask-meal="dinner" aria-pressed="false">Ужин</button><button data-ask-meal="snack" aria-pressed="false">Перекус</button></div>
   <div id="chat"><div class="msg">Скажи, напиши или сфотографируй, что ты съел. Приём пищи отмечен сверху. Например: «200 г творога и банан» или «то же, что было вчера».</div></div>
   <div id="composer">
@@ -379,8 +406,8 @@ img,a{-webkit-user-drag:none}
   <div class="page" id="set-api" hidden>
     <section class="card"><b>Как отвечать</b><div class="seg" role="group" aria-label="Режим AI"><button data-ai-mode="auto">Авто</button><button data-ai-mode="smart">Умный</button><button data-ai-mode="fast">Быстрый</button></div>
       <div class="small">«Авто» само решает: простую запись («150 г риса») отдаёт быстрой модели, фото, вопросы и правки — умной. Если умная молчит дольше 5 секунд (с фото 9), параллельно включается быстрая, и ты получаешь тот ответ, что пришёл первым. «Умный» и «Быстрый» оставляют одну сторону. Название модели видно под каждым ответом.</div></section>
-    <section class="card"><b>Распознавание голоса</b><div class="seg" role="group" aria-label="Распознавание голоса"><button data-voice="keyboard">Клавиатура</button><button data-voice="auto">Авто</button><button data-voice="apple">Apple</button><button data-voice="gemini">Gemini</button><button data-voice="groq">Groq</button></div>
-      <div class="small" id="voiceNote">«Клавиатура»: кнопка микрофона открывает клавиатуру, а диктуешь ты значком микрофона на ней: это настоящая диктовка iPhone, самая точная. Слова остаются в поле, их можно поправить и нажать «Отправить». Остальные режимы работают через само приложение. «Groq»: запись, расшифровка только в Whisper (нужен ключ Groq ниже); слова появляются в поле по ходу с задержкой в пару секунд. «Gemini»: запись, расшифровка только в Gemini. «Авто»: слова сразу пишет Apple, а Gemini исправляет в них неверно услышанные названия еды и числа, сверяясь с твоим каталогом и дневником. «Apple» — то же, «Gemini» — вместо Apple звук записывается и расшифровывается в Gemini. После остановки микрофона текст остаётся в поле: поправь его, если нужно, и нажми «Отправить».</div>
+    <section class="card"><b>Распознавание голоса</b><div class="seg voiceModes" role="group" aria-label="Распознавание голоса"><button data-voice="keyboard">Клавиатура</button><button data-voice="auto">Авто</button><button data-voice="apple">Apple</button><button data-voice="gemini">Gemini</button><button data-voice="groq">Groq</button></div>
+      <div class="small" id="voiceNote">«Клавиатура»: нажми микрофон на клавиатуре телефона. «Apple»: речь распознаёт телефон, если это поддерживается. «Gemini»: запись распознаёт Gemini. «Groq»: запись распознаёт Whisper, для диктовки достаточно ключа Groq. «Авто» выбирает доступный способ. Проверь текст после остановки микрофона и нажми «Отправить». Текст можно отправить с ключом Groq; для AI-разбора фото нужен отдельный ключ Gemini.</div>
       <details class="small"><summary>Журнал голоса</summary><div id="voiceLog" style="white-space:pre-wrap;margin-top:6px"></div></details>
       <div class="small" id="screenInfo"></div></section>
     <section class="card" id="aiCard">      <div class="small" id="keyState"></div>
@@ -391,13 +418,13 @@ img,a{-webkit-user-drag:none}
       <div class="small">Ключ хранится только на этом телефоне и не попадает в резервную копию. Фото, голос, сообщения, память AI, свои продукты и записи дневника за неделю при обращении к AI отправляются в Google.</div>
       <div class="small">Бесплатный ключ создаётся на <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</div>
     </section>
-    <section class="card"><b>Groq — второй AI и распознавание речи</b>
+    <section class="card" id="groqCard"><b>Groq — текст и диктовка</b>
       <div class="small" id="groqState"></div>
       <label>API-ключ Groq<input id="groqInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ Groq сюда"></label>
       <button class="primary" id="groqSave">Сохранить и проверить</button>
       <button class="danger" id="groqDel" hidden>Удалить ключ Groq</button>
       <div class="small" id="groqStatus" role="status"></div>
-      <div class="small">С ключом Groq голос записывается и расшифровывается в Whisper — он точнее распознаёт русскую речь. Текстовые запросы при задержке или исчерпанном лимите Gemini переходят на модели Groq. Фото по-прежнему разбирает Gemini. Бесплатный ключ без карты: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. Текст и голос при этом отправляются и в Groq.</div>
+      <div class="small">Для текста и диктовки достаточно ключа Groq Free. Не включай платный тариф. С одним ключом Groq отправляются текст текущего сообщения и, если диктуешь через Whisper, запись голоса. Дневник, каталог и история чата в этом режиме не отправляются. Для AI-разбора фото нужен отдельный ключ Gemini; вручную записывать еду можно без ключей. <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Получить ключ Groq</a>.</div>
     </section>
   </div>
   <div class="page" id="set-memory" hidden>
@@ -418,6 +445,14 @@ img,a{-webkit-user-drag:none}
     <div class="small">Код и адрес для Claude работают как пароль: никому их не показывай.</div>
   </section>
   </div>
+</div></dialog>
+
+<dialog id="restoreDlg" aria-labelledby="restoreTitle"><div>
+  <h2 id="restoreTitle">Заменить дневник?</h2>
+  <div id="restoreSummary"></div>
+  <div class="small">Записи, свои продукты и цели на этом устройстве будут заменены данными из файла. Отмена оставит дневник без изменений.</div>
+  <button id="restoreCancel" autofocus>Отмена</button>
+  <button id="restoreConfirm" class="danger">Да, заменить дневник</button>
 </div></dialog>
 
 <dialog id="goalDlg" aria-label="Изменить цель"><div>
@@ -473,6 +508,8 @@ const NUM = ["g","kcal","p","f","c"];
 const DEFAULT_GOAL = {kcal:2800,p:160,f:70,c:383};
 const el = (tag, props={}, ...kids) => { const n = document.createElement(tag); Object.assign(n, props); n.append(...kids); return n; };
 const num = v => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) && x > 0 ? Math.min(x, 20000) : 0; };
+// Form input is validated in full; "12abc" or a negative number isn't a food value.
+const enteredNumber = v => { const s = String(v).trim().replace(",","."); return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s) && Number(s) <= 20000 ? Number(s) : NaN; };
 const r0 = v => Math.round(v), r1 = v => Math.round(v*10)/10;
 const key = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const shift = (k,n) => { const d = new Date(k+"T12:00:00"); d.setDate(d.getDate()+n); return key(d); };
@@ -520,6 +557,10 @@ function renderHistory(g){
   if (!rows.length) $("dayList").append(el("div",{className:"small",textContent:"Сохрани первую запись, и день появится здесь."}));
 }
 function show(view){
+  if (view !== "history") ++restoreRead;
+  const context = $("catalogContext");
+  context.hidden = view !== "catalog" || !addMeal;
+  if (!context.hidden) context.textContent = "Добавить: "+MEALS.find(([id])=>id===addMeal)[1]+", "+dayName(sel)+".";
   for (const v of ["today","catalog","history"]) $("view-"+v).hidden = v!==view;
   document.querySelectorAll("nav [data-view]").forEach(b => b.dataset.view===view ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
   window.scrollTo(0,0);
@@ -539,7 +580,9 @@ function render(){
   $("left").textContent = Math.abs(left);
   $("leftLabel").textContent = left >= 0 ? "ккал осталось" : "ккал сверх цели";
   $("eaten").textContent = "съедено "+r0(t.kcal)+" из "+g.kcal;
-  const part = Math.min(1, t.kcal/(g.kcal||1));
+  const fraction = t.kcal/(g.kcal||1), pct = Math.round(fraction*100);
+  $("gaugePercent").textContent = pct > 999 ? "999+%" : pct+"%";
+  const part = Math.min(1, fraction);
   $("ring").style.strokeDasharray = (414.7*part)+" 600";
   $("ring").style.visibility = part ? "visible" : "hidden";
   $("ring").style.stroke = left < -100 ? "var(--bad)" : "url(#grad)";
@@ -553,7 +596,14 @@ function render(){
     ico.innerHTML = '<svg viewBox="0 0 24 24">'+ICONS[m]+'</svg>'; // fixed icons only
     ico.style.color = MEAL_COLOR[m];
     const sum = total(own);
-    const toggle = el("button",{className:"mealtoggle",onclick:()=>{ if (openMeals.has(m)) openMeals.delete(m); else { openMeals.clear(); openMeals.add(m); } keepOpen(); render(); }},
+    const toggle = el("button",{className:"mealtoggle",onclick:e=>{
+        const hadFocus = document.activeElement === e.currentTarget;
+        if (open) { openMeals.delete(m); keepOpen(); } else openMeal(m);
+        render();
+        const active = $("meals").querySelector('[data-meal="'+m+'"]');
+        if (!open) active.closest(".meal").querySelector(".mealitems").classList.add("reveal");
+        if (hadFocus) active.focus({preventScroll:true});
+      }},
       ico, el("span",{}, el("h2",{textContent:name}), el("div",{className:"small",textContent: own.length ? r0(sum.kcal)+" ккал · Б "+r0(sum.p)+" · Ж "+r0(sum.f)+" · У "+r0(sum.c) : ""})), el("i",{className:"chev"}));
     toggle.setAttribute("aria-expanded", open); toggle.dataset.meal = m;
     const plus = el("button",{className:"plus",textContent:"+",onclick:()=>openAdd(m)}); plus.setAttribute("aria-label","Добавить: "+name);
@@ -573,7 +623,12 @@ function render(){
   $("week").replaceChildren(...days.map(d => {
     const k = total(items(d)).kcal, date = new Date(d+"T12:00:00"), num_ = el("b",{textContent:date.getDate()});
     num_.style.setProperty("--part", Math.min(100,k/(g.kcal||1)*100)+"%");
-    const b = el("button",{className:"day",onclick:()=>{sel=d;render();}}, el("span",{textContent:date.toLocaleDateString("ru-RU",{weekday:"short"})}), num_);
+    const b = el("button",{className:"day",onclick:e=>{
+      const hadFocus = document.activeElement === e.currentTarget; sel=d;render();
+      if (hadFocus) $("week").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    }}, el("span",{textContent:date.toLocaleDateString("ru-RU",{weekday:"short"})}), num_);
+    b.setAttribute("aria-label", date.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric"}));
+    if (d===today) b.setAttribute("aria-current","date");
     b.setAttribute("aria-pressed", d===sel); return b;
   }));
   renderHistory(g);
@@ -600,7 +655,7 @@ function foodCard(d, onRemove){
   return box;
 }
 
-const ERR = {not_granted:"Сначала вставь ключ Gemini: Настройки, «AI-ассистент (API)».",
+const ERR = {not_granted:"Вставь ключ Groq или ключ Gemini в настройках AI. Для бесплатного текста и диктовки достаточно Groq Free.",
   bad_key:"Google не принял ключ. Проверь, что он скопирован целиком, или создай новый.",
   region:"Google не разрешает бесплатный доступ из этого региона. Нужен платный тариф или другой сервис.",
   rate_limited:"Бесплатный лимит Gemini на сейчас исчерпан. Попробуй позже.", no_model:"Ни одна из моделей Gemini не ответила. Попробуй позже.",
@@ -758,7 +813,7 @@ async function toBlob(file){ const cv = await toCanvas(file,1600,false); return 
 $("labelBtn").onclick = () => $("labelFile").click();
 $("labelFile").onchange = async () => {
   const file = $("labelFile").files[0]; $("labelFile").value = ""; if (!file) return;
-  if (!sample) { $("pStatus").textContent = ERR.not_granted; return; }
+  if (!sample) { $("pStatus").textContent = "Для AI-разбора фото нужен отдельный ключ Gemini. Можно заполнить карточку вручную."; return; }
   $("labelBtn").disabled = true; $("pStatus").textContent = "Читаю этикетку…";
   try {
     const res = await sample.json('На фото упаковка продукта с таблицей пищевой ценности (например, на немецком: Nährwerte, Brennwert, Eiweiß, Fett, Kohlenhydrate). Выпиши значения на 100 г. Только то, что видно, ничего не придумывай; если значения не видно, ставь null. Название по-русски, марку оставь как есть. Ответь только JSON: {"name":"","kcal":null,"protein":null,"fat":null,"carbs":null}', {images:await toBlob(file)});
@@ -774,18 +829,31 @@ $("exportBtn").onclick = async () => {
   if (navigator.canShare?.({files:[file]})) { try { await navigator.share({files:[file]}); $("backupStatus").textContent = "Копия передана."; } catch {} return; }
   const a = el("a",{href:URL.createObjectURL(file), download:name}); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 5000); $("backupStatus").textContent = "Файл копии скачан.";
 };
-let pending = null;
-$("importBtn").onclick = () => {
-  if (pending) { store = pending; pending = null; write("goal", goal()); $("importBtn").textContent = "Восстановить из копии"; $("backupStatus").textContent = "Дневник восстановлен."; return; }
-  $("importFile").click();
+let pending = null, restoreRead = 0;
+$("importBtn").onclick = () => { ++restoreRead; pending = null; $("backupStatus").textContent = ""; $("importFile").click(); };
+$("restoreCancel").onclick = () => $("restoreDlg").close();
+$("restoreDlg").addEventListener("close", () => { pending = null; });
+$("restoreConfirm").onclick = () => {
+  if (!pending) return;
+  try { localStorage.setItem(KEY, JSON.stringify(pending)); }
+  catch { $("restoreDlg").close(); $("backupStatus").textContent = "Не удалось сохранить копию. Дневник не изменён."; return; }
+  store = pending; pending = null; loadFailed = false; banner(""); render(); RationSync.soon();
+  $("restoreDlg").close(); $("backupStatus").textContent = "Дневник восстановлен.";
 };
 $("importFile").onchange = async () => {
   const file = $("importFile").files[0]; $("importFile").value = ""; if (!file) return;
+  const generation = ++restoreRead;
   try {
     const j = JSON.parse(await file.text());
-    if (j.app !== "tarelka" || !j.data || typeof j.data !== "object") throw new Error("bad");
-    pending = j.data; $("importBtn").textContent = "Да, заменить дневник"; $("backupStatus").textContent = "Нажми ещё раз: нынешние записи заменятся записями из копии.";
-  } catch { $("backupStatus").textContent = "Это не файл копии «Рациона»."; }
+    if (generation !== restoreRead || $("view-history").hidden || document.querySelector("dialog[open]")) return;
+    if (j?.app !== "tarelka" || !j.data || typeof j.data !== "object" || Array.isArray(j.data)) throw new Error("bad");
+    const days = Object.entries(j.data).filter(([id])=>id.startsWith("d-"));
+    if (days.some(([,d])=>!Array.isArray(d?.items) || d.items.some(i=>!i || typeof i !== "object" || Array.isArray(i)))) throw new Error("bad");
+    pending = j.data;
+    const entries = days.reduce((sum,[,d])=>sum+d.items.length,0);
+    $("restoreSummary").textContent = file.name+" · дней: "+days.length+" · записей: "+entries+".";
+    $("restoreDlg").showModal();
+  } catch { if (generation === restoreRead) $("backupStatus").textContent = "Это не файл копии «Рациона»."; }
 };
 $("search").oninput = renderCatalog;
 $("moreBtn").onclick = () => { showAll = !showAll; renderCatalog(); };
@@ -795,8 +863,8 @@ $("uClose").onclick = () => $("useDlg").close();
 $("uEdit").onclick = () => { $("useDlg").close(); openProduct(using); };
 $("uAdd").onclick = () => {
   if (!ready) return;
-  const g = num($("uG").value);
-  if (!g) { const f = $("uG"); f.focus(); f.select?.(); toast("Укажи количество в граммах"); return; }
+  const g = enteredNumber($("uG").value);
+  if (!(g > 0)) { const f = $("uG"); f.focus(); f.select?.(); $("uSum").textContent = "Укажи вес числом от 0 до 20 000 г, больше нуля."; return; }
   openMeal($("uMeal").value);
   write("d-"+sel, {items:[...items(sel), {...portionOf(using,g), meal:$("uMeal").value, id:Date.now().toString(36)+Math.random().toString(36).slice(2,7)}]});
   $("useDlg").close(); show("today"); toast("Добавлено в дневник");
@@ -805,6 +873,13 @@ $("pClose").onclick = () => $("prodDlg").close();
 $("pSave").onclick = () => {
   const name = $("pName").value.trim();
   if (!name || $("pKcal").value.trim() === "") { $("pStatus").textContent = "Нужны название и калории на 100 г."; return; }
+  for (const k of ["kcal","p","f","c","portion"]) {
+    const field = $(P[k]); if (!field.value.trim()) continue;
+    const n = enteredNumber(field.value);
+    if (!Number.isFinite(n) || (k === "portion" && n === 0)) {
+      $("pStatus").textContent = "Введи число от 0 до 20 000. Вес порции должен быть больше нуля."; field.focus(); return;
+    }
+  }
   const x = {id: prodId || "u"+Date.now().toString(36), name, code:$("pCode").value.trim()};
   for (const k of ["kcal","p","f","c","portion"]) x[k] = num($(P[k]).value);
   write("catalog", {items:[x, ...ownItems().filter(i=>i.id!==x.id)]}); $("prodDlg").close(); openUse(x);
@@ -845,8 +920,9 @@ $("goalBtn").onclick = () => { fillGoal(goal()); $("goalDlg").showModal(); };
 $("gClose").onclick = () => $("goalDlg").close();
 $("gUse").onclick = () => { $("gKcal").value = fromMacros(); hint(); };
 $("gSave").onclick = () => {
-  const g = {}; for (const k in G) g[k] = r0(num($(G[k]).value));
-  if (g.kcal < 1200 || g.kcal > 6000) { $("gHint").textContent = "Укажи калории от 1200 до 6000."; return; }
+  const g = {}; for (const k in G) g[k] = r0(enteredNumber($(G[k]).value));
+  if (!Number.isFinite(g.kcal) || g.kcal < 1200 || g.kcal > 6000) { $("gHint").textContent = "Укажи калории от 1200 до 6000."; return; }
+  if (["p","f","c"].some(k=>!Number.isFinite(g[k]) || g[k] < 1)) { $("gHint").textContent = "Укажи цели БЖУ числами от 1 до 20 000 г."; return; }
   write("goal", g); $("goalDlg").close();
 };
 
@@ -856,6 +932,7 @@ document.addEventListener("visibilitychange", () => { const now = key(new Date()
 
 // assistant: the model proposes actions, the page checks and applies them
 let dictation = null, history_ = [], askCtl = null, askPhotos = [], askVoice = null, recTimer = 0;
+let groqChat = null;
 const MEAL_NAME = Object.fromEntries(MEALS);
 const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const okDate = d => typeof d==="string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d+"T12:00:00")) && d<=today;
@@ -962,7 +1039,7 @@ function closeDraft(d, note){
 }
 function showDraft(list, box, pic){
   // a new version of the same photo replaces the old one; another photo keeps its own card
-  if (draft && draft.pic === pic) closeDraft(draft, "Заменён новым вариантом ниже.");
+  if (pic && draft?.pic === pic) closeDraft(draft, "Заменён новым вариантом ниже.");
   const d = {list, pic, card:el("div",{className:"draft"})};
   const total = el("b"), meal = el("select",{ariaLabel:"Приём пищи для этой еды"});
   for (const [v,n] of MEALS) meal.append(el("option",{value:v,textContent:n}));
@@ -989,13 +1066,13 @@ function showDraft(list, box, pic){
       const entry = {...e, id:newId()}; addEntries(day, [entry]); (ids[day] ||= []).push(entry.id); openMeal(e.meal);
       done.push("✓ "+MEAL_NAME[e.meal]+", "+dayName(day)+": "+e.name+", "+e.g+" г, "+e.kcal+" ккал");
       // a changed weight is worth knowing next time
-      if (seen.g > 0 && e.g > 0 && Math.abs(e.g-seen.g) >= Math.max(10, seen.g*0.15)) remember("Порция «"+e.name+"»: в прошлый раз было "+e.g+" г, а по фото ты оценил в "+seen.g+" г.");
+      if (pic && seen.g > 0 && e.g > 0 && Math.abs(e.g-seen.g) >= Math.max(10, seen.g*0.15)) remember("Порция «"+e.name+"»: в прошлый раз было "+e.g+" г, а по фото ты оценил в "+seen.g+" г.");
     }
     if (!done.length) return "";
     d.card.replaceChildren(el("div",{textContent:done.join("\n")}));
     actionButton(d.card, "Отменить добавление", () => { for (const day in ids) removeIds(day, ids[day]); return "Отменено"; });
     if (draft === d) draft = null;
-    history_.push({user:"(подтвердил запись)", assistant:"Записано: "+done.join("; ")});
+    if (pic) history_.push({user:"(подтвердил запись)", assistant:"Записано: "+done.join("; ")});
     return done.join("\n");
   };
   d.card.append(el("div",{className:"small", textContent:"Проверь и нажми «Записать». Не то? Напиши или скажи, что исправить."}), rows, meal, total,
@@ -1008,13 +1085,62 @@ function say(node, text){
   part.textContent = text;
 }
 const toEnd = () => { $("chat").scrollTop = $("chat").scrollHeight; };
+const GROQ_ERR = {
+  bad_groq_key:"Groq не принял ключ. Проверь его в настройках.",
+  no_groq_key:"Добавь ключ Groq Free в настройках AI.",
+  groq_limit:"Лимит Groq исчерпан. Текст остался в поле. Попробуй позже; ничего покупать не нужно.",
+  groq_access:"Ключ не даёт доступа к GPT-OSS. Проверь организацию и тариф Groq Free.",
+  groq_missing:"Модели GPT-OSS сейчас недоступны на Groq. Попробуй позже.",
+  groq_length:"Сократи сообщение до 1800 символов.",
+  invalid_json:"Не удалось разобрать ответ Groq. Дневник не изменён.",
+  offline:"Не удалось связаться с Groq. Проверь интернет."
+};
+async function sendGroq(message){
+  if (!ready) { $("askStatus").textContent = "Дневник ещё загружается. Повтори через пару секунд."; return; }
+  const day = sel, meal = addMeal || mealByHour();
+  const ticket = {controller:new AbortController(), message};
+  groqChat = ticket;
+  const mine = ticket.mine = bubble("",true); say(mine,message);
+  $("askText").value = ""; fitText(); $("sendBtn").disabled = true; $("askStatus").textContent = "Groq думает…"; toEnd();
+  try {
+    const result = await GeminiAI.groqText(message,ticket.controller.signal);
+    if (groqChat !== ticket || !$("askSheet").open) return;
+    const proposed = draftEntries([{type:"add",date:day,meal,items:result.items}]);
+    const box = bubble(""); say(box,result.reply || (proposed.length ? "Проверь, что получилось:" : "Попробуй сформулировать иначе."));
+    if (proposed.length) showDraft(proposed,box,null);
+    box.append(el("div",{className:"by",textContent:GeminiAI.model()}));
+    $("askStatus").textContent = ""; toEnd();
+  } catch (e) {
+    if (groqChat !== ticket) return;
+    mine.remove();
+    if (!$("askText").value) { $("askText").value = message; fitText(); }
+    $("askStatus").textContent = GROQ_ERR[e.code] || "Groq не ответил. Нажми «Отправить» ещё раз.";
+  } finally { if (groqChat === ticket) { groqChat = null; $("sendBtn").disabled = false; } }
+}
+function cancelGroqChat(){
+  const ticket = groqChat; if (!ticket) return;
+  groqChat = null; ticket.controller.abort(); ticket.mine.remove();
+  if (!$("askText").value) { $("askText").value = ticket.message; fitText(); }
+  $("sendBtn").disabled = false; $("askStatus").textContent = "";
+}
 // byMic: the words came from the phone's own recognition, so there is no recording to tell by
 async function send(arg){
-  if (dictation?.active()) await dictation.stop().catch(()=>{});
+  if (!$("askSheet").open) return;
+  // Stopping the mic is not permission to send provisional words or add diary entries.
+  if (dictation?.active()) { dictation.stop().catch(()=>{}); return; }
+  if (speechCtl) return;
   // keyboard dictation of the phone ends when the field loses focus: otherwise its microphone stays on after sending
   if (GeminiAI.voice() === "keyboard") $("askText").blur();
   const byMic = arg === true || micText; micText = false;
   const msg = $("askText").value.trim(), pic = askPhotos.length ? {photos: askPhotos.slice(), blob: askPhotos[0].blob, url: askPhotos[0].url} : null, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
+  if (!sample && GeminiAI.groqKey?.()) {
+    if (pic || voice) {
+      $("askStatus").textContent = pic ? "Для AI-разбора фото нужен отдельный ключ Gemini. Groq в этом режиме принимает только текст." :
+        "Чтобы отправить в Groq, убери вложение и надиктуй текст в режиме Groq или на клавиатуре.";
+      return;
+    }
+    return sendGroq(msg);
+  }
   if (!sample) {
     // show what was sent, so it does not seem to vanish; the text stays in the field to retry
     const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Голосовое сообщение" : "Фото"));
@@ -1043,10 +1169,10 @@ async function send(arg){
     (voice ? "\nПриложено голосовое сообщение, обычно по-русски и о еде: выполни то, что в нём сказано. Начало и конец фразы важны; числа в heard пиши цифрами, не теряя ни одной (шестьдесят три = 63), название продукта не пропускай. Если речи нет, heard пустой и actions пустой." : "")+
     (pic ? "\nК сообщению "+(pic.photos.length > 1 ? "приложено "+pic.photos.length+" фото (все относятся к одной еде или приёму пищи, если не сказано иное)" : "приложено фото")+". Определи еду или продукт и съеденное количество (с этикетки бери значения с упаковки). Если пользователь только спрашивает или просит не записывать, actions пустой; иначе добавь действием add. В reply коротко напиши, что видно, и что вес и цифры это оценка. Если на фото не еда, скажи об этом и верни пустой actions." : "");
   // words sent while a photo is waiting are about that photo
-  const waiting = !pic && draft?.card.isConnected ? draft : null, seen = pic || waiting?.pic;
+  const waiting = !pic && draft?.pic && draft.card.isConnected ? draft : null, seen = pic || waiting?.pic;
   const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Распознаю…" : ""));
   if (pic) mine.prepend(el("div",{className:"pics"+(pic.photos.length > 1 ? " multi" : "")}, ...pic.photos.map(ph => el("img",{src:ph.url, alt:"Отправленное фото", onload: toEnd}))));
-  sendGen++; setAskVoice(null); setAskPhoto(null); $("askText").value = ""; $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
+  setAskVoice(null); setAskPhoto(null); $("askText").value = ""; $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
   let box = null, heard = "";
   // with dictation the words heard on the recording replace the phone's draft
   const spoken = text => { heard = text; say(mine, [byMic ? micBase : msg, text].filter(Boolean).join(" ")); };
@@ -1093,33 +1219,54 @@ async function send(arg){
   } finally { $("sendBtn").disabled = false; }
 }
 const KEYBOARD_MIC = "Здесь кнопка диктовки недоступна. Нажми на значок микрофона на клавиатуре телефона и говори.";
-const MIC_ERR = {processing:"", no_key:ERR.not_granted, silent:"Речь не расслышана. Попробуй ещё раз.", done:"", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
+const MIC_ERR = {processing:"", no_key:"В режиме Gemini нужен ключ Gemini. Для диктовки с ключом Groq выбери «Groq» в настройках.", no_groq_key:"Для режима Groq нужен ключ: вставь его в настройках AI, в блоке Groq.", silent:"Речь не расслышана. Попробуй ещё раз.", done:"", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
 let dictBase = "", micBase = "", micText = false;
-// a message that was sent must not come back into the field from a late speech result: every send starts a new generation
-let sendGen = 0, dictGen = 0;
+let speechCtl = null, dictEdited = false, previewText = null;
 const CHECK_TEXT = "Проверь текст, поправь, если нужно, и нажми «Отправить»."; const fitText = () => { const t = $("askText"); t.style.height = "auto"; t.style.height = Math.min(120, t.scrollHeight)+"px"; };
 let switchNote = "", switching = false;
+function cancelSpeech(){
+  const wasActive = !!(dictation?.active() || speechCtl);
+  speechCtl?.abort(); speechCtl = null; dictation?.cancel(); clearInterval(recTimer);
+  if (previewText !== null && $("askText").value === previewText) { $("askText").value = dictBase; fitText(); }
+  previewText = null; switchNote = ""; switching = false;
+  $("micBtn").setAttribute("aria-pressed","false"); $("micCancel").hidden = true; $("sendBtn").dataset.mic = "idle";
+  if (wasActive) $("askStatus").textContent = "";
+}
+function closeAsk(){ cancelSpeech(); cancelGroqChat(); $("askSheet").close(); }
 function wireDictation(d){
   dictation = d; if (!d) return;
   d.onSwitch?.(() => { switchNote = "Apple не расслышал, теперь слушает Gemini. Повтори, пожалуйста. "; switching = true; });
-  d.onPartial(({text}) => { if (text && dictGen === sendGen && dictation.active()) { $("askText").value = (dictBase+" "+text).trim(); fitText(); } });
-  // the rough live preview is removed: the recording itself is what gets sent
+  d.onPartial(({text}) => { if (text && $("askSheet").open && !dictEdited && dictation.active()) { $("askText").value = previewText = (dictBase+" "+text).trim(); fitText(); } });
   // recording way: the words are written into the box first, so they can be corrected before sending
   d.onAudio(async wav => {
+    if (!$("askSheet").open) return;
     if (!wav) { GeminiAI.log?.("запись пустая"); $("askStatus").textContent = MIC_ERR.silent; return; }
-    const base = dictBase, gen = dictGen; $("askStatus").textContent = "Распознаю речь…";
+    const base = dictBase, ctl = speechCtl = new AbortController();
+    const current = () => $("askSheet").open && speechCtl === ctl && !ctl.signal.aborted;
+    $("askStatus").textContent = "Распознаю речь…"; $("micCancel").hidden = false;
     try {
-      const text = await GeminiAI.transcribe(wav, undefined, true);
-      if (gen !== sendGen) return;
+      const text = await GeminiAI.transcribe(wav, ctl.signal, true);
+      if (!current()) return;
       if (!text) { $("askStatus").textContent = MIC_ERR.silent; return; }
-      $("askText").value = (base+" "+text).trim(); fitText(); micText = true; micBase = base; $("askStatus").textContent = CHECK_TEXT;
-    } catch { if (gen !== sendGen) return; if (GeminiAI.voice() === "groq") { $("askStatus").textContent = "Whisper не ответил. Попробуй ещё раз (подробности в «Журнале голоса»)."; return; } setAskVoice(wav); $("askStatus").textContent = "Текст не получился. Голосовое приложено: нажми «Отправить»."; }
+      if (!dictEdited) { $("askText").value = (base+" "+text).trim(); fitText(); }
+      previewText = null; micText = true; micBase = base; $("askStatus").textContent = CHECK_TEXT;
+    } catch {
+      if (!current()) return;
+      if (GeminiAI.voice() === "groq") { $("askStatus").textContent = "Whisper не ответил. Попробуй ещё раз (подробности в «Журнале голоса»)."; return; }
+      previewText = null; setAskVoice(wav); $("askStatus").textContent = "Текст не получился. Голосовое приложено: нажми «Отправить».";
+    } finally { if (speechCtl === ctl) { speechCtl = null; $("micCancel").hidden = true; } }
   });
   // the phone's words plus the recording: Gemini checks the words against what was really said
-  d.onFinal(({text, audio}) => { if (dictGen !== sendGen) return; $("askText").value = (dictBase+text).trim(); fitText(); if (audio) setAskVoice(audio); micBase = dictBase; micText = true; });
+  d.onFinal(({text, audio}) => {
+    if (!$("askSheet").open) return;
+    if (!dictEdited) { $("askText").value = (dictBase+text).trim(); fitText(); if (audio) setAskVoice(audio); }
+    previewText = null; micBase = dictBase; micText = true; $("askStatus").textContent = CHECK_TEXT;
+  });
   d.onState(({state,reason}) => {
-    $("micBtn").setAttribute("aria-pressed", state!=="idle"); if (state==="starting") { dictBase = $("askText").value.trim(); dictGen = sendGen; }
-    $("micCancel").hidden = state!=="listening"; clearInterval(recTimer);
+    if (!$("askSheet").open) return;
+    $("micBtn").setAttribute("aria-pressed", state!=="idle");
+    if (state==="starting") { dictBase = $("askText").value.trim(); dictEdited = false; previewText = null; $("askStatus").textContent = "Включаю микрофон…"; }
+    $("micCancel").hidden = state==="idle"; clearInterval(recTimer);
     if (state==="listening") { const from = Date.now(); const tick = () => { const n = Math.floor((Date.now()-from)/1000); $("askStatus").textContent = switchNote+"Записываю 0:"+String(Math.min(n,59)).padStart(2,"0")+". Нажми на микрофон, чтобы остановить."; }; tick(); recTimer = setInterval(tick, 500); }
     if (state==="processing") $("askStatus").textContent = "Распознаю речь…";
     $("sendBtn").dataset.mic = state;
@@ -1128,20 +1275,24 @@ function wireDictation(d){
     if (state==="idle") { $("askStatus").textContent = reason === "done" && micText ? CHECK_TEXT : MIC_ERR[reason] || ""; }
   });
 }
-function feedVocab(){ try { const names = new Set(); for (let n=0;n<14;n++) items(shift(today,-n)).forEach(x => names.add(x.name)); products().slice(0,60).forEach(x => names.add(x.name)); GeminiAI.setVocab?.([...names].filter(Boolean)); } catch {} }
-$("micBtn").onclick = () => { feedVocab(); dictGen = sendGen;
+function feedVocab(){ try { if (!sample && GeminiAI.groqKey?.()) { GeminiAI.setVocab([]); return; } const names = new Set(); for (let n=0;n<14;n++) items(shift(today,-n)).forEach(x => names.add(x.name)); products().slice(0,60).forEach(x => names.add(x.name)); GeminiAI.setVocab?.([...names].filter(Boolean)); } catch {} }
+$("micBtn").onclick = () => { feedVocab();
   // the phone's own keyboard dictation: the button only brings up the keyboard
-  if (GeminiAI.voice() === "groq" && !GeminiAI.groqKey()) { $("askStatus").textContent = "Для режима Groq нужен ключ: вставь его в настройках AI, в блоке Groq."; return; }
+  if (GeminiAI.voice() === "groq" && !GeminiAI.groqKey()) { $("askStatus").textContent = MIC_ERR.no_groq_key; return; }
   if (GeminiAI.voice() === "keyboard") { focusTyping(); $("askStatus").textContent = "Нажми на значок микрофона на клавиатуре и говори. Потом нажми «Отправить»."; return; }
   if (!dictation) { $("askText").focus(); $("askStatus").textContent = KEYBOARD_MIC; return; }
+  if (speechCtl) return;
   if (dictation.active()) dictation.stop().catch(()=>{});
   else dictation.start().catch(e => { if (MIC_ERR[e.code]) $("askStatus").textContent = MIC_ERR[e.code]; });
 };
 $("askBtn").onclick = () => openAdd();
+$("askCatalog").onclick = () => { closeAsk(); show("catalog"); };
 document.querySelectorAll("[data-ask-meal]").forEach(b => b.onclick = () => setAskMeal(b.dataset.askMeal));
-$("askScan").onclick = () => { $("askSheet").close(); show("catalog"); startCamera(); };
-$("askClose").onclick = () => $("askSheet").close();
-$("askSheet").addEventListener("close", () => { dictation?.cancel(); $("askText").blur(); });
+$("askScan").onclick = () => { closeAsk(); show("catalog"); startCamera(); };
+$("askClose").onclick = closeAsk;
+$("askSheet").addEventListener("cancel", () => { cancelSpeech(); cancelGroqChat(); });
+$("askSheet").addEventListener("close", () => { if (!$("askSheet").open) { cancelSpeech(); cancelGroqChat(); $("askText").blur(); } });
+window.addEventListener("pagehide", () => { cancelSpeech(); cancelGroqChat(); });
 // after the keyboard goes away iOS can leave the page shifted, with a dark strip under the sheet: put the view back
 const resetView = () => { if (document.body.classList.contains("locked")) setTimeout(() => { scrollTo(0, 0); }, 60); };
 $("askText").addEventListener("blur", resetView);
@@ -1187,10 +1338,10 @@ $("sendBtn").onclick = () => send();
     e.preventDefault();
   }, {passive:false});
 }
-$("askText").addEventListener("input", () => { if (!$("askText").value.trim()) micText = false; });
+$("askText").addEventListener("input", () => { if (dictation?.active() || speechCtl) dictEdited = true; if (!$("askText").value.trim()) micText = false; });
 function setAskVoice(v){ askVoice = v; $("askVoice").hidden = !v; }
 $("askVoiceDel").onclick = () => setAskVoice(null);
-$("micCancel").onclick = () => dictation?.cancel();
+$("micCancel").onclick = cancelSpeech;
 // a sheet can be pulled down by its top strip (the grabber and the title) to close it
 function swipeClose(dlg){
   let y0 = null, dy = 0, t0 = 0;
@@ -1210,7 +1361,7 @@ function swipeClose(dlg){
     const flick = dy > 50 && dy / Math.max(1, Date.now()-t0) > 0.5;
     if (dy > Math.min(160, dlg.offsetHeight*0.25) || flick) {
       dlg.style.transition = "transform .18s ease-in"; dlg.style.transform = "translateY(110%)";
-      setTimeout(() => { if (dlg.open) dlg.close(); reset(); }, 180);
+      setTimeout(() => { if (dlg.open) dlg.id === "askSheet" ? closeAsk() : dlg.close(); reset(); }, 180);
     } else { dlg.style.transition = "transform .2s ease-out"; dlg.style.transform = ""; setTimeout(reset, 220); }
   };
   dlg.addEventListener("touchend", end); dlg.addEventListener("touchcancel", end);
@@ -1279,9 +1430,9 @@ $("netBtn").onclick = searchNet;
 function showKey(){
   const has = !!GeminiAI.key();
   sample = has ? GeminiAI : null; canImages = has;
-  $("keyState").textContent = has ? "Ключ сохранён. AI включён." : "Ключа нет, AI выключен.";
+  $("keyState").textContent = has ? "Ключ Gemini сохранён. AI включён." : "Ключа Gemini нет. Текст и диктовка доступны через Groq.";
   $("keyDel").hidden = !has;
-  document.querySelectorAll(".toKey").forEach(b => b.hidden = has);
+  document.querySelectorAll(".toKey").forEach(b => b.hidden = has || !!GeminiAI.groqKey?.());
 }
 $("keySave").onclick = async () => {
   const typed = $("keyInput").value.replace(/\s/g,"");
@@ -1304,8 +1455,9 @@ $("keySave").onclick = async () => {
 };
 function showGroq(){
   const has = !!GeminiAI.groqKey?.();
-  $("groqState").textContent = has ? "Ключ Groq сохранён." : "Ключа Groq нет.";
+  $("groqState").textContent = has ? "Ключ Groq сохранён. "+(GeminiAI.key() ? "Gemini остаётся основным ассистентом." : "Текст: GPT-OSS. Диктовка: Whisper.") : "Ключа Groq нет.";
   $("groqDel").hidden = !has;
+  showKey();
 }
 $("groqSave").onclick = async () => {
   const typed = $("groqInput").value.replace(/\s/g,"");
@@ -1313,7 +1465,7 @@ $("groqSave").onclick = async () => {
     if (!/^[\x21-\x7e]{20,}$/.test(typed)) { $("groqStatus").textContent = "Это не похоже на ключ. Скопируй его целиком."; return; }
     if (!GeminiAI.setGroqKey(typed)) { $("groqStatus").textContent = "Не удалось сохранить ключ."; return; }
     $("groqInput").value = ""; showGroq();
-    if (GeminiAI.voice() === "keyboard") { GeminiAI.setVoice("groq"); if (typeof paintVoice === "function") paintVoice(); }
+    if (!GeminiAI.key() || GeminiAI.voice() === "keyboard") { GeminiAI.setVoice("groq"); paintVoice(); }
   }
   if (!GeminiAI.groqKey()) { $("groqStatus").textContent = "Вставь ключ в поле."; return; }
   $("groqSave").disabled = true; $("groqStatus").textContent = "Проверяю ключ…";
@@ -1326,7 +1478,7 @@ $("groqSave").onclick = async () => {
 };
 $("groqDel").onclick = () => { GeminiAI.setGroqKey(""); showGroq(); $("groqStatus").textContent = "Ключ Groq удалён."; };
 $("keyDel").onclick = () => { GeminiAI.setKey(""); showKey(); $("keyStatus").textContent = "Ключ удалён."; };
-document.querySelectorAll(".toKey").forEach(b => b.onclick = () => { $("askSheet").close(); $("setDlg").showModal(); setPage("api"); $("keyInput").focus(); });
+document.querySelectorAll(".toKey").forEach(b => b.onclick = () => { closeAsk(); $("setDlg").showModal(); setPage("api"); $("groqCard").scrollIntoView({block:"start"}); });
 $("setBtn").onclick = () => { setPage("menu"); $("setDlg").showModal(); };
 $("navGear").onclick = () => $("setBtn").click();
 $("setClose").onclick = () => $("setDlg").close();
@@ -1380,7 +1532,7 @@ function paintMenu(){
   $("navProfileSub").textContent = name || "Имя, рост, вес";
   $("navGoalSub").textContent = g.kcal+" ккал · Б "+g.p+" · Ж "+g.f+" · У "+g.c;
   $("navThemeSub").textContent = THEMES[themeNow()];
-  $("navApiSub").textContent = GeminiAI.key() ? "Ключ сохранён" : "Ключ не введён";
+  $("navApiSub").textContent = GeminiAI.key() ? "Gemini включён" : GeminiAI.groqKey?.() ? "Текст и диктовка через Groq" : "Ключ не введён";
   $("navMemorySub").textContent = memory().length ? "Запомнено: "+memory().length : "Пока пусто";
   $("navSyncSub").textContent = RationSync.config().on ? "Включена" : "Выключена";
   $("navDataSub").textContent = "Сохранить или восстановить дневник";
@@ -1408,9 +1560,9 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  $("screenInfo").textContent = "Версия 55";
+  $("screenInfo").textContent = "Версия 58";
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
-  if (!GeminiAI.appleSpeech()) $("voiceNote").textContent = "На этом телефоне распознавание Apple в приложении недоступно, работает запись через Gemini.";
+  if (!GeminiAI.appleSpeech() && !$("voiceNote").textContent.includes("Apple здесь недоступен.")) $("voiceNote").textContent += " Apple здесь недоступен.";
 }
 document.querySelectorAll("[data-voice]").forEach(b => b.onclick = () => { GeminiAI.setVoice(b.dataset.voice); paintVoice(); });
 function paintMemory(){
