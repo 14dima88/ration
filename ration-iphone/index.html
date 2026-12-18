@@ -329,28 +329,102 @@ img,a{-webkit-user-drag:none}
 .dlabel label{gap:4px;font-size:12px}
 .dlabel input{min-height:44px;padding:6px}
 #askLabelManual[hidden]{display:none}
-/* A quiet glass frame for actions only; calories, foods and draft remain on solid surfaces. */
-:root{--meal-sheet:rgba(24,26,33,.93);--meal-composer:rgba(151,156,171,.11)}
-:root[data-theme="light"]{--meal-sheet:rgba(255,255,255,.94);--meal-composer:rgba(40,40,70,.055)}
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--meal-sheet:rgba(255,255,255,.94);--meal-composer:rgba(40,40,70,.055)}}
-nav>div.glass{-webkit-backdrop-filter:blur(16px) saturate(145%);backdrop-filter:blur(16px) saturate(145%)}
-#askSheet[open]{background:var(--card)}
-#askSheet #composer{border-radius:20px;background:var(--meal-composer);box-shadow:inset 0 0 0 1px var(--glassline);padding:4px}
+/* v61: a compact daily ledger with Ration's own palette and controls. */
+:root{--bg:#111813;--card:#1a231d;--card2:#243028;--ink:#f2f7f3;--mute:#a9bcad;--line:#35453a;--sel:#284132;--hi:#9ee0b6;--accent:#8bd8a7;--accent2:#a9e3be;--on:#102419;--bar:#17221b;--p:#91d7bb;--f:#e6bc76;--c:#a6c8ef;--surface-accent:#22382a;--bad:#ffa49d;--shade:rgba(4,17,9,.24);--good-shadow:rgba(8,19,12,.14);--glassline:#36473c}
+:root[data-theme="light"]{--bg:#f2f5f0;--card:#fff;--card2:#eef3ed;--ink:#18271f;--mute:#4d6253;--line:#dbe5dc;--sel:#e2efe5;--hi:#1f6240;--accent:#286f45;--accent2:#26764b;--on:#fff;--bar:#fff;--p:#257659;--f:#886118;--c:#355f93;--surface-accent:#e5f1e7;--bad:#b7322b;--shade:rgba(13,28,18,.28);--good-shadow:rgba(26,63,38,.06);--glassline:#dbe5dc}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f2f5f0;--card:#fff;--card2:#eef3ed;--ink:#18271f;--mute:#4d6253;--line:#dbe5dc;--sel:#e2efe5;--hi:#1f6240;--accent:#286f45;--accent2:#26764b;--on:#fff;--bar:#fff;--p:#257659;--f:#886118;--c:#355f93;--surface-accent:#e5f1e7;--bad:#b7322b;--shade:rgba(13,28,18,.28);--good-shadow:rgba(26,63,38,.06);--glassline:#dbe5dc}}
+body::before{display:none}
+main{max-width:520px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(88px + env(safe-area-inset-bottom))}
+#topbar{background:var(--card)}
+.card,.list,.meal,.menu{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:none}
+button{border-radius:12px;transition:background-color .12s,filter .12s}
+button:active{transform:none;filter:brightness(.93)}
+button.primary,.avatar,.chips button[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--accent);box-shadow:none;color:var(--on)}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+#view-today{gap:10px;animation:none}
+.diary-top{background:var(--card);border-bottom:1px solid var(--line);margin:-10px -12px 0;padding:10px 12px 7px;min-width:0}
+.diary-brandline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.diary-brand{display:flex;align-items:center;gap:8px;font-size:23px;font-weight:840;letter-spacing:-.04em}
+.diary-brandmark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--surface-accent);color:var(--hi)}
+.diary-brandmark svg,.diary-top button svg,.meal-add svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.diary-top-actions{display:flex;gap:6px}
+.diary-top-action{display:grid;place-items:center;background:var(--card2);color:var(--hi);border-radius:14px}
+.diary-date{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin-top:3px}
+.diary-date h1{font-size:20px;line-height:1.15;text-align:center;letter-spacing:-.02em}
+.diary-date button{width:44px;height:44px;min-height:44px;display:grid;place-items:center;background:transparent;color:var(--hi);padding:0}
+.diary-top .week{gap:2px}
+.diary-top .day{min-height:48px;position:relative;padding:3px 1px 5px;gap:1px;color:var(--mute);border-radius:8px;background:transparent}
+.diary-top .day b{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:none;font-size:13px}
+.diary-top .day[data-logged] b{background:var(--surface-accent);border-color:var(--surface-accent);color:var(--hi)}
+.diary-top .day[aria-pressed="true"] b{background:var(--accent);border-color:var(--accent);color:var(--on);box-shadow:none}
+.diary-top .day[aria-pressed="true"]>span{font-weight:800;color:var(--hi)}
+.diary-top .streak{display:flex;gap:6px;margin:6px 0 0;padding:5px 1px;border:0;background:none;color:var(--mute);border-radius:0;font-size:11.5px}
+.diary-summary{border:1px solid var(--line);border-radius:13px;background:var(--card);padding:9px 10px 8px;min-width:0}
+.diary-numbers{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);align-items:start}
+.diary-numbers .macros{gap:0;align-items:start}
+.diary-numbers .macro,.diary-kcal{min-width:0;text-align:center;align-items:center;justify-content:center;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);font-size:12px;line-height:1.21}
+.diary-numbers .macro b,.diary-kcal b{font-size:19px;letter-spacing:-.025em;font-weight:800;color:var(--ink)}
+.diary-numbers .macro span,.diary-kcal span{color:var(--mute)}
+.diary-numbers .macro .macro-target,.diary-kcal .macro-target{font-size:10.5px;letter-spacing:.005em}
+.diary-kcal{border-right:0}
+.diary-kcal b{color:var(--hi)}
+.diary-progress{height:5px;appearance:none;-webkit-appearance:none;display:block;width:100%;margin:8px 0 4px;overflow:hidden;border:0;border-radius:99px;background:var(--card2);color:var(--accent)}
+.diary-progress::-webkit-progress-bar{background:var(--card2)}
+.diary-progress::-webkit-progress-value{background:var(--accent);border-radius:99px}
+.diary-progress::-moz-progress-bar{background:var(--accent);border-radius:99px}
+.diary-progress[data-over]::-webkit-progress-value{background:var(--bad)}
+.diary-progress[data-over]::-moz-progress-bar{background:var(--bad)}
+.diary-footnote{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;font-size:11px;color:var(--mute)}
+.diary-footnote strong{color:var(--ink)}
+#askBtn.diary-assistant{display:grid;grid-template-columns:36px minmax(0,1fr) 22px;gap:9px;min-height:54px;padding:7px 10px;background:var(--surface-accent);border:1px solid var(--line);border-radius:13px;box-shadow:none;color:var(--hi)}
+#askBtn .ico{width:36px;height:36px;border-radius:11px;background:var(--accent);color:var(--on)}
+#askBtn .ico svg{width:20px;height:20px}
+#askBtn b{font-size:14px}
+#askBtn .small{font-size:11.5px}
+#askBtn .assist-chevron{font-size:23px;justify-self:end;line-height:1}
+#meals{display:flex;flex-direction:column;gap:8px}
+#meals .meal{padding:0;gap:0;border-radius:12px;box-shadow:0 1px 2px var(--good-shadow);overflow:hidden}
+#meals .mealhead{position:relative;display:block}
+#meals .mealtoggle{display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:52px;width:100%;border-radius:0;padding:0;box-shadow:none}
+#meals .mealtoggle:focus-visible{outline-offset:-2px}
+.meal-titleline{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:7px 54px 7px 11px}
+.meal-titleline h2{font-size:16px;line-height:1.25}
+.meal-titleline .mealicon,.meal-titleline .mealicon svg{width:23px;height:23px}
+.meal-energy{min-width:1.8rem;white-space:nowrap;display:flex;align-items:baseline;gap:4px;text-align:right}
+.meal-energy b{font-size:17px;font-weight:830}
+.meal-energy small{font-size:11px;color:var(--mute)}
+.meal-band{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 25px;align-items:center;gap:3px;min-height:31px;padding:4px 11px;border-top:1px solid var(--line);background:var(--card2);color:var(--mute);font-size:11.5px}
+.meal-band span{white-space:nowrap}
+.meal-band .chev{justify-self:center;width:7px;height:7px}
+.meal-empty-chevron{margin-inline:0 4px}
+#meals .meal-add{position:absolute;top:4px;right:4px;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:11px;background:transparent;color:var(--hi);box-shadow:none}
+#meals .meal-add:active{background:var(--surface-accent)}
+#meals .meal-add svg{width:24px;height:24px;stroke-width:2.6}
+.mealitems{padding:2px 11px 3px}
+.mealitems .item{min-height:44px;padding:6px 0;font-size:13px}
+.mealitems .item .small{font-size:11px}
+.mealitems .item:first-child{border-top:0}
+#view-catalog>h1,#view-history>h1{font-size:22px}
+nav.diary-nav{position:fixed;inset:auto 0 0;z-index:4;padding:0 0 env(safe-area-inset-bottom);background:var(--bar);border-top:1px solid var(--line)}
+nav.diary-nav>div{max-width:520px;margin:0 auto;border-radius:0;gap:0;padding:2px max(5px,env(safe-area-inset-right)) 2px max(5px,env(safe-area-inset-left))}
+nav.diary-nav button{min-height:51px;gap:2px;padding:4px 2px;box-shadow:none;border-radius:8px;color:var(--mute);background:transparent;font-size:10.5px}
+nav.diary-nav button[aria-current="page"]{color:var(--hi);background:var(--surface-accent)}
+nav.diary-nav .add-tab{color:var(--hi)}
+nav.diary-nav svg{width:22px;height:22px}
+.toast{bottom:calc(68px + env(safe-area-inset-bottom));background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 12px var(--good-shadow);-webkit-backdrop-filter:none;backdrop-filter:none}
+dialog, #askSheet[open]{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+dialog[open]{box-shadow:0 -8px 26px var(--shade)}
+dialog::backdrop{background:var(--shade);-webkit-backdrop-filter:none;backdrop-filter:none}
+#askSheet #composer{border-radius:15px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);padding:4px}
 #askSheet[data-compact] #composer{padding:1px 3px}
-#askSheet .meal-tools .tool:not(#micBtn){background:linear-gradient(175deg,var(--rim),transparent),var(--card2);box-shadow:inset 0 1px 0 var(--rim)}
+#askSheet .meal-tools .tool:not(#micBtn){background:var(--card2);box-shadow:none}
+#askSheet .meal-tools #micBtn:not([aria-pressed="true"]){background:var(--accent);color:var(--on);box-shadow:none}
 #askSheet .draft{background:var(--card2);border-radius:14px}
+.msg.me{background:var(--surface-accent);color:var(--ink)}
 #askManualQuick{align-self:flex-start;min-height:44px}
 #askSheet button:focus-visible,#askSheet input:focus-visible,#askSheet textarea:focus-visible,#askSheet select:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}
-@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
-  #askSheet[open]{background:var(--meal-sheet);-webkit-backdrop-filter:blur(12px) saturate(130%);backdrop-filter:blur(12px) saturate(130%)}
-}
-@supports not ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
-  nav>div.glass,#askSheet #composer{background:var(--card)}
-}
-@media(prefers-reduced-transparency:reduce){
-  nav>div.glass,#askSheet[open],#askSheet #composer{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
-}
-
+@media (max-width:339px){.diary-top .week{margin-inline:0}.diary-brand{font-size:21px}.diary-date h1{font-size:18px}.meal-titleline{gap:8px}.meal-titleline h2{font-size:15px}}
+@media (orientation:landscape) and (max-height:520px){.diary-top{padding-top:6px}.diary-brandline{min-height:44px}nav.diary-nav button{min-height:45px}}
 </style>
 </head>
 <body>
@@ -360,19 +434,28 @@ nav>div.glass{-webkit-backdrop-filter:blur(16px) saturate(145%);backdrop-filter:
   <div class="banner" id="banner" role="status" hidden></div>
 
   <div class="view" id="view-today">
-    <header><h1 id="dateLabel"></h1><div class="pillbar glass"><button id="prev" aria-label="Предыдущий день">‹</button><button id="next" aria-label="Следующий день">›</button></div><button class="avatar" id="setBtn" hidden aria-label="Настройки"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
-    <div class="week" id="week"></div>
-    <div class="streak small" id="streak" hidden></div>
-    <section class="card summary">
-      <div class="sumtop"><div class="sumtext"><div class="big" id="left"></div><div id="leftLabel"></div><div class="small" id="eaten"></div></div>
-      <div class="gauge"><svg viewBox="0 0 200 200" aria-hidden="true">
-          <defs><linearGradient id="grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent2)"/></linearGradient></defs>
-          <g transform="rotate(135 100 100)"><circle cx="100" cy="100" r="88" stroke="var(--card2)" stroke-dasharray="414.7 600"/><circle id="ring" cx="100" cy="100" r="88"/></g>
-        </svg><span class="gaugeCaption" aria-hidden="true"><b id="gaugePercent"></b><small>от цели</small></span></div></div>
-      <div class="macros" id="macros"></div>
+    <div class="diary-top">
+      <div class="diary-brandline">
+        <div class="diary-brand"><span class="diary-brandmark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 11h14c0 4-2.8 7-7 7s-7-3-7-7Zm4 7-1 2h8l-1-2m-4-10c.2-2 1.8-3.5 4-4-.2 2-1.6 3.5-4 4Z"/></svg></span>Рацион</div>
+        <div class="diary-top-actions">
+          <button class="round diary-top-action" id="diarySearch" aria-label="Поиск продуктов"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg></button>
+          <button class="round diary-top-action" id="diaryHistory" aria-label="Открыть историю питания"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 4v4m8-4v4M4 10h16m-11 5h.01m3 0h.01m3 0h.01"/></svg></button>
+        </div><button class="avatar" id="setBtn" hidden aria-label="Настройки"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      </div>
+      <header class="diary-date"><button id="prev" aria-label="Предыдущий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h1 id="dateLabel"></h1><button id="next" aria-label="Следующий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></header>
+      <div class="week" id="week" role="group" aria-label="Ближайшие дни"></div>
+      <div class="streak small" id="streak" hidden></div>
+    </div>
+    <section class="diary-summary" aria-label="Итого за день">
+      <div class="diary-numbers">
+        <div class="macros" id="macros"></div>
+        <div class="diary-kcal"><span>Калории</span><b id="eatenValue"></b><span class="macro-target" id="kcalTarget"></span></div>
+      </div>
+      <progress class="diary-progress" id="calorieProgress" aria-label="Дневная цель по калориям"></progress>
+      <div class="diary-footnote"><span id="eaten"></span><span><strong id="left"></strong> <span id="leftLabel"></span></span></div>
     </section>
-    <button class="ask" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span><span><b>AI-ассистент</b><div class="small">Голосом, фото или текстом</div></span></button>
-    <div id="meals" style="display:flex;flex-direction:column;gap:10px"></div>
+    <button class="ask diary-assistant" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span><span><b>AI-ассистент</b><div class="small">Голос, фото или текст</div></span><span class="assist-chevron" aria-hidden="true">›</span></button>
+    <div id="meals" aria-label="Приёмы пищи"></div>
   </div>
 
   <div class="view" id="view-catalog" hidden>
@@ -401,11 +484,11 @@ nav>div.glass{-webkit-backdrop-filter:blur(16px) saturate(145%);backdrop-filter:
   </div>
 </main>
 
-<nav aria-label="Разделы"><div class="glass">
-  <button data-view="today" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Дневник</button>
-  <button data-view="catalog"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 5v14M11 5v14M15 5v14M20 5v14"/></svg>Каталог</button>
-  <button class="fab" id="addBtn" aria-label="Добавить еду"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button data-view="history"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>История</button>
+<nav class="diary-nav" aria-label="Разделы"><div>
+  <button data-view="catalog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>Каталог</button>
+  <button data-view="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>История</button>
+  <button data-view="today" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a3 3 0 0 0-3-2H4V4Zm16 0h-6a2 2 0 0 0-2 2v14a3 3 0 0 1 3-2h5V4Z"/></svg>Дневник</button>
+  <button class="add-tab" id="addBtn" aria-label="Добавить еду"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>Помощник</button>
   <button id="navGear" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Настройки</button>
   <button id="goalBtn" hidden aria-hidden="true"></button>
 </div></nav>
@@ -670,6 +753,7 @@ function offerAskSetup(message, label=false){
 let toastTimer;
 function toast(msg){ $("toast").textContent = msg; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(()=>$("toast").hidden=true, 2500); }
 
+const displayAmount = x => String(r1(num(x))).replace(".",",");
 function render(){
   const g = goal(), list = items(sel), t = total(list);
   $("dateLabel").textContent = (sel===today ? "Сегодня" : sel===shift(today,-1) ? "Вчера" : new Date(sel+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long"}));
@@ -678,17 +762,16 @@ function render(){
   $("left").textContent = Math.abs(left);
   $("leftLabel").textContent = left >= 0 ? "ккал осталось" : "ккал сверх цели";
   $("eaten").textContent = "съедено "+r0(t.kcal)+" из "+g.kcal;
-  const fraction = t.kcal/(g.kcal||1), pct = Math.round(fraction*100);
-  $("gaugePercent").textContent = pct > 999 ? "999+%" : pct+"%";
-  const part = Math.min(1, fraction);
-  $("ring").style.strokeDasharray = (414.7*part)+" 600";
-  $("ring").style.visibility = part ? "visible" : "hidden";
-  $("ring").style.stroke = left < -100 ? "var(--bad)" : "url(#grad)";
-  $("macros").replaceChildren(...[["Белки","p"],["Жиры","f"],["Углеводы","c"]].map(([name,k]) => {
-    const ring = el("i");
-    ring.style.setProperty("--part", Math.min(100, t[k]/(g[k]||1)*100)+"%"); ring.style.setProperty("--col", "var(--"+k+")");
-    return el("div",{className:"macro"}, el("div",{textContent:name}), ring, el("div",{}, el("b",{textContent:r0(t[k])}), el("span",{className:"small",textContent:" / "+g[k]+" г"})));
-  }));
+  $("eatenValue").textContent = r0(t.kcal);
+  $("kcalTarget").textContent = "цель "+g.kcal;
+  const progress = $("calorieProgress");
+  progress.max = g.kcal;
+  progress.value = Math.min(t.kcal,g.kcal);
+  progress.toggleAttribute("data-over",left<0);
+  progress.setAttribute("aria-valuetext",r0(t.kcal)+" из "+g.kcal+" ккал"+(left<0?", выше цели":""));
+  $("macros").replaceChildren(...[["Белки","p"],["Жиры","f"],["Углеводы","c"]].map(([name,k]) =>
+    el("div",{className:"macro"},el("span",{textContent:name}),el("b",{textContent:displayAmount(t[k])}),
+      el("span",{className:"macro-target",textContent:"из "+g[k]+" г"}))));
   $("meals").replaceChildren(...MEALS.map(([m,name]) => {
     const own = list.filter(i => i.meal===m), ico = el("span",{className:"mealicon"}), open = openMeals.has(m);
     ico.innerHTML = '<svg viewBox="0 0 24 24">'+ICONS[m]+'</svg>'; // fixed icons only
@@ -702,12 +785,19 @@ function render(){
         if (!open) active.closest(".meal").querySelector(".mealitems").classList.add("reveal");
         if (hadFocus) active.focus({preventScroll:true});
       }},
-      ico, el("span",{}, el("h2",{textContent:name}), el("div",{className:"small",textContent: own.length ? r0(sum.kcal)+" ккал · Б "+r0(sum.p)+" · Ж "+r0(sum.f)+" · У "+r0(sum.c) : ""})), el("i",{className:"chev"}));
-    toggle.setAttribute("aria-expanded", open); toggle.dataset.meal = m;
-    const plus = el("button",{className:"plus",textContent:"+",onclick:()=>openAdd(m)}); plus.setAttribute("aria-label","Добавить: "+name);
+      el("div",{className:"meal-titleline"},ico,el("h2",{textContent:name}),own.length
+        ? el("div",{className:"meal-energy"},el("b",{textContent:r0(sum.kcal)}),el("small",{textContent:"ккал"}))
+        : el("i",{className:"chev meal-empty-chevron",ariaHidden:"true"})));
+    if (own.length) toggle.append(el("div",{className:"meal-band"},
+      ...[["Б","p"],["Ж","f"],["У","c"]].map(([label,k])=>el("span",{textContent:label+" "+displayAmount(sum[k])+" г"})),
+      el("i",{className:"chev",ariaHidden:"true"})));
+    toggle.setAttribute("aria-expanded",open); toggle.dataset.meal=m;
+    const plus = el("button",{className:"meal-add",onclick:()=>openAdd(m)});
+    plus.setAttribute("aria-label","Добавить: "+name);
+    plus.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'; // fixed icon only
     const body = el("div",{className:"mealitems",hidden:!open});
     for (const i of own) body.append(el("button",{className:"item",onclick:()=>openEdit(i.id)},
-      el("span",{}, String(i.name), el("div",{className:"small",textContent:r0(num(i.g))+" г · Б "+r1(num(i.p))+" · Ж "+r1(num(i.f))+" · У "+r1(num(i.c))})),
+      el("span",{}, String(i.name), el("div",{className:"small",textContent:displayAmount(i.g)+" г · Б "+displayAmount(i.p)+" · Ж "+displayAmount(i.f)+" · У "+displayAmount(i.c)})),
       el("b",{textContent:r0(num(i.kcal))})));
     if (!own.length) body.append(el("div",{className:"item small",textContent:"Пока пусто. Нажми «+», чтобы добавить."}));
     return el("section",{className:"card meal"}, el("div",{className:"mealhead"}, toggle, plus), body);
@@ -717,15 +807,16 @@ function render(){
   $("streak").hidden = run < 2;
   $("streak").replaceChildren(el("b",{textContent:run+" 🔥"}), el("span",{textContent:"Записываешь еду без перерыва: "+run+" дн."}));
   const p_ = store.profile || {};
-  const days = [...Array(7)].map((_,n) => shift(today, n-6));
-  $("week").replaceChildren(...days.map(d => {
-    const k = total(items(d)).kcal, date = new Date(d+"T12:00:00"), num_ = el("b",{textContent:date.getDate()});
-    num_.style.setProperty("--part", Math.min(100,k/(g.kcal||1)*100)+"%");
+  const end = sel < shift(today,-6) ? sel : today;
+  const days = [...Array(7)].map((_,n)=>shift(end,n-6));
+  $("week").replaceChildren(...days.map(d=>{
+    const logged=items(d).length>0,date=new Date(d+"T12:00:00"),num_=el("b",{textContent:date.getDate()});
     const b = el("button",{className:"day",onclick:e=>{
       const hadFocus = document.activeElement === e.currentTarget; sel=d;render();
       if (hadFocus) $("week").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
-    }}, el("span",{textContent:date.toLocaleDateString("ru-RU",{weekday:"short"})}), num_);
-    b.setAttribute("aria-label", date.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric"}));
+    }},num_,el("span",{textContent:date.toLocaleDateString("ru-RU",{weekday:"short"})}));
+    b.toggleAttribute("data-logged",logged);
+    b.setAttribute("aria-label", date.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+(logged?", есть записи":""));
     if (d===today) b.setAttribute("aria-current","date");
     b.setAttribute("aria-pressed", d===sel); return b;
   }));
@@ -1498,6 +1589,8 @@ $("micBtn").onclick = () => { feedVocab();
   else dictation.start().catch(e => { if (MIC_ERR[e.code]) $("askStatus").textContent = MIC_ERR[e.code]; });
 };
 $("askBtn").onclick = () => openAdd();
+$("diarySearch").onclick = () => { addMeal=null; $("search").value=""; renderCatalog(); show("catalog"); };
+$("diaryHistory").onclick = () => { addMeal=null; show("history"); };
 $("askCatalog").onclick = () => { closeAsk(); sel=askDay; $("search").value=""; renderCatalog(); show("catalog"); };
 $("askManualQuick").onclick = $("askLabelManual").onclick = () => {
   const weight = spokenGrams($("askText").value) || askManualPortion || 100;
@@ -1804,7 +1897,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  $("screenInfo").textContent = "Версия 60";
+  $("screenInfo").textContent = "Версия 61";
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech() && !$("voiceNote").textContent.includes("Apple здесь недоступен.")) $("voiceNote").textContent += " Apple здесь недоступен.";
 }
