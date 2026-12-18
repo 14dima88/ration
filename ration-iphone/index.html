@@ -626,6 +626,70 @@ nav.diary-nav button[aria-current="page"] svg{color:var(--v65-glyph)}
 .diary-progress:not([data-over])::-moz-progress-bar{background:var(--v65-day)}
 .diary-numbers .macro span,.diary-details .diary-footnote,#meals .log-macros{color:var(--v65-secondary)}
 
+
+/* v66: the two entry surfaces sit above the diary, without changing its layout. */
+#mealEntryDlg{
+ --entry-panel:#101b2c;--entry-neutral:#343d4e;--entry-gold:#786003;--entry-caption:#edf3ff;
+ position:fixed;inset:auto 0 max(7px,calc(env(safe-area-inset-bottom) - 13px));width:min(calc(100% - 16px),470px);
+ max-width:none;max-height:calc(100dvh - env(safe-area-inset-top) - 12px);margin:0 auto;padding:7px 14px 15px;
+ border:0;border-radius:33px;background:var(--entry-panel);color:var(--entry-caption);
+}
+:root[data-theme="light"] #mealEntryDlg{--entry-panel:#fff;--entry-neutral:#e9edf4;--entry-gold:#836200;--entry-caption:#1b2230}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) #mealEntryDlg{--entry-panel:#fff;--entry-neutral:#e9edf4;--entry-gold:#836200;--entry-caption:#1b2230}}
+#mealEntryDlg::before{display:none}
+#mealEntryDlg[open]{box-shadow:0 12px 30px rgba(0,0,0,.24);animation:up .18s ease-out}
+#mealEntryDlg::backdrop{background:rgba(0,0,0,.53)}
+#mealEntryDlg>div{gap:7px}
+.meal-entry-head{min-height:44px;display:grid;grid-template-columns:1fr 44px;align-items:center}
+.meal-entry-context{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:40px;padding-left:44px;text-align:center}
+.meal-entry-grab{width:32px;height:4px;margin:0 auto;border-radius:99px;background:currentColor;opacity:.34}
+#mealEntryLabel{font-size:13px;font-weight:650;line-height:1.2}
+#mealEntryClose{color:inherit;background:transparent;font-size:19px}
+.meal-entry-stack{display:flex;flex-direction:column;gap:14px}
+#mealEntryDlg svg,#camDlg svg{width:25px;height:25px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mealEntryDlg .meal-entry-search{display:flex;align-items:center;justify-content:flex-start;gap:13px;min-height:52px;padding:8px 17px;border-radius:999px;background:var(--entry-neutral);color:inherit;font-size:15px;text-align:left}
+#mealEntryDlg .meal-entry-recent{justify-content:center;border-radius:17px}
+.meal-entry-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#mealEntryDlg .meal-entry-tile{min-width:0;min-height:44px;padding:0;display:grid;grid-template-rows:54px auto;align-content:start;gap:6px;border-radius:17px;background:transparent;color:inherit;text-align:center;font-size:12px;font-weight:570;line-height:1.18}
+.meal-entry-icon{display:grid;place-items:center;min-height:44px;border-radius:17px;background:var(--entry-gold);color:#fff}
+#mealEntryBarcode .meal-entry-icon{background:#465165}
+#mealEntryRecentList{display:grid;gap:5px}
+#mealEntryRecentList button,#mealEntryBack{background:var(--entry-neutral);color:inherit;border-radius:14px;text-align:left}
+#mealEntryDlg button:focus-visible,#camDlg button:focus-visible,#camDlg input:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+#camDlg{
+ position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;
+ padding:calc(4px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ border:0;border-radius:0;background:#08121f;color:#f2f6fe;color-scheme:dark;
+}
+#camDlg::before{display:none}
+#camDlg[open]{animation:up .16s ease-out;box-shadow:none}
+#camDlg>div{max-width:560px;margin:0 auto;gap:12px}
+#camDlg .cam-top{justify-content:space-between}
+#camDlg .cam-top button,#camDlg .cam-modes{background:#252f3e;color:#f2f6fe;box-shadow:inset 0 0 0 1px rgba(224,236,255,.13)}
+#camClose{min-height:44px}
+#camKeyboard{min-height:44px;border-radius:999px;padding:7px 16px}
+.cam-heading{text-align:center}
+.cam-heading h2{font-size:20px;letter-spacing:-.02em}
+.cam-heading p{margin:4px 0 0;font-size:13px;color:#dbe4f3;line-height:1.28}
+#camPreview{position:relative;align-self:center;width:min(calc(100% + 24px),460px);aspect-ratio:1;background:#0d1928;overflow:hidden}
+#camPreview::after{content:"";position:absolute;left:14%;right:14%;top:50%;height:2px;border-radius:99px;background:#ff8b93;pointer-events:none}
+#camDlg #video{display:block;width:100%;height:100%;aspect-ratio:auto;max-height:none;object-fit:cover;border-radius:0;background:#0d1928}
+#camManual{display:grid;gap:9px;max-width:410px;width:100%;margin:4px auto}
+#camManual label,#camStatus{color:#dbe4f3}
+#camCode{background:#121f30;border-color:#53617a;color:#fff}
+#camDlg .cam-modes{align-self:center;display:grid;grid-template-columns:repeat(2,minmax(53px,1fr));padding:2px;border-radius:999px}
+#camDlg .cam-modes button{min-width:53px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:999px;background:transparent;color:#dbe4f3}
+#camDlg .cam-modes button[aria-pressed="true"]{background:#dbe4f3;color:#0b1524}
+#camStatus{text-align:center;margin:0 3px}
+@media(max-height:500px){
+ #mealEntryDlg>div{gap:3px}
+ .meal-entry-stack{gap:8px}
+ #mealEntryDlg .meal-entry-search{min-height:46px}
+ #mealEntryDlg .meal-entry-tile{grid-template-rows:44px auto}
+ #camDlg>div{gap:6px}
+ #camPreview{width:min(100%,max(116px,calc(100dvh - 194px)))}
+ .cam-heading h2{font-size:17px}
+}
 </style>
 </head>
 <body>
@@ -698,6 +762,25 @@ nav.diary-nav button[aria-current="page"] svg{color:var(--v65-glyph)}
 </div></nav>
 <div class="toast" id="toast" role="status" hidden></div>
 
+<dialog id="mealEntryDlg" aria-label="Добавить еду: способы записи"><div>
+  <div class="meal-entry-head"><div class="meal-entry-context"><span class="meal-entry-grab" aria-hidden="true"></span><strong id="mealEntryLabel"></strong></div><button id="mealEntryClose" type="button" class="round" aria-label="Закрыть способы записи">✕</button></div>
+  <section id="mealEntryActions" class="meal-entry-stack">
+    <button id="mealEntrySearch" class="meal-entry-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.1"/><path d="m15.1 15.1 5 5"/></svg><span>Искать продукты</span></button>
+    <div class="meal-entry-tiles" role="group" aria-label="Другие способы">
+      <button id="mealEntryBarcode" class="meal-entry-tile"><span class="meal-entry-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H4v4m13-4h3v4M7 21H4v-4m13 4h3v-4M7 7v10m3-10v10m3-10v10m4-10v10"/></svg></span><span>Штрихкод</span></button>
+      <button id="mealEntryPhoto" class="meal-entry-tile"><span class="meal-entry-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 10v7.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2H8l1.5-2h5L16 6h1.2"/><circle cx="11.5" cy="12.5" r="3.1"/><path d="M19 3v5m-2.5-2.5h5"/></svg></span><span>Фото еды</span></button>
+      <button id="mealEntryVoice" class="meal-entry-tile"><span class="meal-entry-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m6.8-18v4m-2-2h4M5 5v3M3.5 6.5h3"/></svg></span><span>Голос</span></button>
+    </div>
+    <button id="mealEntryRecent" class="meal-entry-search meal-entry-recent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h11a2 2 0 0 1 2 2v13H7a3 3 0 0 1 0-6h12M6.5 4A2.5 2.5 0 0 0 4 6.5V16m5-7h6"/></svg><span>Недавние продукты</span></button>
+  </section>
+  <section id="mealEntryRecentPane" class="meal-entry-stack" hidden>
+    <button id="mealEntryBack" class="fit">‹ К способам записи</button>
+    <div id="mealEntryRecentList"></div>
+    <p id="mealEntryEmpty" class="small" hidden>Тут появятся продукты, которые ты добавлял в дневник.</p>
+    <button id="mealEntryRecentSearch" class="meal-entry-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.1"/><path d="m15.1 15.1 5 5"/></svg><span>Открыть каталог</span></button>
+  </section>
+</div></dialog>
+
 <dialog id="askSheet" aria-label="Добавить еду"><div>
   <div class="row"><div><h2>Добавить еду</h2><p class="small" id="askEntryContext"></p></div>
     <button class="fit round" id="askKeyboardDown" aria-label="Скрыть клавиатуру" hidden>⌄</button>
@@ -725,10 +808,15 @@ nav.diary-nav button[aria-current="page"] svg{color:var(--v65-glyph)}
 </div></dialog>
 
 <dialog id="camDlg" aria-label="Сканер"><div>
-  <h2>Наведи на штрихкод</h2>
-  <video id="video" playsinline muted></video>
+  <header class="cam-top"><button id="camClose" class="round" aria-label="Закрыть сканер">✕</button><button id="camKeyboard" aria-controls="camManual" aria-expanded="false">Клавиатура</button></header>
+  <div class="cam-heading"><h2>Сканировать штрихкод</h2><p id="camHint">Расположи красную линию поперёк штрихкода.</p></div>
+  <div id="camPreview"><video id="video" playsinline muted></video></div>
+  <form id="camManual" hidden><label>Цифры под штрихкодом<input id="camCode" type="text" inputmode="numeric" enterkeyhint="search" maxlength="24" autocomplete="off"></label><button class="primary" type="submit">Найти продукт</button></form>
+  <div class="cam-modes" role="group" aria-label="Режим сканера">
+    <button id="camPhotoMode" aria-label="Штрихкод с фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 10v7.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2H8l1.5-2h5L16 6h1.2"/><circle cx="11.5" cy="12.5" r="3.1"/><path d="M19 3v5m-2.5-2.5h5"/></svg></button>
+    <button id="camLiveMode" aria-label="Камера штрихкода" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H4v4m13-4h3v4M7 21H4v-4m13 4h3v-4M7 7v10m3-10v10m3-10v10m4-10v10"/></svg></button>
+  </div>
   <div class="small" id="camStatus" role="status"></div>
-  <button id="camClose">Закрыть</button>
 </div></dialog>
 
 <dialog id="setDlg" aria-label="Настройки"><div>
@@ -923,8 +1011,8 @@ const mealByHour = () => { const h = new Date().getHours(); return h<11 ? "break
 let addMeal = null;   // the meal chosen for what is being added
 let askDay = null, askManualPortion = 0;
 function setAskMeal(m){ addMeal = m; document.querySelectorAll("[data-ask-meal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.askMeal === m)); }
-function openAdd(m){
-  askDay = sel; askManualPortion = 0;
+function openAdd(m, day=sel){
+  askDay = day; askManualPortion = 0;
   setAskMeal(m || mealByHour());
   $("askEntryContext").textContent = "Запись: " + dayName(askDay);
   $("askKey").hidden = true;
@@ -935,10 +1023,10 @@ function openAdd(m){
   updateAskViewport();
   $("chat").scrollTop = $("askRecents").hidden ? $("chat").scrollHeight : 0;
 }
-function renderAskRecents(){
+function recentEntryProducts(day){
   const unique = new Map(), currentCatalog = new Map(products().slice().reverse().map(x=>[String(x.name||"").toLowerCase(),x]));
   for (let n=0; n<14 && unique.size<3; n++) {
-    for (const e of [...items(shift(askDay,-n))].reverse()) {
+    for (const e of [...items(shift(day,-n))].reverse()) {
       if (unique.size>=3) break;
       const name = String(e.name||"").trim(), k = name.toLowerCase(), g = num(e.g);
       if (!name || !g || unique.has(k)) continue;
@@ -946,11 +1034,77 @@ function renderAskRecents(){
       unique.set(k,{...product,name,portion:g,fromRecent:true});
     }
   }
-  $("askRecentList").replaceChildren(...Array.from(unique.values(),x=>el("button",{
+  return [...unique.values()];
+}
+function renderAskRecents(){
+  const recent = recentEntryProducts(askDay);
+  $("askRecentList").replaceChildren(...recent.map(x=>el("button",{
     textContent:x.name, ariaLabel:"Недавнее: "+x.name, onclick:()=>{closeAsk(); sel=askDay; openUse(x);}
   })));
-  $("askRecents").hidden = !unique.size;
+  $("askRecents").hidden = !recent.length;
 }
+let mealEntry = null;
+const entryDlg = $("mealEntryDlg");
+function openMealEntry(meal, opener){
+  mealEntry={day:sel,meal,opener};
+  entryDlg.returnValue="";
+  $("mealEntryLabel").textContent=MEALS.find(([v])=>v===meal)?.[1]+" · "+dayName(sel);
+  $("mealEntryActions").hidden=false;
+  $("mealEntryRecentPane").hidden=true;
+  entryDlg.showModal();
+  entryDlg.scrollTop=0;
+}
+function chooseMealEntry(route){
+  if (!mealEntry || !entryDlg.open) return null;
+  const context=mealEntry;
+  entryDlg.close(route);
+  sel=context.day;
+  setAskMeal(context.meal);
+  return context;
+}
+function entryCatalog(route){
+  if (!chooseMealEntry(route)) return false;
+  $("search").value=""; renderCatalog(); show("catalog");
+  if (lockY!==null) { lockY=0; document.body.style.top="0px"; }
+  return true;
+}
+$("mealEntrySearch").onclick=()=>entryCatalog("search");
+$("mealEntryRecentSearch").onclick=()=>entryCatalog("recent-search");
+$("mealEntryBarcode").onclick=()=>{ if (entryCatalog("barcode")) startCamera(); };
+$("mealEntryVoice").onclick=()=>{ const c=chooseMealEntry("voice"); if (c) openAdd(c.meal,c.day); };
+$("mealEntryPhoto").onclick=()=>{
+  const c=chooseMealEntry("photo"); if (!c) return;
+  openAdd(c.meal,c.day);
+  // Stay within the original click: iOS may reject a picker opened by a timer or awaited action.
+  $("askCam").click();
+};
+$("mealEntryRecent").onclick=()=>{
+  if (!mealEntry) return;
+  const list=recentEntryProducts(mealEntry.day);
+  $("mealEntryRecentList").replaceChildren(...list.map(x=>el("button",{
+    textContent:x.name+" · "+displayAmount(x.portion)+" г",ariaLabel:"Недавнее: "+x.name,onclick:()=>{ if (chooseMealEntry("recent")) openUse(x); }
+  })));
+  $("mealEntryEmpty").hidden=!!list.length;
+  $("mealEntryActions").hidden=true; $("mealEntryRecentPane").hidden=false;
+  $("mealEntryBack").focus({preventScroll:true}); entryDlg.scrollTop=0;
+};
+$("mealEntryBack").onclick=()=>{
+  $("mealEntryActions").hidden=false; $("mealEntryRecentPane").hidden=true;
+  $("mealEntryRecent").focus({preventScroll:true}); entryDlg.scrollTop=0;
+};
+$("mealEntryClose").onclick=()=>entryDlg.close();
+entryDlg.addEventListener("click", e=>{
+  if (e.target!==entryDlg) return;
+  const b=entryDlg.getBoundingClientRect(); if (e.clientX<b.left || e.clientX>b.right || e.clientY<b.top || e.clientY>b.bottom) entryDlg.close();
+});
+entryDlg.addEventListener("close", ()=>{
+  if (entryDlg.open) return;
+  const saved=mealEntry; mealEntry=null;
+  if (!entryDlg.returnValue && saved && !document.querySelector("dialog[open]")){
+    const opener=saved.opener.isConnected?saved.opener:$("meals").querySelector('[data-meal="'+saved.meal+'"]')?.closest(".meal")?.querySelector(".meal-add");
+    opener?.focus({preventScroll:true});
+  }
+});
 function offerAskSetup(message, label=false){
   $("askStatus").textContent = message;
   $("askKey").hidden = false;
@@ -998,7 +1152,7 @@ function render(){
       el("span",{ariaLabel:"Доля нормы калорий",textContent:Math.round(sum.kcal/g.kcal*100)+"%"}),
       el("i",{className:"chev",ariaHidden:"true"})));
     toggle.setAttribute("aria-expanded",open); toggle.dataset.meal=m;
-    const plus = el("button",{className:"meal-add",onclick:()=>openAdd(m)});
+    const plus = el("button",{className:"meal-add",onclick:e=>openMealEntry(m,e.currentTarget)});
     plus.setAttribute("aria-label","Добавить: "+name);
     plus.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'; // fixed icon only
     const body = el("div",{className:"mealitems",hidden:!open});
@@ -1127,8 +1281,15 @@ async function readCode(file){
 }
 let reader = null, camRun = 0;
 function stopCamera(){ camRun++; reader?.reset(); reader = null; }
+function cameraMode(manual){
+  $("camManual").hidden=!manual; $("camPreview").hidden=manual;
+  $("camKeyboard").textContent=manual?"Камера":"Клавиатура";
+  $("camKeyboard").setAttribute("aria-expanded",String(manual));
+  $("camLiveMode").setAttribute("aria-pressed",String(!manual));
+  $("camHint").textContent=manual?"Введи цифры под штрихкодом на упаковке.":"Расположи красную линию поперёк штрихкода.";
+}
 async function startCamera(){
-  stopCamera(); const run = camRun;
+  stopCamera(); cameraMode(false); const run = camRun;
   $("camStatus").textContent = "Включаю камеру…"; if (!$("camDlg").open) $("camDlg").showModal();
   try {
     if (!window.ZXing || !navigator.mediaDevices?.getUserMedia) throw new Error("no camera");
@@ -1147,8 +1308,8 @@ async function startCamera(){
     catch { if (run !== camRun) return; await r.decodeFromConstraints({video:{facingMode:{ideal:"environment"}}}, $("video"), hit); }
     if (run !== camRun) r.reset(); else $("camStatus").textContent = "Наведи на штрихкод, 10–20 см. Если не ловит, отодвинь телефон чуть дальше.";
     // still nothing after a while: point to the other ways
-    setTimeout(() => { if (run === camRun && $("camDlg").open) $("camStatus").textContent = "Не ловит? Включи свет, держи код ровно или закрой и нажми «Прочитать код с фото»."; }, 12000);
-  } catch { if (run === camRun) $("camStatus").textContent = "Камера недоступна. Разреши доступ к камере или используй «Прочитать код с фото»."; }
+    setTimeout(() => { if (run === camRun && $("camDlg").open) $("camStatus").textContent = "Не ловит? Включи свет, держи код ровно или нажми «Клавиатура»."; }, 12000);
+  } catch { if (run === camRun) $("camStatus").textContent = "Камера недоступна. Разреши доступ или введи штрихкод через «Клавиатура»."; }
 }
 // the same product is filed under different lengths of the same number (UPC 12 = EAN 13 with a leading 0)
 function codeVariants(code){
@@ -1184,11 +1345,13 @@ async function lookup(code){
     kcal:v(kcal), p:v(val("proteins_100g")), f:v(val("fat_100g")), c:v(val("carbohydrates_100g")), portion:num(p.serving_quantity) || 100};
 }
 async function found(code){
+  const day=sel, meal=addMeal;
   const hit = products().find(x => x.code && codeVariants(code).includes(x.code));
   if (hit) { $("scanStatus").textContent = "Найдено: "+hit.name; openUse(hit); return; }
   $("scanStatus").textContent = "Код "+code+": ищу в Open Food Facts…";
   let x = null, offline = false;
   try { x = await lookup(code); } catch { offline = true; }
+  if (day!==sel || meal!==addMeal || $("view-catalog").hidden || document.querySelector("dialog[open]")) return;
   $("scanStatus").textContent = "Код прочитан: "+code;
   const empty = x && (x.kcal === "" || !x.name);
   openProduct(x || {code, portion:100}, x && !empty ? "Найдено в Open Food Facts. Сверь цифры с упаковкой и сохрани." :
@@ -1197,14 +1360,33 @@ async function found(code){
   if (!x || empty) $("labelBtn").classList.add("primary");
 }
 $("scanBtn").onclick = startCamera;
-$("camClose").onclick = () => $("camDlg").close();
+$("camClose").onclick = () => { stopCamera(); $("camDlg").close(); };
+$("camKeyboard").onclick=()=>{
+  if (!$("camManual").hidden) { startCamera(); return; }
+  stopCamera(); cameraMode(true); $("camStatus").textContent="";
+  $("camCode").focus({preventScroll:true});
+};
+$("camLiveMode").onclick=()=>{ if (!$("camManual").hidden || !reader) startCamera(); };
+$("camPhotoMode").onclick=()=>{
+  stopCamera(); $("camDlg").close();
+  // Call the existing image scanner before the tap’s activation expires.
+  $("codeFile").click();
+};
+$("camManual").onsubmit=e=>{
+  e.preventDefault();
+  const code=$("camCode").value.trim().replace(/\s+/g,"");
+  if (!goodCode(code)) { $("camStatus").textContent="Проверь цифры: нужен действительный EAN, UPC или ITF с упаковки."; return; }
+  stopCamera(); $("camDlg").close(); found(code);
+};
 $("camDlg").addEventListener("close", () => { if (!$("camDlg").open) stopCamera(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && $("camDlg").open) $("camDlg").close(); });
 $("photoScanBtn").onclick = () => $("codeFile").click();
 $("codeFile").onchange = async () => {
   const file = $("codeFile").files[0]; $("codeFile").value = ""; if (!file) return;
   $("scanStatus").textContent = "Читаю код…";
+  const day=sel, meal=addMeal;
   const code = await readCode(file).catch(()=>"");
+  if (day!==sel || meal!==addMeal || $("view-catalog").hidden || document.querySelector("dialog[open]")) return;
   if (code) found(code); else $("scanStatus").textContent = "Код не читается. Сфотографируй ближе и ровнее.";
 };
 async function toBlob(file){ const cv = await toCanvas(file,1600,false); return new Promise(ok => cv.toBlob(ok,"image/jpeg",.9)); }
@@ -2115,7 +2297,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  $("screenInfo").textContent = "Версия 65";
+  $("screenInfo").textContent = "Версия 66";
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech() && !$("voiceNote").textContent.includes("Apple здесь недоступен.")) $("voiceNote").textContent += " Apple здесь недоступен.";
 }
