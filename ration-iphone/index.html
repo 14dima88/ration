@@ -1279,8 +1279,14 @@ async function readCode(file){
   }
   return "";
 }
-let reader = null, camRun = 0;
-function stopCamera(){ camRun++; reader?.reset(); reader = null; }
+let reader = null, camRun = 0, camStream = null, camPending = null, camHintTimer = 0;
+const stopCamTracks = stream => stream?.getTracks().forEach(track=>track.stop());
+const camIsLive = () => !!camStream?.getVideoTracks().some(track=>track.readyState==="live");
+function stopCamera(){
+  ++camRun; clearTimeout(camHintTimer); camHintTimer=0;
+  const old=reader, stream=camStream; reader=null; camStream=null;
+  try { old?.reset(); } finally { stopCamTracks(stream); $("video").srcObject=null; }
+}
 function cameraMode(manual){
   $("camManual").hidden=!manual; $("camPreview").hidden=manual;
   $("camKeyboard").textContent=manual?"Камера":"Клавиатура";
@@ -1289,27 +1295,52 @@ function cameraMode(manual){
   $("camHint").textContent=manual?"Введи цифры под штрихкодом на упаковке.":"Расположи красную линию поперёк штрихкода.";
 }
 async function startCamera(){
-  stopCamera(); cameraMode(false); const run = camRun;
-  $("camStatus").textContent = "Включаю камеру…"; if (!$("camDlg").open) $("camDlg").showModal();
+  const dlg=$("camDlg"), status=$("camStatus");
+  if (document.hidden) return;
+  if (!dlg.open) { cameraMode(false); dlg.showModal(); }
+  if (camPending) {
+    if (camPending.run !== camRun) { cameraMode(false); status.textContent="Предыдущий запрос ещё не завершён. Затем нажми значок камеры, чтобы повторить."; }
+    return;
+  }
+  if (camIsLive() && $("camManual").hidden) return;
+  stopCamera(); cameraMode(false);
+  const run=camRun, current=()=>run===camRun && dlg.open && !document.hidden;
+  status.textContent="Включаю камеру…";
+  let request=null;
   try {
     if (!window.ZXing || !navigator.mediaDevices?.getUserMedia) throw new Error("no camera");
-    const r = reader = new ZXing.BrowserMultiFormatReader(codeHints(), 120);
-    // a sharp, large picture reads small and curved codes; a code counts only with a correct check digit
-    const video = {facingMode:{ideal:"environment"}, width:{ideal:1920}, height:{ideal:1080}, advanced:[{focusMode:"continuous"}]};
-    let last = "", seen = 0;
+    // Make one permission request per deliberate opening, never retry after a denial.
+    // Ideal constraints favor the rear camera without requiring hardware-specific settings.
+    request={run,promise:navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false})};
+    camPending=request;
+    const stream=await request.promise;
+    if (camPending===request) camPending=null;
+    if (!current()) { stopCamTracks(stream); return; }
+    camStream=stream;
+    const r=reader=new ZXing.BrowserMultiFormatReader(codeHints(),120);
+    let last="", seen=0;
     const hit = res => {
-      if (!res || run !== camRun) return;
-      const code = res.getText(); if (!goodCode(code)) return;
-      // the same number twice in a row, unless the check digit already makes it near certain (EAN-13)
-      seen = code === last ? seen+1 : 1; last = code; if (seen < 2 && code.length !== 13) return;
-      stopCamera(); $("camDlg").close(); navigator.vibrate?.(40); found(code);
+      if (!res || !current()) return;
+      const code=res.getText(); if (!goodCode(code)) return;
+      seen=code===last?seen+1:1; last=code; if (seen<2 && code.length!==13) return;
+      stopCamera(); dlg.close(); navigator.vibrate?.(40); found(code);
     };
-    try { await r.decodeFromConstraints({video}, $("video"), hit); }
-    catch { if (run !== camRun) return; await r.decodeFromConstraints({video:{facingMode:{ideal:"environment"}}}, $("video"), hit); }
-    if (run !== camRun) r.reset(); else $("camStatus").textContent = "Наведи на штрихкод, 10–20 см. Если не ловит, отодвинь телефон чуть дальше.";
-    // still nothing after a while: point to the other ways
-    setTimeout(() => { if (run === camRun && $("camDlg").open) $("camStatus").textContent = "Не ловит? Включи свет, держи код ровно или нажми «Клавиатура»."; }, 12000);
-  } catch { if (run === camRun) $("camStatus").textContent = "Камера недоступна. Разреши доступ или введи штрихкод через «Клавиатура»."; }
+    await r.decodeFromStream(stream,$("video"),hit);
+    if (!current()) { r.reset(); stopCamTracks(stream); return; }
+    status.textContent="Наведи на штрихкод, 10–20 см. Если не ловит, отодвинь телефон чуть дальше.";
+    camHintTimer=setTimeout(()=>{if(current())status.textContent="Не ловит? Включи свет, держи код ровно или нажми «Клавиатура».";},12000);
+  } catch (e) {
+    if (current()) {
+      stopCamera();
+      status.textContent=e?.name==="NotAllowedError" || e?.name==="PermissionDeniedError"
+        ? "Камера не разрешена. Можно ввести код через «Клавиатура» или выбрать фото штрихкода."
+        : "Камера недоступна. Можно ввести код через «Клавиатура» или выбрать фото штрихкода.";
+    }
+  } finally {
+    if (camPending===request) camPending=null;
+    if (request && run!==camRun && dlg.open && !camPending && !camIsLive() && $("camManual").hidden &&
+        status.textContent.startsWith("Предыдущий запрос")) status.textContent="Нажми значок камеры, чтобы повторить.";
+  }
 }
 // the same product is filed under different lengths of the same number (UPC 12 = EAN 13 with a leading 0)
 function codeVariants(code){
@@ -1366,7 +1397,7 @@ $("camKeyboard").onclick=()=>{
   stopCamera(); cameraMode(true); $("camStatus").textContent="";
   $("camCode").focus({preventScroll:true});
 };
-$("camLiveMode").onclick=()=>{ if (!$("camManual").hidden || !reader) startCamera(); };
+$("camLiveMode").onclick=()=>{ if (!$("camManual").hidden || !camIsLive()) startCamera(); };
 $("camPhotoMode").onclick=()=>{
   stopCamera(); $("camDlg").close();
   // Call the existing image scanner before the tap’s activation expires.
@@ -1379,7 +1410,9 @@ $("camManual").onsubmit=e=>{
   stopCamera(); $("camDlg").close(); found(code);
 };
 $("camDlg").addEventListener("close", () => { if (!$("camDlg").open) stopCamera(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden && $("camDlg").open) $("camDlg").close(); });
+function leaveBarcodeCamera(){ if ($("camDlg").open) { stopCamera(); $("camDlg").close(); } }
+document.addEventListener("visibilitychange",()=>{ if (document.hidden) leaveBarcodeCamera(); });
+window.addEventListener("pagehide",leaveBarcodeCamera);
 $("photoScanBtn").onclick = () => $("codeFile").click();
 $("codeFile").onchange = async () => {
   const file = $("codeFile").files[0]; $("codeFile").value = ""; if (!file) return;
@@ -2297,7 +2330,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  $("screenInfo").textContent = "Версия 66";
+  $("screenInfo").textContent = "Версия 67";
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech() && !$("voiceNote").textContent.includes("Apple здесь недоступен.")) $("voiceNote").textContent += " Apple здесь недоступен.";
 }
