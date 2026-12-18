@@ -430,6 +430,135 @@ dialog::backdrop{background:var(--shade);-webkit-backdrop-filter:none;backdrop-f
 #askSheet button:focus-visible,#askSheet input:focus-visible,#askSheet textarea:focus-visible,#askSheet select:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}
 @media (max-width:339px){.diary-top .week{margin-inline:0}.diary-brand{font-size:17px}.diary-date h1{font-size:16px}.meal-titleline{gap:8px}.meal-titleline h2{font-size:15px}.diary-numbers .macro,.diary-kcal{font-size:10.5px}}
 @media (orientation:landscape) and (max-height:520px){.diary-top{padding-top:6px}.diary-brandline{min-height:44px}nav.diary-nav button{min-height:45px}}
+
+/* v63: grouped iPhone surfaces; the interaction geometry and data remain v62. */
+:root{
+ --bg:#111714;--card:#1b2520;--card2:#25332c;--ink:#f2f7f3;--mute:#b5c5b9;--line:#3a4b41;
+ --sel:#294036;--hi:#8ae8ab;--accent:#8ae4a7;--accent2:#a9efbc;--on:#102819;
+ --surface-accent:#254234;--glyph-green:#99efb4;--tab-ink:#bdcbbf;--top-icon:#e5f2e7;
+ --surface-border:#2d3e35;--soft-shadow:0 2px 6px rgba(0,0,0,.13);
+ --dock-shadow:0 9px 28px rgba(0,0,0,.29),inset 0 1px 0 rgba(255,255,255,.07);
+ --dock-glass:rgba(29,42,34,.91);--soft-leaf:#1e3227;--calendar-tint:#22332a;--rail:#33473b;
+}
+:root[data-theme="light"]{
+ --bg:#eff3ef;--card:#fff;--card2:#f0f5f0;--ink:#14231b;--mute:#4d6255;--line:#d5e0d7;
+ --sel:#e5f3e8;--hi:#12663e;--accent:#13784a;--accent2:#20935c;--on:#fff;
+ --surface-accent:#e5f5e9;--glyph-green:#12663e;--tab-ink:#466054;--top-icon:#284e3b;
+ --surface-border:#e1e9e2;--soft-shadow:0 2px 6px rgba(20,68,41,.045);
+ --dock-shadow:0 9px 28px rgba(23,61,40,.12),inset 0 1px 0 rgba(255,255,255,.77);
+ --dock-glass:rgba(255,255,255,.9);--soft-leaf:#f4faf5;--calendar-tint:#eff6f0;--rail:#e0ede2;
+}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){
+ --bg:#eff3ef;--card:#fff;--card2:#f0f5f0;--ink:#14231b;--mute:#4d6255;--line:#d5e0d7;
+ --sel:#e5f3e8;--hi:#12663e;--accent:#13784a;--accent2:#20935c;--on:#fff;
+ --surface-accent:#e5f5e9;--glyph-green:#12663e;--tab-ink:#466054;--top-icon:#284e3b;
+ --surface-border:#e1e9e2;--soft-shadow:0 2px 6px rgba(20,68,41,.045);
+ --dock-shadow:0 9px 28px rgba(23,61,40,.12),inset 0 1px 0 rgba(255,255,255,.77);
+ --dock-glass:rgba(255,255,255,.9);--soft-leaf:#f4faf5;--calendar-tint:#eff6f0;--rail:#e0ede2;
+}}
+main{padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(98px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#topbar{background:var(--bg)}
+#view-today{gap:10px}
+.card,.list,.menu{border:1px solid var(--surface-border);border-radius:24px;box-shadow:var(--soft-shadow)}
+.diary-top{background:none;border:0;margin:0;padding:0}
+.diary-brandline{padding:0 1px;margin-bottom:9px}
+.diary-brand{font-size:24px;font-weight:790;letter-spacing:-.043em;gap:8px}
+.diary-top-action{background:var(--card);color:var(--top-icon);border:1px solid var(--surface-border)}
+.diary-brand .diary-top-action{background:var(--surface-accent);color:var(--hi);border-color:transparent}
+.diary-calendar{padding:5px 9px 6px;background:var(--card);border:1px solid var(--surface-border);border-radius:27px;box-shadow:var(--soft-shadow)}
+.diary-date{margin:0;padding:0 3px}
+.diary-date h1{font-size:19px;font-weight:760;letter-spacing:-.025em}
+.diary-date button{border-radius:50%;background:var(--calendar-tint)}
+.diary-date button:disabled{opacity:.52}
+.diary-top .week{margin:3px 0 0;gap:1px}
+.diary-top .day{min-height:48px;padding:3px 0 4px;gap:2px;border-radius:20px;align-items:center}
+.diary-top .day b{width:29px;height:29px;border:0;background:transparent;color:var(--ink);font-size:13px;font-weight:675}
+.diary-top .day[data-logged] b{background:var(--calendar-tint);color:var(--hi)}
+.diary-top .day[aria-pressed="true"]{background:var(--surface-accent)}
+.diary-top .day[aria-pressed="true"] b{background:var(--accent);color:var(--on)}
+.diary-top .day:disabled b{background:none;color:transparent}
+.diary-top .day:disabled>span{opacity:.75}
+.diary-top .streak{margin:2px 2px 0;padding:5px 4px 1px;color:var(--mute)}
+.diary-top .streak b{background:var(--calendar-tint);border:0}
+.diary-summary{
+ order:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;gap:6px 6px;
+ padding:13px 15px 11px;background:var(--card);border:1px solid var(--surface-border);border-radius:27px;box-shadow:var(--soft-shadow);
+}
+.diary-numbers{display:contents}
+.diary-kcal:nth-child(3){grid-area:1/1/2/5;justify-self:start;align-items:flex-start;gap:0}
+.diary-kcal:nth-child(3) .kcal-head{font-size:13px;color:var(--mute);font-weight:620;letter-spacing:.015em}
+.diary-kcal #eatenValue{font-size:34px;font-weight:810;line-height:1.04;letter-spacing:-.055em}
+.diary-kcal:nth-child(2){grid-area:1/5/2/7;justify-self:end;flex-direction:row-reverse;gap:4px;padding:6px 10px;background:var(--surface-accent);color:var(--hi);border-radius:99px;white-space:nowrap}
+.diary-kcal:nth-child(2) b,.diary-kcal:nth-child(2) span{color:inherit}
+.diary-kcal:nth-child(2) b{font-size:13px;font-weight:760}
+.diary-progress{grid-area:2/1/3/-1;height:7px;margin:2px 0 0;background:var(--rail)}
+.diary-progress::-webkit-progress-bar{background:var(--rail)}
+.diary-footnote{grid-area:3/1/4/-1;margin:0;font-size:11.5px}
+.diary-numbers .macro{grid-row:4;grid-column:span 2;display:flex;flex-direction:row;gap:5px;padding:6px 0 0;text-align:center;justify-content:center}
+.diary-numbers .macro b{font-size:15px;font-weight:740}
+.diary-numbers .macro span{font-size:11.5px}
+#askBtn.diary-assistant{
+ order:2;grid-template-columns:36px minmax(0,1fr) 17px;gap:9px;min-height:54px;padding:6px 13px;
+ background:var(--soft-leaf);border:1px solid var(--surface-border);border-radius:22px;box-shadow:none;
+}
+#askBtn .ico{width:36px;height:36px;border-radius:50%}
+#askBtn .ico svg{width:19px;height:19px}
+#askBtn b{font-size:14px;font-weight:750}
+#askBtn .small{font-size:11.5px}
+#meals{order:3;gap:9px}
+#meals .meal{border:1px solid var(--surface-border);border-radius:23px;background:var(--card);box-shadow:var(--soft-shadow)}
+#meals .mealtoggle{background:var(--card)}
+.meal-titleline{min-height:58px;grid-template-columns:33px minmax(0,1fr) auto;gap:9px;padding:6px 62px 6px 11px}
+.meal-titleline h2{font-size:16px;font-weight:760;letter-spacing:-.015em}
+.meal-titleline .mealicon{width:33px;height:33px;display:grid;place-items:center;border-radius:13px;background:var(--calendar-tint);background:color-mix(in srgb,currentColor 13%,var(--card))}
+.meal-titleline .mealicon svg{width:20px;height:20px}
+.meal-energy b{font-size:18px;font-weight:780;letter-spacing:-.045em}
+.meal-band{margin:0 9px 8px;padding:3px 5px;min-height:28px;border:0;border-radius:14px;grid-template-columns:repeat(4,minmax(0,1fr)) 25px;background:var(--calendar-tint);color:var(--mute)}
+#meals .meal-add{top:7px;right:9px;border-radius:50%;background:var(--surface-accent);color:var(--hi)}
+#meals .meal-add:active{background:var(--sel)}
+#meals .meal-add svg{width:23px;height:23px;stroke-width:2.55}
+.mealitems{padding:0 13px 5px}
+.mealitems .item + .item{border-top:1px solid var(--surface-border)}
+nav.diary-nav{
+ inset:auto 0 calc(7px + env(safe-area-inset-bottom));padding:0 max(10px,calc(env(safe-area-inset-right) + 6px)) 0 max(10px,calc(env(safe-area-inset-left) + 6px));
+ background:transparent;border:0;pointer-events:none;
+}
+nav.diary-nav>div{
+ pointer-events:auto;max-width:510px;gap:2px;padding:4px;background:var(--card);border:1px solid var(--surface-border);border-radius:30px;box-shadow:var(--dock-shadow);
+}
+nav.diary-nav button{min-height:48px;min-width:0;padding:4px 1px;gap:2px;border-radius:24px;color:var(--tab-ink);font-size:10px;line-height:1.2}
+nav.diary-nav button[aria-current="page"]{background:var(--surface-accent);color:var(--hi)}
+nav.diary-nav .add-tab{color:var(--hi)}
+nav.diary-nav svg{width:22px;height:22px}
+.toast{bottom:calc(77px + env(safe-area-inset-bottom));border-radius:22px}
+@supports((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+ nav.diary-nav>div{background:var(--dock-glass);-webkit-backdrop-filter:blur(12px) saturate(135%);backdrop-filter:blur(12px) saturate(135%)}
+}
+dialog,#askSheet[open]{border-radius:30px 30px 0 0;background:var(--card)}
+dialog[open],#askSheet[open]{box-shadow:0 -6px 22px rgba(0,0,0,.13)}
+dialog:not(#askSheet)>div>h2,#askSheet>.row h2,#askSheet>div>.row h2{font-size:20px;letter-spacing:-.026em}
+#askSheet #composer{border-radius:24px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--surface-border)}
+#askText{background:var(--card);border-color:var(--line)}
+#askSheet .meal-tools .tool:not(#micBtn){background:var(--card);border-radius:18px}
+#askSheet .meal-tools #micBtn{border-radius:18px}
+#askSheet .draft{border-radius:17px}
+#askSheet .msg{border-radius:19px}
+#askSheet #askManualQuick,#askSheet .draft button,.chips button,dialog .primary{border-radius:18px}
+#askSheet #sendBtn{border-radius:50%}
+@media(max-width:339px){
+ .diary-brand{font-size:22px}
+ .diary-numbers .macro{gap:3px}
+ .diary-numbers .macro span,.diary-footnote{font-size:10.5px}
+ nav.diary-nav button{font-size:9.5px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ nav.diary-nav{inset-block-end:calc(5px + env(safe-area-inset-bottom))}
+ nav.diary-nav button{min-height:44px}
+}
+@media(prefers-reduced-transparency:reduce){
+ nav.diary-nav>div{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+
 </style>
 </head>
 <body>
@@ -447,15 +576,15 @@ dialog::backdrop{background:var(--shade);-webkit-backdrop-filter:none;backdrop-f
           <button class="round diary-top-action" id="diaryHistory" aria-label="Открыть историю питания"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 4v4m8-4v4M4 10h16m-11 5h.01m3 0h.01m3 0h.01"/></svg></button>
         </div><button class="avatar" id="setBtn" hidden aria-label="Настройки"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       </div>
-      <header class="diary-date"><button id="prev" aria-label="Предыдущий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h1 id="dateLabel"></h1><button id="next" aria-label="Следующий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></header>
+      <div class="diary-calendar"><header class="diary-date"><button id="prev" aria-label="Предыдущий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h1 id="dateLabel"></h1><button id="next" aria-label="Следующий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></header>
       <div class="week" id="week" role="group" aria-label="Ближайшие дни"></div>
-      <div class="streak small" id="streak" hidden></div>
+      <div class="streak small" id="streak" hidden></div></div>
     </div>
     <button class="ask diary-assistant" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span><span><b>AI-ассистент</b><div class="small">Голос, фото или текст</div></span><span class="assist-chevron" aria-hidden="true">›</span></button>
     <section class="diary-summary" aria-label="Итого за день">
       <div class="diary-numbers">
         <div class="macros" id="macros"></div>
-        <div class="diary-kcal"><span>% нормы</span><b id="rdiValue"></b></div>
+        <div class="diary-kcal"><span>от нормы</span><b id="rdiValue"></b></div>
         <div class="diary-kcal"><span class="kcal-head">Калории</span><b id="eatenValue"></b></div>
       </div>
       <progress class="diary-progress" id="calorieProgress" aria-label="Дневная цель по калориям"></progress>
@@ -1907,7 +2036,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  $("screenInfo").textContent = "Версия 62";
+  $("screenInfo").textContent = "Версия 63";
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech() && !$("voiceNote").textContent.includes("Apple здесь недоступен.")) $("voiceNote").textContent += " Apple здесь недоступен.";
 }
