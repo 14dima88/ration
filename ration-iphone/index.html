@@ -575,6 +575,35 @@ dialog[open],#askSheet[open]{box-shadow:0 -7px 24px rgba(0,0,0,.26)}
  nav.diary-nav>div{background:var(--v63-tray);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 
+
+/* v64: only the light surfaces change; dark remains the reference-matched v63. */
+:root[data-theme="light"]{--bg:#ebecf2;--card:#fff;--card2:#eef0f4;--ink:#1b1d22;--mute:#565a64;--line:#d5d8e0;
+ --top-icon:#181b20;--tab-ink:#262c35;--v63-meal:#fff;--v63-meal-soft:#ebecf3;--v63-divider:#e0e2e8;
+ --v63-tray:#fff;--v63-smoke:rgba(255,255,255,.86);--v63-active:#e5e6eb;--v63-rim:rgba(44,49,60,.13);
+ --v64-paper:#fff;--v64-meal-shadow:0 2px 6px rgba(27,31,44,.12);
+ --v64-dock-shadow:0 6px 17px rgba(28,36,55,.10),inset 0 1px 0 rgba(255,255,255,.72);
+ --v64-bf:#ebecf4;--v64-lu:#e8eff6;--v64-di:#f2ebe9;--v64-sn:#eeeaf4;}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#ebecf2;--card:#fff;--card2:#eef0f4;--ink:#1b1d22;--mute:#565a64;--line:#d5d8e0;
+ --top-icon:#181b20;--tab-ink:#262c35;--v63-meal:#fff;--v63-meal-soft:#ebecf3;--v63-divider:#e0e2e8;
+ --v63-tray:#fff;--v63-smoke:rgba(255,255,255,.86);--v63-active:#e5e6eb;--v63-rim:rgba(44,49,60,.13);
+ --v64-paper:#fff;--v64-meal-shadow:0 2px 6px rgba(27,31,44,.12);
+ --v64-dock-shadow:0 6px 17px rgba(28,36,55,.10),inset 0 1px 0 rgba(255,255,255,.72);
+ --v64-bf:#ebecf4;--v64-lu:#e8eff6;--v64-di:#f2ebe9;--v64-sn:#eeeaf4;}}
+#topbar{background:var(--v64-paper,var(--bg))}
+.diary-top{position:relative;isolation:isolate}
+.diary-top::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:calc(-7px - env(safe-area-inset-top)) 0 -3px;background:var(--v64-paper,transparent)}
+@media(max-width:520px){.diary-top::before{inset-inline:-8px}}
+@media(max-width:520px) and (orientation:landscape){
+ .diary-top::before{inset-inline:max(8px,env(safe-area-inset-left));width:auto}
+}
+#meals .meal{box-shadow:var(--v64-meal-shadow,none)}
+.mealtoggle[data-meal="breakfast"]{--v64-meal-tint:var(--v64-bf,var(--v63-meal-soft))}
+.mealtoggle[data-meal="lunch"]{--v64-meal-tint:var(--v64-lu,var(--v63-meal-soft))}
+.mealtoggle[data-meal="dinner"]{--v64-meal-tint:var(--v64-di,var(--v63-meal-soft))}
+.mealtoggle[data-meal="snack"]{--v64-meal-tint:var(--v64-sn,var(--v63-meal-soft))}
+.mealtoggle[aria-expanded="false"] .meal-band{background:var(--v64-meal-tint,var(--v63-meal-soft))}
+nav.diary-nav>div{box-shadow:var(--v64-dock-shadow,0 5px 16px rgba(0,0,0,.20),inset 0 1px 1px var(--v63-rim))}
+[data-theme-pick]{min-height:44px}
 </style>
 </head>
 <body>
@@ -701,7 +730,7 @@ dialog[open],#askSheet[open]{box-shadow:0 -7px 24px rgba(0,0,0,.26)}
     <div class="small">Профиль хранится на этом телефоне и входит в резервную копию. Расчёт примерный и не заменяет врача.</div>
   </div>
   <div class="page" id="set-theme" hidden>
-    <div class="seg" role="group" aria-label="Тема"><button data-theme-pick="light">Светлая</button><button data-theme-pick="dark">Тёмная</button><button data-theme-pick="auto">Авто</button></div>
+    <div class="seg" role="group" aria-label="Тема"><button data-theme-pick="auto">Как на iPhone</button><button data-theme-pick="light">Светлая</button><button data-theme-pick="dark">Тёмная</button></div>
     <div class="small">«Авто» повторяет тему телефона.</div>
   </div>
   <div class="page" id="set-api" hidden>
@@ -2010,10 +2039,13 @@ $("srvOff").onclick = () => { RationSync.save({...RationSync.config(), on:false}
 showSync();
 
 const TITLES = {menu:"Настройки", profile:"Профиль", theme:"Тема", api:"AI-ассистент (API)", sync:"Связь с Claude", memory:"Память AI"};
-const THEMES = {light:"Светлая", dark:"Тёмная", auto:"Авто, как на телефоне"};
+const THEMES = {light:"Светлая", dark:"Тёмная", auto:"Как на iPhone"};
 const profile = () => store.profile || {};
 function themeNow(){ const t = document.documentElement.dataset.theme; return t === "light" || t === "dark" ? t : "auto"; }
-function paintBar(){ document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); }
+function paintBar(){
+  const scheme=getComputedStyle(document.documentElement);
+  document.querySelector('meta[name="theme-color"]').content=(scheme.getPropertyValue("--v64-paper") || scheme.getPropertyValue("--bg")).trim();
+}
 function paintTheme(){ document.querySelectorAll("[data-theme-pick]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themePick === themeNow())); paintBar(); }
 function setTheme(t){
   if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
@@ -2021,7 +2053,12 @@ function setTheme(t){
   paintTheme();
 }
 document.querySelectorAll("[data-theme-pick]").forEach(b => b.onclick = () => setTheme(b.dataset.themePick));
-matchMedia("(prefers-color-scheme: light)").addEventListener("change", paintBar);
+const phoneTheme=matchMedia("(prefers-color-scheme: light)");
+const followPhoneTheme=()=>{ if (themeNow()==="auto") paintTheme(); };
+if (phoneTheme.addEventListener) phoneTheme.addEventListener("change",followPhoneTheme);
+else phoneTheme.addListener?.(followPhoneTheme);
+window.addEventListener("pageshow",followPhoneTheme);
+document.addEventListener("visibilitychange",()=>{ if (!document.hidden) followPhoneTheme(); });
 function paintMenu(){
   const p = profile(), g = goal(), name = [p.name, p.last].filter(Boolean).join(" ");
   $("avatar").textContent = ((p.name || "")[0] || "") + ((p.last || "")[0] || "") || "Я";
@@ -2056,7 +2093,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  $("screenInfo").textContent = "Версия 63";
+  $("screenInfo").textContent = "Версия 64";
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech() && !$("voiceNote").textContent.includes("Apple здесь недоступен.")) $("voiceNote").textContent += " Apple здесь недоступен.";
 }
