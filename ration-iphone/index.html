@@ -291,7 +291,6 @@ img,a{-webkit-user-drag:none}
 .seg.voiceModes{grid-template-columns:minmax(max-content,1.35fr) repeat(2,minmax(0,1fr))}
 @media (max-width:379px){.week{gap:0}}
 @media (max-width:339px){.week{margin-inline:-12px}}
-#askCatalog{min-height:44px;padding:6px 10px;border-radius:14px;color:var(--hi);font-size:13px;white-space:nowrap}
 @media (orientation:landscape) and (max-height:520px){
   #askSheet[open]{top:var(--ask-top,0px);height:var(--ask-height,100dvh)}
 }
@@ -301,6 +300,35 @@ img,a{-webkit-user-drag:none}
   .mealtoggle:active,.ask:active,.item:active{transform:scale(.985)}
 }
 @media (prefers-reduced-motion:reduce){button:active{transform:none!important}}
+
+#askEntryContext{margin:0;color:var(--mute);line-height:1.25}
+#askSheet[data-compact] #askEntryContext{display:none}
+#askRecents{border-radius:16px;background:var(--card2);padding:10px 12px}
+#askRecents h3{margin:0 0 4px;font-size:13px;color:var(--mute)}
+#askRecentList{display:flex;flex-wrap:wrap;gap:6px}
+#askRecentList > button{min-height:44px;min-width:44px;max-width:100%;font-size:13px;overflow-wrap:anywhere;white-space:normal;text-align:left;padding:7px 10px}
+#askSheet .tools.meal-tools{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#askSheet .meal-tools .tool{min-height:52px;padding:5px 1px;line-height:1.12;justify-content:center;overflow-wrap:anywhere}
+@media(max-width:359px){
+  #askSheet .meal-tools .tool{font-size:10px}
+  #askSheet .meal-tools .tool svg{width:20px;height:20px}
+  .draft .drow{gap:4px}
+  .draft .dg input{width:56px}
+}
+@media(orientation:landscape) and (max-height:430px){
+  #askSheet .meal-tools .tool{min-height:44px}
+  #askSheet .meal-tools .tool svg{width:20px;height:20px}
+}
+.draft .drow>div{overflow-wrap:anywhere}
+.draft [aria-invalid="true"]{outline:2px solid var(--bad);outline-offset:-2px}
+.draft .draft-check:empty{display:none}
+#askSheet .meal-tools #micBtn:not([aria-pressed="true"]){background:var(--hi);color:var(--on);font-weight:850}
+#askSheet .meal-tools #micBtn:not([aria-pressed="true"]) svg{stroke:currentColor}
+.dlabel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border:0;padding:0;margin:6px 0 0;min-width:0}
+.dlabel legend{font-size:12px;padding:0 0 3px}
+.dlabel label{gap:4px;font-size:12px}
+.dlabel input{min-height:44px;padding:6px}
+#askLabelManual[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -361,25 +389,28 @@ img,a{-webkit-user-drag:none}
 </div></nav>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<dialog id="askSheet" aria-label="AI-ассистент"><div>
-  <div class="row"><h2>AI-ассистент</h2>
-    <button class="fit" id="askCatalog" aria-label="Из каталога, без AI">Из каталога</button>
+<dialog id="askSheet" aria-label="Добавить еду"><div>
+  <div class="row"><div><h2>Добавить еду</h2><p class="small" id="askEntryContext"></p></div>
     <button class="fit round" id="askKeyboardDown" aria-label="Скрыть клавиатуру" hidden>⌄</button>
     <button class="fit round" id="askClose" aria-label="Закрыть">✕</button>
   </div>
   <div class="chips" id="askMeals" role="group" aria-label="Приём пищи"><button data-ask-meal="breakfast" aria-pressed="false">Завтрак</button><button data-ask-meal="lunch" aria-pressed="false">Обед</button><button data-ask-meal="dinner" aria-pressed="false">Ужин</button><button data-ask-meal="snack" aria-pressed="false">Перекус</button></div>
-  <div id="chat"><div class="msg">Скажи, напиши или сфотографируй, что ты съел. Приём пищи отмечен сверху. Например: «200 г творога и банан» или «то же, что было вчера».</div></div>
+  <div id="chat">
+    <section id="askRecents" hidden><h3>Недавние продукты</h3><div id="askRecentList"></div></section>
+    <div class="msg">Например: «150 г варёного риса и 2 яйца». Чтобы добавить без AI, нажми «Поиск».</div>
+  </div>
   <div id="composer">
   <div id="askExtras">
   <div class="small" id="askStatus" role="status"></div>
   <button id="micCancel" hidden>Отменить запись</button>
-  <button class="toKey">Вставить ключ AI</button>
+  <button class="toKey" id="askKey" hidden>Открыть настройки AI</button>
+  <button id="askLabelManual" hidden>Ввести данные с этикетки</button>
   <div id="askPic" hidden><div id="askThumbs"></div><span class="small" id="askPicNote"></span><button class="fit round" id="askPicDel" aria-label="Убрать все фото">✕</button></div>
   <div id="askVoice" hidden><span class="small">🎤 Голосовое готово, нажми «Отправить».</span><button class="fit round" id="askVoiceDel" aria-label="Убрать голосовое">✕</button></div>
   </div>
   <div class="row composeRow"><textarea id="askText" rows="1" aria-label="Сообщение ассистенту" placeholder="Что ты съел?"></textarea><button class="fit primary" id="sendBtn" aria-label="Отправить">↑</button></div>
   <input type="file" id="askCamFile" accept="image/*" capture="environment" hidden><input type="file" id="askGalFile" accept="image/*" multiple hidden>
-  <div class="tools" id="askTools"><button class="tool" id="askCam" aria-label="Фото еды"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Фото еды</span></button><button class="tool" id="askGal" aria-label="Фото из галереи"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Галерея</span></button><button class="tool" id="askScan" aria-label="Штрихкод"><svg viewBox="0 0 24 24"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M8 8v8M12 8v8M16 8v8"/></svg><span>Штрихкод</span></button><button class="tool" id="micBtn" aria-label="Голосовое сообщение" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Голос</span></button></div>
+  <div class="tools meal-tools" id="askTools" role="group" aria-label="Способы добавить еду"><button class="tool" id="micBtn" aria-label="Голосовое сообщение" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Голос</span></button><button class="tool" id="askCam" aria-label="Фото: снять еду"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Фото</span></button><button class="tool" id="askCatalog" aria-label="Поиск в каталоге, без AI"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg><span>Поиск</span></button><button class="tool" id="askGal" aria-label="Фото из галереи"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Галерея</span></button><button class="tool" id="askScan" aria-label="Штрихкод"><svg viewBox="0 0 24 24"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M8 8v8M12 8v8M16 8v8"/></svg><span>Штрихкод</span></button></div>
   </div>
 </div></dialog>
 
@@ -578,8 +609,41 @@ function show(view){
 }
 const mealByHour = () => { const h = new Date().getHours(); return h<11 ? "breakfast" : h<16 ? "lunch" : h<21 ? "dinner" : "snack"; };
 let addMeal = null;   // the meal chosen for what is being added
+let askDay = null;
 function setAskMeal(m){ addMeal = m; document.querySelectorAll("[data-ask-meal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.askMeal === m)); }
-function openAdd(m){ setAskMeal(m || mealByHour()); clearAskViewport(); $("askSheet").showModal(); updateAskViewport(); $("chat").scrollTop = $("chat").scrollHeight; }
+function openAdd(m){
+  askDay = sel;
+  setAskMeal(m || mealByHour());
+  $("askEntryContext").textContent = "Запись: " + dayName(askDay);
+  $("askKey").hidden = true;
+  $("askLabelManual").hidden = true;
+  renderAskRecents();
+  clearAskViewport();
+  $("askSheet").showModal();
+  updateAskViewport();
+  $("chat").scrollTop = $("askRecents").hidden ? $("chat").scrollHeight : 0;
+}
+function renderAskRecents(){
+  const unique = new Map(), currentCatalog = new Map(products().slice().reverse().map(x=>[String(x.name||"").toLowerCase(),x]));
+  for (let n=0; n<14 && unique.size<3; n++) {
+    for (const e of [...items(shift(askDay,-n))].reverse()) {
+      if (unique.size>=3) break;
+      const name = String(e.name||"").trim(), k = name.toLowerCase(), g = num(e.g);
+      if (!name || !g || unique.has(k)) continue;
+      const product = currentCatalog.get(k) || Object.fromEntries(["kcal","p","f","c"].map(m=>[m,r1(num(e[m])*100/g)]));
+      unique.set(k,{...product,name,portion:g,fromRecent:true});
+    }
+  }
+  $("askRecentList").replaceChildren(...Array.from(unique.values(),x=>el("button",{
+    textContent:x.name, ariaLabel:"Недавнее: "+x.name, onclick:()=>{closeAsk(); sel=askDay; openUse(x);}
+  })));
+  $("askRecents").hidden = !unique.size;
+}
+function offerAskSetup(message, label=false){
+  $("askStatus").textContent = message;
+  $("askKey").hidden = false;
+  $("askLabelManual").hidden = !label;
+}
 let toastTimer;
 function toast(msg){ $("toast").textContent = msg; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(()=>$("toast").hidden=true, 2500); }
 
@@ -704,7 +768,7 @@ function sum(){ const d = portionOf(using, num($("uG").value)); $("uSum").textCo
 function openUse(x){
   using = x; $("uName").textContent = x.name;
   $("uPer").textContent = "На 100 г: "+num(x.kcal)+" ккал · Б "+num(x.p)+" · Ж "+num(x.f)+" · У "+num(x.c);
-  $("uG").value = num(x.portion) || 100; $("uMeal").value = addMeal || mealByHour(); $("uAdd").disabled = $("uEdit").disabled = !ready; sum(); $("useDlg").showModal();
+  $("uG").value = num(x.portion) || 100; $("uMeal").value = addMeal || mealByHour(); $("uAdd").disabled = $("uEdit").disabled = !ready; $("uEdit").hidden = !!x.fromRecent; sum(); $("useDlg").showModal();
 }
 const P = {name:"pName",code:"pCode",kcal:"pKcal",p:"pP",f:"pF",c:"pC",portion:"pPortion"};
 function openProduct(x, status){
@@ -958,28 +1022,7 @@ function actionButton(box, label, run){
   box.append(b);
 }
 function apply(actions, box){
-  const added = [], lines = [];
-  for (const a of actions.slice(0,8)) {
-    if (a?.type==="copy" || a?.type==="add") {
-      const day = a.type==="copy" ? a.toDate : a.date; if (!okDate(day)) continue;
-      let src = [];
-      if (a.type==="copy") {
-        if (!okDate(a.fromDate)) continue;
-        src = items(a.fromDate).filter(i => a.fromMeal==="all" || i.meal===a.fromMeal).map(i => ({...i, meal: okMeal(a.toMeal) ? a.toMeal : i.meal}));
-        if (!src.length) { lines.push("За "+dayName(a.fromDate)+" в этом приёме пищи записей нет."); continue; }
-      } else {
-        const meal = okMeal(a.meal) ? a.meal : mealByHour();
-        src = (Array.isArray(a.items)?a.items:[]).slice(0,20).map(i => ({name:String(i.name||"Еда"), g:r0(num(i.grams)), kcal:r0(num(i.kcal)), p:r1(num(i.protein)), f:r1(num(i.fat)), c:r1(num(i.carbs)), meal}));
-        if (!src.length) continue;
-      }
-      const entries = src.map(i => ({...i, id:newId()}));
-      addEntries(day, entries); added.push({day, ids:entries.map(e=>e.id)});
-      for (const e of entries) lines.push("✓ "+MEAL_NAME[e.meal]+", "+dayName(day)+": "+e.name+", "+r0(num(e.g))+" г, "+r0(num(e.kcal))+" ккал");
-    }
-  }
-  if (lines.length) box.append(el("div",{textContent:lines.join("\n")}));
-  if (added.length) actionButton(box, "Отменить добавление", () => { for (const x of added) removeIds(x.day, x.ids); return "Отменено"; });
-  // deleting and changing the goal wait for a tap
+  // Deleting and changing the goal wait for a tap; all food writes go via a draft.
   for (const a of actions.slice(0,8)) {
     if (a?.type==="delete" && okDate(a.date)) {
       const hit = items(a.date).filter(i => (a.meal==="all" || i.meal===a.meal) && (!a.name || String(i.name).toLowerCase()===String(a.name).toLowerCase()));
@@ -1025,71 +1068,184 @@ function fix(actions, box){
     if (v.kcal != null) next.kcal = r0(num(v.kcal));
     for (const [from,to] of [["protein","p"],["fat","f"],["carbs","c"]]) if (v[from] != null) next[to] = r1(num(v[from]));
     const put = entry => write("d-"+a.date, {items:items(a.date).map(i => i.id === entry.id ? entry : i)});
-    put(next); openMeal(next.meal);
-    box.append(el("div",{textContent:"✓ Исправил: "+next.name+", "+r0(num(next.g))+" г, "+r0(num(next.kcal))+" ккал"}));
-    actionButton(box, "Вернуть как было", () => { put(old); return "Вернул"; });
+    const edit = el("div",{},el("div",{textContent:"Заменить «"+old.name+"» ("+dayName(a.date)+") на «"+next.name+"», "+r1(num(next.g))+" г, "+r0(num(next.kcal))+" ккал?"}));
+    box.append(edit);
+    actionButton(edit, "Подтвердить исправление", () => {
+      if (!items(a.date).some(i=>i===old)) return "Запись уже изменилась";
+      put(next); openMeal(next.meal); render();
+      actionButton(edit, "Вернуть как было", () => { put(old); return "Вернул"; });
+      return "Исправлено";
+    });
   }
 }
-// food seen on a photo waits here until the user agrees
+// AI food stays in an editable draft until the user taps the diary button.
 let draft = null;
-function draftEntries(actions){
-  const list = [];
-  for (const a of actions.slice(0,8)) {
-    if (a?.type !== "add" || !okDate(a.date)) continue;
-    const meal = okMeal(a.meal) ? a.meal : addMeal || mealByHour();
-    for (const i of (Array.isArray(a.items)?a.items:[]).slice(0,20)) {
-      const e = {name:String(i.name||"Еда").slice(0,120), g:r0(num(i.grams)), kcal:r0(num(i.kcal)), p:r1(num(i.protein)), f:r1(num(i.fat)), c:r1(num(i.carbs)), meal, day:a.date};
-      list.push({...e, seen:{...e}});
+// Resolve the explicit "same cheese as yesterday" shortcut from this device only.
+const CHEESE = /(?:^|[^\p{L}])сыр(?:а|ом|у|е|ы)?(?=$|[^\p{L}])/iu;
+function spokenGrams(value){
+  const words = {один:1,одна:1,два:2,две:2,три:3,четыре:4,пять:5,шесть:6,семь:7,восемь:8,девять:9,десять:10,одиннадцать:11,двенадцать:12,тринадцать:13,четырнадцать:14,пятнадцать:15,шестнадцать:16,семнадцать:17,восемнадцать:18,девятнадцать:19,двадцать:20,тридцать:30,сорок:40,пятьдесят:50,шестьдесят:60,семьдесят:70,восемьдесят:80,девяносто:90,сто:100,двести:200,триста:300,четыреста:400,пятьсот:500,шестьсот:600,семьсот:700,восемьсот:800,девятьсот:900};
+  const text = value.toLowerCase(), units = /(?:^|\s)г(?:рамм(?:ов|а)?)?(?=$|[^\p{L}\d])/gu;
+  const marks = [...text.matchAll(units)];
+  if (marks.length !== 1) return 0;
+  let prefix = text.slice(0,marks[0].index).trimEnd();
+  const digits = prefix.match(/(?:^|[^\d.,])(\d+(?:[.,]\d+)?)$/);
+  let weight = digits ? r1(enteredNumber(digits[1])) : 0;
+  if (!digits) {
+    for (const word of (prefix.match(/[\p{L}]+/gu)||[]).reverse().slice(0,3)) {
+      if (!Object.hasOwn(words,word)) break;
+      weight += words[word];
     }
   }
-  return list.slice(0,20);
+  return weight>0 && weight<=20000 ? weight : 0;
+}
+function draftFromYesterday(message,day,meal){
+  const same = /тот\s+же|такой\s+же|как\s+вчера|вчерашн|повтори/iu.test(message);
+  if (!same || !/вчера/iu.test(message) || !CHEESE.test(message)) return false;
+  const weight = spokenGrams(message);
+  bubble(message,true);
+  $("askText").value=""; fitText(); $("askStatus").textContent=""; setAskVoice(null);
+  if (!weight) { bubble("Какой вес сыра записать? Например: «тот же сыр, что вчера, 17 грамм»."); return true; }
+  const normalized = value=>String(value||"").trim().toLowerCase().replace(/ё/g,"е");
+  const source = items(shift(day,-1)).filter(x=>num(x.g)>0);
+  const specific = source.filter(x=>normalized(x.name).length>=4 && normalized(message).includes(normalized(x.name)));
+  const found = (specific.length ? specific : source.filter(x=>CHEESE.test(x.name))).reverse();
+  const candidates = [];
+  for (const x of found) {
+    const per100 = Object.fromEntries(["kcal","p","f","c"].map(k=>[k,num(x[k])*100/num(x.g)]));
+    if (candidates.some(v=>normalized(v.x.name)===normalized(x.name) && ["kcal","p","f","c"].every(k=>Math.abs(v.per100[k]-per100[k])<(k==="kcal"?3:0.4)))) continue;
+    candidates.push({x,per100});
+  }
+  const open = ({x,per100},box) => {
+    const e = {name:String(x.name||"Сыр"),...portionOf({...per100,name:x.name},weight),meal,day};
+    showDraft([{...e,seen:{...e}}],box,null);
+  };
+  if (!candidates.length) bubble("В дневнике за вчера не нашёл сыр с указанным весом. Можно выбрать продукт через «Поиск».");
+  else if (candidates.length === 1) open(candidates[0],bubble("Взял состав из вчерашней записи. Проверь порцию."));
+  else {
+    const box=bubble("Вчера было несколько записей сыра. Выбери нужную:");
+    const choice=el("div",{className:"draft"}); box.append(choice);
+    for (const candidate of candidates) {
+      const {x,per100}=candidate;
+      choice.append(el("button",{textContent:x.name+" · "+x.g+" г вчера · "+r0(per100.kcal)+" ккал / 100 г",onclick:()=>{
+        choice.remove(); open(candidate,box); toEnd();
+      }}));
+    }
+  }
+  toEnd();
+  return true;
+}
+function labelDraft(actions,message,day,meal){
+  const weight=spokenGrams(message);
+  return actions.filter(a=>a?.type==="label").slice(0,8).flatMap(a=>{
+    const raw=a.per100, label={};
+    for (const [k,v] of Object.entries({kcal:1000,p:100,f:100,c:100})) {
+      if (!(typeof raw?.[k]==="number" || typeof raw?.[k]==="string")) return [];
+      const value=enteredNumber(raw[k]); if (!Number.isFinite(value) || value>v) return [];
+      label[k]=value;
+    }
+    const g=weight || r1(enteredNumber(a.grams)) || 100;
+    const name=String(a.name||"Продукт с этикетки").slice(0,120), e={...portionOf({...label,name},g)};
+    return [{...e,day,meal,label,seen:{...e}}];
+  });
+}
+function draftEntries(actions, day, defaultMeal){
+  const list = [];
+  for (const a of actions.slice(0,8)) {
+    if (a?.type === "copy") {
+      const target = a.toDate || day;
+      if (!okDate(a.fromDate) || !okDate(target)) continue;
+      for (const x of items(a.fromDate).filter(i=>a.fromMeal==="all" || i.meal===a.fromMeal).slice(0,20)) {
+        const e = {name:String(x.name||"Еда").slice(0,120),g:r1(num(x.g)),kcal:r0(num(x.kcal)),p:r1(num(x.p)),f:r1(num(x.f)),c:r1(num(x.c)),meal:okMeal(a.toMeal)?a.toMeal:okMeal(x.meal)?x.meal:defaultMeal,day:target};
+        list.push({...e,seen:{...e}});
+      }
+      continue;
+    }
+    const target = a?.date || day;
+    if (a?.type !== "add" || !okDate(target)) continue;
+    const meal = okMeal(a.meal) ? a.meal : defaultMeal;
+    for (const i of (Array.isArray(a.items)?a.items:[]).slice(0,20)) {
+      if (!i || typeof i !== "object") continue;
+      const e = {name:String(i.name||"Еда").slice(0,120),g:r1(num(i.grams)),kcal:r0(num(i.kcal)),p:r1(num(i.protein)),f:r1(num(i.fat)),c:r1(num(i.carbs)),meal,day:target};
+      list.push({...e,seen:{...e}});
+    }
+  }
+  return list.slice(0,20).filter(e=>e.g>0 || e.kcal>0 || e.p>0 || e.f>0 || e.c>0);
 }
 function closeDraft(d, note){
-  d.card.replaceChildren(el("div",{className:"small", textContent:note}));
+  d.settled = true;
+  d.card.replaceChildren(el("div",{className:"small",textContent:note}));
   if (draft === d) draft = null;
 }
 function showDraft(list, box, pic){
-  // a new version of the same photo replaces the old one; another photo keeps its own card
-  if (pic && draft?.pic === pic) closeDraft(draft, "Заменён новым вариантом ниже.");
-  const d = {list, pic, card:el("div",{className:"draft"})};
+  if (pic && draft?.pic === pic) closeDraft(draft,"Заменён уточнённым вариантом.");
+  const d = {list,pic,settled:false,invalid:new Set(),card:el("div",{className:"draft"})};
   const total = el("b"), meal = el("select",{ariaLabel:"Приём пищи для этой еды"});
+  const check = el("div",{className:"small draft-check",role:"status"});
+  const save = el("button",{className:"primary",textContent:"Записать в дневник"});
+  const group = list.every(e=>e.day===list[0].day && e.meal===list[0].meal);
   for (const [v,n] of MEALS) meal.append(el("option",{value:v,textContent:n}));
   meal.value = list[0].meal; meal.onchange = () => { for (const e of d.list) e.meal = meal.value; };
-  const sum = () => total.textContent = "Всего "+r0(d.list.reduce((a,e)=>a+e.kcal,0))+" ккал" + (list[0].day === today ? "" : ", "+dayName(list[0].day));
+  const sum = () => {
+    total.textContent = "Всего "+r0(d.list.reduce((a,e)=>a+e.kcal,0))+" ккал"+(group?", "+dayName(list[0].day):"");
+    save.disabled = d.invalid.size>0 || d.settled;
+    check.textContent = d.invalid.size ? "Проверь вес (0,1–20 000 г) и числа на 100 г." : "";
+  };
   const rows = el("div",{className:"drows"});
   for (const e of list) {
-    const info = el("div",{className:"small"}), grams = el("input",{inputMode:"decimal", value:e.g, ariaLabel:"Граммы: "+e.name});
-    const paint = () => info.textContent = r0(e.kcal)+" ккал · Б "+e.p+" · Ж "+e.f+" · У "+e.c;
+    const info = el("div",{className:"small"}), grams = el("input",{inputMode:"decimal",value:e.g||"",ariaLabel:"Граммы: "+e.name,title:!e.g?"Исходный вес неизвестен; калории не пересчитываются":""});
+    const paint = () => info.textContent = r0(e.kcal)+" ккал · Б "+e.p+" · Ж "+e.f+" · У "+e.c+(!group?" · "+MEAL_NAME[e.meal]+", "+dayName(e.day):"");
+    const invalidFields=new Set(), mark=(input,bad)=>{ if(bad) invalidFields.add(input); else invalidFields.delete(input); input.setAttribute("aria-invalid",String(bad)); if(invalidFields.size) d.invalid.add(e); else d.invalid.delete(e); };
+    function recalc(){ if(e.label) Object.assign(e,portionOf({...e.label,name:e.name},e.g)); paint(); sum(); }
     grams.oninput = () => {
-      const g = num(grams.value), from = e.seen;
-      e.g = r0(g); if (from.g > 0) { const k = g/from.g; e.kcal = r0(from.kcal*k); for (const m of ["p","f","c"]) e[m] = r1(from[m]*k); }
-      paint(); sum();
+      const g = r1(enteredNumber(grams.value)), from=e.seen;
+      const invalid = !(g>0) && !(!from.g && !grams.value.trim());
+      mark(grams,invalid);
+      if (!invalid) {
+        e.g = g || 0;
+        if (!e.label && from.g > 0) { const k = g/from.g; e.kcal = r0(from.kcal*k); for (const m of ["p","f","c"]) e[m] = r1(from[m]*k); }
+        recalc();
+      }
+      sum();
     };
-    const row = el("div",{className:"drow"}, el("div",{}, el("div",{textContent:e.name}), info), el("label",{className:"dg"}, grams, "г"),
-      el("button",{className:"fit round", textContent:"✕", ariaLabel:"Убрать: "+e.name, onclick:() => { d.list = d.list.filter(x => x !== e); row.remove(); sum(); if (!d.list.length) closeDraft(d, "Ничего не записано."); }}));
-    paint(); rows.append(row);
-  }
-  d.confirm = () => {
-    if (!ready) return "";
-    const done = [], ids = {};
-    for (const {day, seen, ...e} of d.list) {
-      if (!(e.g > 0) && !(e.kcal > 0)) continue;
-      const entry = {...e, id:newId()}; addEntries(day, [entry]); (ids[day] ||= []).push(entry.id); openMeal(e.meal);
-      done.push("✓ "+MEAL_NAME[e.meal]+", "+dayName(day)+": "+e.name+", "+e.g+" г, "+e.kcal+" ккал");
-      // a changed weight is worth knowing next time
-      if (pic && seen.g > 0 && e.g > 0 && Math.abs(e.g-seen.g) >= Math.max(10, seen.g*0.15)) remember("Порция «"+e.name+"»: в прошлый раз было "+e.g+" г, а по фото ты оценил в "+seen.g+" г.");
+    const outer=el("div");
+    const row = el("div",{className:"drow"},el("div",{},el("div",{textContent:e.name}),info),el("label",{className:"dg"},grams,"г"),
+      el("button",{className:"fit round",textContent:"✕",ariaLabel:"Убрать: "+e.name,onclick:()=>{
+        d.list=d.list.filter(x=>x!==e); d.invalid.delete(e); outer.remove();
+        if (d.list.length) sum(); else closeDraft(d,"Ничего не записано.");
+      }}));
+    outer.append(row);
+    if(e.label){
+      const fields=el("fieldset",{className:"dlabel"},el("legend",{textContent:"С этикетки, на 100 г"}));
+      for(const [k,name,limit] of [["kcal","Ккал",1000],["p","Белки",100],["f","Жиры",100],["c","Углеводы",100]]){
+        const input=el("input",{inputMode:"decimal",value:e.label[k],ariaLabel:name+" на 100 г: "+e.name});
+        input.oninput=()=>{ const v=enteredNumber(input.value), bad=!Number.isFinite(v)||v>limit; mark(input,bad); if(!bad)e.label[k]=v; recalc(); };
+        fields.append(el("label",{},name,input));
+      }
+      outer.append(fields);
     }
-    if (!done.length) return "";
-    d.card.replaceChildren(el("div",{textContent:done.join("\n")}));
-    actionButton(d.card, "Отменить добавление", () => { for (const day in ids) removeIds(day, ids[day]); return "Отменено"; });
-    if (draft === d) draft = null;
-    if (pic) history_.push({user:"(подтвердил запись)", assistant:"Записано: "+done.join("; ")});
-    return done.join("\n");
+    paint(); rows.append(outer);
+  }
+  save.onclick = () => {
+    if (!ready || loadFailed || d.settled || d.invalid.size || !d.list.length || !$("askSheet").open) return;
+    d.settled=true; save.disabled=true;
+    const done=[], groups=new Map();
+    for (const {day,seen,label,...e} of d.list) {
+      const entry={...e,id:newId()};
+      if (!groups.has(day)) groups.set(day,[]);
+      groups.get(day).push(entry);
+      done.push("✓ "+MEAL_NAME[e.meal]+", "+dayName(day)+": "+e.name+(e.g?", "+e.g+" г":"")+", "+e.kcal+" ккал");
+    }
+    openMeal(d.list[0].meal);
+    for (const [day,entries] of groups) addEntries(day,entries);
+    for (const e of d.list) if (pic && e.seen.g>0 && e.g>0 && Math.abs(e.g-e.seen.g)>=Math.max(10,e.seen.g*0.15)) remember("Порция «"+e.name+"»: в прошлый раз было "+e.g+" г, а по фото ты оценил в "+e.seen.g+" г.");
+    closeDraft(d,done.join("\n"));
+    actionButton(d.card,"Отменить добавление",()=>{for(const [day,entries] of groups) removeIds(day,entries.map(e=>e.id)); return "Отменено";});
+    history_.push({user:"(подтвердил запись)",assistant:"Записано: "+done.join("; ")});
   };
-  d.card.append(el("div",{className:"small", textContent:"Проверь и нажми «Записать». Не то? Напиши или скажи, что исправить."}), rows, meal, total,
-    el("button",{className:"primary", textContent:"Записать в дневник", onclick:() => d.confirm()}),
-    el("button",{textContent:"Не записывать", onclick:() => closeDraft(d, "Не записано.")}));
-  sum(); box.append(d.card); draft = d;
+  d.card.append(el("div",{className:"small",textContent:list.some(e=>e.label)?"Сверь значения на 100 г с этикеткой и проверь вес порции.":pic?"Оценка по фото. Проверь продукты и вес перед записью.":"Проверь продукты и вес. Пока это черновик."}),rows);
+  if (group) d.card.append(meal);
+  d.card.append(total,check,save,el("button",{textContent:"Не записывать",onclick:()=>closeDraft(d,"Не записано.")}));
+  sum(); box.append(d.card); draft=d;
 }
 function say(node, text){
   let part = node.querySelector(".say"); if (!part) { part = el("span",{className:"say"}); node.prepend(part); const img = node.querySelector("img"); if (img) node.prepend(img); }
@@ -1108,7 +1264,7 @@ const GROQ_ERR = {
 };
 async function sendGroq(message){
   if (!ready) { $("askStatus").textContent = "Дневник ещё загружается. Повтори через пару секунд."; return; }
-  const day = sel, meal = addMeal || mealByHour();
+  const day = askDay || sel, meal = addMeal || mealByHour();
   const ticket = {controller:new AbortController(), message};
   groqChat = ticket;
   const mine = ticket.mine = bubble("",true); say(mine,message);
@@ -1116,7 +1272,7 @@ async function sendGroq(message){
   try {
     const result = await GeminiAI.groqText(message,ticket.controller.signal);
     if (groqChat !== ticket || !$("askSheet").open) return;
-    const proposed = draftEntries([{type:"add",date:day,meal,items:result.items}]);
+    const proposed = draftEntries([{type:"add",date:day,meal,items:result.items}],day,meal);
     const box = bubble(""); say(box,result.reply || (proposed.length ? "Проверь, что получилось:" : "Попробуй сформулировать иначе."));
     if (proposed.length) showDraft(proposed,box,null);
     box.append(el("div",{className:"by",textContent:GeminiAI.model()}));
@@ -1144,29 +1300,27 @@ async function send(arg){
   $("askText").blur();
   const byMic = arg === true || micText; micText = false;
   const msg = $("askText").value.trim(), pic = askPhotos.length ? {photos: askPhotos.slice(), blob: askPhotos[0].blob, url: askPhotos[0].url} : null, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
+  if (!pic && msg && draftFromYesterday(msg,askDay || sel,addMeal || mealByHour())) return;
   if (!sample && GeminiAI.groqKey?.()) {
     if (pic || voice) {
-      $("askStatus").textContent = pic ? "Для AI-разбора фото нужен отдельный ключ Gemini. Groq в этом режиме принимает только текст." :
-        "Чтобы отправить в Groq, убери вложение и надиктуй текст в режиме Groq или на клавиатуре.";
+      offerAskSetup(pic ? "Для разбора фото нужен Gemini. Фото не отправлено. Данные можно ввести вручную." :
+        "Groq принимает текст: можно надиктовать его с клавиатуры или в режиме Groq.",!!pic);
       return;
     }
     return sendGroq(msg);
   }
   if (!sample) {
-    // show what was sent, so it does not seem to vanish; the text stays in the field to retry
-    const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Голосовое сообщение" : "Фото"));
-    if (pic) mine.prepend(el("div",{className:"pics"+(pic.photos.length > 1 ? " multi" : "")}, ...pic.photos.map(ph => el("img",{src:ph.url, alt:"Отправленное фото", onload: toEnd}))));
-    toEnd(); $("askStatus").textContent = ERR.not_granted; return;
+    offerAskSetup("Для AI-разбора нужен ключ. Добавить еду вручную можно через «Поиск».",!!pic); return;
   }
   if (!ready) { $("askStatus").textContent = "Дневник ещё загружается. Повтори через пару секунд."; return; }
-  const meal = addMeal || mealByHour();
+  const meal = addMeal || mealByHour(), day = askDay || sel;
   // an easy entry ("150 г риса") can go to the quick model; questions, changes and photos need the strong one
   const said = msg.toLowerCase(), simple = (!!voice && !msg && !pic && !draft?.card.isConnected) || !pic && (!voice || byMic) && !draft?.card.isConnected && /\d|грам|штук|ложк|стакан|половин|один|одн|два|две|три|пять|десять|сто/.test(said) && said.split(/\s+/).length <= 14 &&
     !/[?]|скопир|повтор|как вчера|удал|убер|убра|исправ|замен|поменя|не то|ошиб|цел[ьи]|почему|сколько|посовет|лучше|итог|недел|вчера|позавчера|запомни/.test(said);
   const diary = {}; for (let n=0;n<7;n++) { const d = shift(today,-n), l = items(d); if (l.length) diary[d] = l.map(({meal,name,g,kcal,p,f,c})=>({meal,name,g,kcal,p,f,c})); }
-  if (!diary[sel] && items(sel).length) diary[sel] = items(sel).map(({meal,name,g,kcal,p,f,c})=>({meal,name,g,kcal,p,f,c}));
+  if (!diary[day] && items(day).length) diary[day] = items(day).map(({meal,name,g,kcal,p,f,c})=>({meal,name,g,kcal,p,f,c}));
   const catalog = products().slice(0,100).map(({name,kcal,p,f,c})=>({name,kcal,p,f,c}));
-  const prompt = "Ты ассистент в личном дневнике питания. Отвечай по-русски, одним-двумя короткими предложениями. Сегодня "+today+", вчера "+shift(today,-1)+". На экране открыт день "+sel+", выбран приём пищи "+meal+".\n"+
+  const prompt = "Ты ассистент в личном дневнике питания. Отвечай по-русски, одним-двумя короткими предложениями. Сегодня "+today+", вчера "+shift(today,-1)+". На экране открыт день "+day+", выбран приём пищи "+meal+".\n"+
     "Приёмы пищи: breakfast (завтрак), lunch (обед), dinner (ужин), snack (перекус).\n"+
     "Цель на день: "+JSON.stringify(goal())+"\nДневник за 7 дней: "+JSON.stringify(diary)+"\nКаталог (на 100 г): "+JSON.stringify(catalog)+"\n"+
     "Предыдущие сообщения: "+JSON.stringify(history_.slice(-4))+"\n"+
@@ -1175,7 +1329,7 @@ async function send(arg){
     '{"type":"add","date":"...","meal":"...","items":[{"name":"","grams":0,"kcal":0,"protein":0,"fat":0,"carbs":0}]} - добавить новую еду, числа на всю порцию;\n'+
     '{"type":"delete","date":"...","meal":"... или all","name":"точное название или пусто"};\n{"type":"set_goal","kcal":0,"p":0,"f":0,"c":0}.\n'+
     "Если дата не названа, это открытый на экране день. Если приём пищи не назван, это выбранный приём пищи. Рассказ о съеденной еде считай просьбой записать её. Присланное без возражений фото еды тоже. Остальные действия делай только по просьбе. Если непонятно, что или сколько, задай вопрос и верни пустой actions. "+
-    "Страница сама выполнит действия и покажет результат, поэтому в reply не перечисляй их и не пиши, что уже сделано.\nСообщение пользователя: "+(msg || (voice ? "(голосовое сообщение приложено)" : "(без текста, только фото)"))+
+    "Страница покажет черновик еды для проверки. Не пиши, что запись уже сохранена.\nСообщение пользователя: "+(msg || (voice ? "(голосовое сообщение приложено)" : "(без текста, только фото)"))+
     (byMic ? "\nСообщение надиктовано, текст набрало распознавание речи телефона и в нём бывают ошибки: похожие по звучанию слова вместо названий еды, перепутанные или склеенные числа. Пользователь мог уже поправить текст руками: осмысленные числа и названия бери как есть, исправляй только явные ошибки распознавания, сверяясь с каталогом, дневником и тем, что ты знаешь о пользователе."+(voice ? " Приложена и сама запись: главное то, что слышно на записи, а текст телефона только подсказка." : " Если смысл всё равно неясен, переспроси.") : "")+
     (voice ? "\nПриложено голосовое сообщение, обычно по-русски и о еде: выполни то, что в нём сказано. Начало и конец фразы важны; числа в heard пиши цифрами, не теряя ни одной (шестьдесят три = 63), название продукта не пропускай. Если речи нет, heard пустой и actions пустой." : "")+
     (pic ? "\nК сообщению "+(pic.photos.length > 1 ? "приложено "+pic.photos.length+" фото (все относятся к одной еде или приёму пищи, если не сказано иное)" : "приложено фото")+". Определи еду или продукт и съеденное количество (с этикетки бери значения с упаковки). Если пользователь только спрашивает или просит не записывать, actions пустой; иначе добавь действием add. В reply коротко напиши, что видно, и что вес и цифры это оценка. Если на фото не еда, скажи об этом и верни пустой actions." : "");
@@ -1184,10 +1338,12 @@ async function send(arg){
   const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Распознаю…" : ""));
   if (pic) mine.prepend(el("div",{className:"pics"+(pic.photos.length > 1 ? " multi" : "")}, ...pic.photos.map(ph => el("img",{src:ph.url, alt:"Отправленное фото", onload: toEnd}))));
   setAskVoice(null); setAskPhoto(null); $("askText").value = ""; fitText(); $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
+  const request = askCtl;
   let box = null, heard = "";
   // with dictation the words heard on the recording replace the phone's draft
   const spoken = text => { heard = text; say(mine, [byMic ? micBase : msg, text].filter(Boolean).join(" ")); };
   const onText = text => {
+    if (request.signal.aborted || !$("askSheet").open) return;
     if (voice) { const h = GeminiAI.peek(text,"heard"); if (h) spoken(h); }
     const r = GeminiAI.peek(text,"reply"); if (r) { box ||= bubble(""); say(box, r); $("askStatus").textContent = ""; }
     toEnd();
@@ -1198,10 +1354,11 @@ async function send(arg){
       '\nЕщё два вида actions:\n{"type":"update","date":"...","meal":"...","name":"точное название записи в дневнике","set":{"name":"","grams":0,"kcal":0,"protein":0,"fat":0,"carbs":0}} - исправить уже записанное, в set только то, что меняется (при смене продукта дай все поля);\n{"type":"remember","note":"короткое правило на будущее"}.\n'+
       "Когда пользователь поправляет тебя (не тот продукт, вес или калории), исправь и обязательно добавь remember: что было перепутано и как правильно. Так же запоминай его обычные порции, марки продуктов и свои блюда, о которых он рассказал. Разовые события и сведения о здоровье не запоминай.";
     const check = seen ? "\nРазбирая фото: каждый продукт отдельной позицией; вес оцени по размеру тарелки, приборов, рук или упаковки; учти видимое масло и соусы. Если не уверен, что это за продукт, выбери самый вероятный и в reply коротко скажи, в чём сомневаешься, и спроси."+
-      "\nЕсли на фото упаковка продукта (спереди название, с обратной или боковой стороны таблица: Nährwerte, Brennwert, Eiweiß, Fett, Kohlenhydrate, Пищевая ценность, Energy), НЕ оценивай по виду и вес упаковки не оценивай: прочитай таблицу дословно, цифры как напечатаны. Название и состояние продукта (сырой, готовый и т.п.) возьми с лицевой стороны. Из таблицы бери колонку «на 100 г» (per 100 g, pro 100 g), калории в kcal, а не в kJ. Вес в add: тот, что назвал пользователь; если не назвал, то 100 г (не вес всей упаковки), чтобы цифры совпали с таблицей. В add значения = цифры из таблицы на 100 г × вес / 100, с точностью до 0,1. В reply одной фразой напиши прочитанные значения на 100 г и принятый вес, чтобы пользователь сверил, и если на упаковке указан её вес или порция, назови его. Если цифры в таблице не читаются, так и скажи, ничего не выдумывай и спроси." : "";
+      "\nЕсли на фото видна этикетка или упаковка, всегда укажи \"labelDetected\":true на верхнем уровне JSON (в том числе если таблицу прочитать не удалось). Для этикетки не возвращай action add и никогда не оценивай КБЖУ по виду. Верни action {\"type\":\"label\",\"name\":\"точное название\",\"grams\":150,\"per100\":{\"kcal\":250,\"p\":0,\"f\":0,\"c\":0}} ТОЛЬКО если отчётливо читаются ВСЕ четыре числа из колонки на 100 г. Пример JSON показывает только форму, цифры заполняй с этикетки. Не путай кДж с ккал и вес упаковки с порцией. grams — граммы, которые назвал пользователь, или 0 если не назвал. Если таблица не читается, значения даны только на порцию или нет КБЖУ на 100 г, верни пустой actions и попроси переснять или ввести данные вручную. Страница сама умножит числа на выбранный вес и предложит их проверить." : "";
     const open = waiting ? "\nПриложено то же фото. Есть черновик, ещё НЕ записанный в дневник: "+JSON.stringify(waiting.list.map(({name,g,kcal,p,f,c,meal,day})=>({date:day,meal,name,grams:g,kcal,protein:p,fat:f,carbs:c})))+
-      '. Если пользователь его поправляет или дополняет, верни действиями add весь новый список целиком (update для черновика не нужен). Если он согласен и просит записать, верни {"type":"confirm"}.' : "";
-    const res = await sample.json(prompt+known+rules+check+open, {signal:askCtl.signal, cache:false, onText, simple, ...(seen ? {images:(seen.photos || [seen]).map(x => x.blob)} : {}), ...(voice ? {audio:voice} : {})});
+      '. Если пользователь его поправляет или дополняет, верни действиями add весь новый список целиком (update для черновика не нужен). Дневник сохраняется только по кнопке; если просит записать готовый черновик, укажи на эту кнопку и верни пустой actions.' : "";
+    const res = await sample.json(prompt+known+rules+check+open, {signal:request.signal, cache:false, onText, simple, ...(seen ? {images:(seen.photos || [seen]).map(x => x.blob)} : {}), ...(voice ? {audio:voice} : {})});
+    if (request.signal.aborted || !$("askSheet").open) { mine.remove(); box?.remove(); return; }
     const reply = String(res?.reply || ""), actions = Array.isArray(res?.actions) ? res.actions : [];
     if (voice) {
       const said = String(res?.heard || "").trim();
@@ -1212,23 +1369,21 @@ async function send(arg){
       else { say(mine, msg || "🎤 Голосовое сообщение"); sample.transcribe(voice, undefined, true).then(t => { if (t) spoken(t); }).catch(()=>{}); }
     }
     box ||= bubble(""); say(box, reply || (actions.length ? "Вот что получилось:" : "Не понял запрос. Скажи по-другому."));
-    const proposed = seen ? draftEntries(actions) : [];
-    if (seen) {
-      if (proposed.length) showDraft(proposed, box, seen);
-      else if (waiting && actions.some(a => a?.type === "confirm")) { const done = waiting.confirm(); if (done) box.append(el("div",{className:"small",textContent:"Записал то, что в черновике."})); }
-      apply(actions.filter(a => a?.type !== "add"), box);
-    } else {
-      for (const a of actions) if (a?.type === "add") openMeal(a.meal);
-      apply(actions, box);
-    }
-    fix(actions, box); learn(actions, box);
+    const isLabel=!!seen && (res?.labelDetected === true || actions.some(a=>a?.type==="label"));
+    const proposed = isLabel ? labelDraft(actions,msg || heard,day,meal) : draftEntries(actions,day,meal);
+    if (isLabel && !proposed.length) { box.append(el("div",{className:"small",textContent:"Не могу надёжно прочитать КБЖУ на 100 г. Пересними таблицу или введи цифры вручную."})); $("askLabelManual").hidden=false; }
+    if (proposed.length) showDraft(proposed,box,seen);
+    const rest = actions.filter(a=>a?.type!=="add" && a?.type!=="copy");
+    apply(rest,box);
+    fix(rest,box); learn(rest,box);
     const used = sample.model?.(); if (used) box.append(el("div",{className:"by", textContent:used}));
     toEnd(); if (proposed.length) box.scrollIntoView({block:"nearest"});
     history_.push({user:(pic?"[фото] ":"")+(byMic && heard ? [micBase,heard] : [msg,heard]).filter(Boolean).join(" "), assistant:reply}); $("askStatus").textContent = "";
   } catch (e) {
     mine.remove(); box?.remove(); if (!$("askText").value) { $("askText").value = msg; fitText(); } if (pic && !askPhotos.length) setAskPhotos(pic.photos); if (voice && !askVoice) setAskVoice(voice); $("askStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
-  } finally { $("sendBtn").disabled = false; }
+  } finally { if (askCtl === request) { askCtl = null; $("sendBtn").disabled = false; } }
 }
+function abortAskRequest(){ askCtl?.abort(); }
 const KEYBOARD_MIC = "Здесь кнопка диктовки недоступна. Нажми на значок микрофона на клавиатуре телефона и говори.";
 const MIC_ERR = {processing:"", no_key:"В режиме Gemini нужен ключ Gemini. Для диктовки с ключом Groq выбери «Groq» в настройках.", no_groq_key:"Для режима Groq нужен ключ: вставь его в настройках AI, в блоке Groq.", silent:"Речь не расслышана. Попробуй ещё раз.", apple_unavailable:"Apple не начала диктовку. Попробуй ещё раз, нажми микрофон на клавиатуре или выбери Groq.", done:"", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
 let dictBase = "", micBase = "", micText = false;
@@ -1297,10 +1452,16 @@ $("micBtn").onclick = () => { feedVocab();
   else dictation.start().catch(e => { if (MIC_ERR[e.code]) $("askStatus").textContent = MIC_ERR[e.code]; });
 };
 $("askBtn").onclick = () => openAdd();
-$("askCatalog").onclick = () => { closeAsk(); show("catalog"); };
+$("askCatalog").onclick = () => { closeAsk(); sel=askDay; $("search").value=""; renderCatalog(); show("catalog"); };
+$("askLabelManual").onclick = () => {
+  const weight = spokenGrams($("askText").value) || 100;
+  closeAsk(); sel=askDay || sel;
+  openProduct({portion:weight},"Перепиши калории и БЖУ из колонки «на 100 г». Затем проверь вес порции.");
+};
 document.querySelectorAll("[data-ask-meal]").forEach(b => b.onclick = () => setAskMeal(b.dataset.askMeal));
-$("askScan").onclick = () => { closeAsk(); show("catalog"); startCamera(); };
+$("askScan").onclick = () => { closeAsk(); sel=askDay; show("catalog"); startCamera(); };
 $("askClose").onclick = closeAsk;
+$("askSheet").addEventListener("close",abortAskRequest);
 $("askSheet").addEventListener("cancel", () => { cancelSpeech(); cancelGroqChat(); });
 $("askSheet").addEventListener("close", () => { if (!$("askSheet").open) { cancelSpeech(); cancelGroqChat(); $("askText").blur(); } });
 window.addEventListener("pagehide", () => { cancelSpeech(); cancelGroqChat(); });
@@ -1442,7 +1603,7 @@ async function pickAskPhoto(input){
   }
   if (failed) $("askStatus").textContent = "Не удалось открыть часть фото. Выбери их ещё раз.";
 }
-for (const [btn,input] of [["askCam","askCamFile"],["askGal","askGalFile"]]) { $(btn).onclick = () => $(input).click(); $(input).onchange = () => pickAskPhoto($(input)); }
+for (const [btn,input] of [["askCam","askCamFile"],["askGal","askGalFile"]]) { $(btn).onclick = () => { if (!canImages) offerAskSetup("Для AI-разбора фото нужен Gemini. Данные с этикетки можно ввести вручную без ключа.",true); else $(input).click(); }; $(input).onchange = () => pickAskPhoto($(input)); }
 $("askPicDel").onclick = () => { askPickRun++; setAskPhotos([]); };
 
 async function searchNet(){
@@ -1469,7 +1630,7 @@ function showKey(){
   sample = has ? GeminiAI : null; canImages = has;
   $("keyState").textContent = has ? "Ключ Gemini сохранён. AI включён." : "Ключа Gemini нет. Текст и диктовка доступны через Groq.";
   $("keyDel").hidden = !has;
-  document.querySelectorAll(".toKey").forEach(b => b.hidden = has || !!GeminiAI.groqKey?.());
+  $("askKey").hidden = true;
 }
 $("keySave").onclick = async () => {
   const typed = $("keyInput").value.replace(/\s/g,"");
@@ -1597,7 +1758,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  $("screenInfo").textContent = "Версия 59";
+  $("screenInfo").textContent = "Версия 60";
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech() && !$("voiceNote").textContent.includes("Apple здесь недоступен.")) $("voiceNote").textContent += " Apple здесь недоступен.";
 }
