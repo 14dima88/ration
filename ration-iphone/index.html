@@ -115,11 +115,13 @@ dialog>div,#review{display:flex;flex-direction:column;gap:12px}
 dialog{overscroll-behavior:contain}
 body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 html.sheet{background:var(--card)}
-#askSheet[open]{display:flex;flex-direction:column;overflow:hidden;height:92vh;height:92dvh}
-#askSheet>div{flex:1 1 auto;min-height:0}
-#askSheet #chat{overflow-y:auto;min-height:60px;flex:1 1 auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#askSheet[open]{display:flex;flex-direction:column;overflow:hidden}
+#askSheet>div{flex:1 1 auto;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+#askSheet #chat{overflow-y:auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #chat>*{flex-shrink:0}
-#composer{display:flex;flex-direction:column;gap:10px;flex:0 0 auto}
+#composer{display:flex;flex-direction:column;min-height:0}
+#askExtras{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;max-height:var(--ask-extras-limit,130px)}
+#askExtras>*{flex:none;margin-bottom:8px}
 #askStatus:empty{display:none}
 #sendBtn{min-width:0;padding-left:8px;padding-right:8px}
 @media (max-width:359px){#composer .mic{width:48px;min-height:48px}}
@@ -196,8 +198,8 @@ nav button.fab{width:54px;height:54px;margin-top:0;box-shadow:0 4px 16px rgba(25
 .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card2);border-radius:99px;padding:4px}
 .chips button{background:none;padding:6px 2px;min-height:38px;font-size:13px;border-radius:99px}
 .chips button[aria-pressed="true"]{background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on)}
-.typing{align-items:flex-end}
-.typing textarea{min-height:50px;height:50px;max-height:120px;resize:none;border-radius:25px;padding:13px 16px}
+.composeRow{align-items:flex-end}
+#askText{min-height:50px;height:50px;max-height:var(--ask-input-limit,120px);resize:none;border-radius:25px;padding:13px 16px;overscroll-behavior:contain}
 #sendBtn{width:50px;min-height:50px;border-radius:50%;padding:0;font-size:22px}
 .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .tool{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;font-size:11.5px;min-height:62px;border-radius:18px;min-width:0}
@@ -253,15 +255,25 @@ dialog::backdrop{background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(10px);b
 .toast{background:var(--glass);color:var(--ink);border:1px solid var(--glassline);-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);box-shadow:0 10px 30px var(--shadow),inset 0 1px 0 var(--spec)}
 button{transition:transform .38s var(--ease),filter .2s ease,background-color .2s ease}
 button:active{transform:scale(.94)}
-@media (max-width:600px){
-#askSheet.typing[open]{margin:calc(env(safe-area-inset-top) + 6px) auto auto;height:calc(100vh - env(safe-area-inset-top) - 6px);max-height:none;border-radius:28px 28px 0 0;padding-bottom:calc(52vh + 8px);animation:none;box-shadow:inset 0 1px 0 var(--spec),0 12px 40px rgba(0,0,0,.35)}
-#askSheet[open]{margin-top:8dvh;transition:height .35s cubic-bezier(.4,0,.2,1),margin-top .35s cubic-bezier(.4,0,.2,1),padding-bottom .35s cubic-bezier(.4,0,.2,1)}
-#askSheet .tools{max-height:110px;transition:max-height .35s cubic-bezier(.4,0,.2,1),opacity .25s ease,margin-top .35s cubic-bezier(.4,0,.2,1)}
-#askSheet.typing .tools{max-height:0;opacity:0;margin-top:-10px;overflow:hidden;pointer-events:none}
-#askSheet.typing #chat{min-height:80px}
-#askSheet.typing{touch-action:none}
-#askSheet.typing #chat,#askSheet.typing textarea{touch-action:pan-y;overscroll-behavior:contain}
+/* A single geometry follows the visible viewport; independent height animations lag the keyboard. */
+#askSheet[open]{
+  position:fixed;inset:auto;top:var(--ask-top,8vh);left:var(--ask-left,max(0px,calc((100% - 480px)/2)));
+  margin:0;width:var(--ask-width,min(100%,480px));height:var(--ask-height,92vh);max-height:none;
+  padding-top:max(8px,calc(env(safe-area-inset-top) - var(--ask-top,0px)));
+  padding-left:max(12px,calc(env(safe-area-inset-left) - var(--ask-left,0px)));
+  padding-right:max(12px,calc(env(safe-area-inset-right) - var(--ask-right,0px)));
+  padding-bottom:max(8px,calc(env(safe-area-inset-bottom) * var(--ask-rail,1)));
+  animation:askAppear .14s ease-out;
+  box-shadow:inset 0 1px 0 var(--spec),0 -12px 40px rgba(0,0,0,.24)
 }
+@keyframes askAppear{from{opacity:0}to{opacity:1}}
+#askSheet::before{flex:none;margin-bottom:6px}
+#askSheet>div{gap:8px}
+#askTools{height:var(--ask-tool-height,62px);margin-top:var(--ask-tool-gap,10px);min-height:0;overflow:hidden;opacity:var(--ask-rail,1)}
+#askTools[inert]{pointer-events:none}
+#askTools .tool{height:62px}
+#askSheet[data-compact]::before,#askSheet[data-compact] #askMeals{display:none}
+#askSheet[data-compact]>div{grid-template-rows:auto minmax(0,1fr) auto;gap:4px}
 @media (prefers-reduced-transparency:reduce){.glass,.toast{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card2)}dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.65)}body::before{display:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass,.toast{background:var(--card2)}}
 @media (prefers-contrast:more){:root{--glassline:rgba(140,140,150,.75)}.card,.meal,.list{box-shadow:inset 0 0 0 1px var(--line)}.glass{border-color:var(--glassline)}}
@@ -279,13 +291,9 @@ img,a{-webkit-user-drag:none}
 .seg.voiceModes{grid-template-columns:minmax(max-content,1.35fr) repeat(2,minmax(0,1fr))}
 @media (max-width:379px){.week{gap:0}}
 @media (max-width:339px){.week{margin-inline:-12px}}
-/* Keep the contents reachable with a short viewport or a tall attachment/status. */
-#askSheet[open]{overflow-x:hidden;overflow-y:auto}
 #askCatalog{min-height:44px;padding:6px 10px;border-radius:14px;color:var(--hi);font-size:13px;white-space:nowrap}
 @media (orientation:landscape) and (max-height:520px){
-  #askSheet[open]{height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0 auto;padding-bottom:max(8px,env(safe-area-inset-bottom))}
-  #askSheet::before{margin-bottom:6px}
-  #askSheet>div{gap:8px}
+  #askSheet[open]{top:var(--ask-top,0px);height:var(--ask-height,100dvh)}
 }
 @media (prefers-reduced-motion:no-preference){
   @keyframes mealReveal{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
@@ -356,19 +364,22 @@ img,a{-webkit-user-drag:none}
 <dialog id="askSheet" aria-label="AI-ассистент"><div>
   <div class="row"><h2>AI-ассистент</h2>
     <button class="fit" id="askCatalog" aria-label="Из каталога, без AI">Из каталога</button>
+    <button class="fit round" id="askKeyboardDown" aria-label="Скрыть клавиатуру" hidden>⌄</button>
     <button class="fit round" id="askClose" aria-label="Закрыть">✕</button>
   </div>
   <div class="chips" id="askMeals" role="group" aria-label="Приём пищи"><button data-ask-meal="breakfast" aria-pressed="false">Завтрак</button><button data-ask-meal="lunch" aria-pressed="false">Обед</button><button data-ask-meal="dinner" aria-pressed="false">Ужин</button><button data-ask-meal="snack" aria-pressed="false">Перекус</button></div>
   <div id="chat"><div class="msg">Скажи, напиши или сфотографируй, что ты съел. Приём пищи отмечен сверху. Например: «200 г творога и банан» или «то же, что было вчера».</div></div>
   <div id="composer">
+  <div id="askExtras">
   <div class="small" id="askStatus" role="status"></div>
   <button id="micCancel" hidden>Отменить запись</button>
   <button class="toKey">Вставить ключ AI</button>
   <div id="askPic" hidden><div id="askThumbs"></div><span class="small" id="askPicNote"></span><button class="fit round" id="askPicDel" aria-label="Убрать все фото">✕</button></div>
   <div id="askVoice" hidden><span class="small">🎤 Голосовое готово, нажми «Отправить».</span><button class="fit round" id="askVoiceDel" aria-label="Убрать голосовое">✕</button></div>
-  <div class="row typing"><textarea id="askText" rows="1" aria-label="Сообщение ассистенту" placeholder="Что ты съел?"></textarea><button class="fit primary" id="sendBtn" aria-label="Отправить">↑</button></div>
+  </div>
+  <div class="row composeRow"><textarea id="askText" rows="1" aria-label="Сообщение ассистенту" placeholder="Что ты съел?"></textarea><button class="fit primary" id="sendBtn" aria-label="Отправить">↑</button></div>
   <input type="file" id="askCamFile" accept="image/*" capture="environment" hidden><input type="file" id="askGalFile" accept="image/*" multiple hidden>
-  <div class="tools"><button class="tool" id="askCam" aria-label="Фото еды"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Фото еды</span></button><button class="tool" id="askGal" aria-label="Фото из галереи"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Галерея</span></button><button class="tool" id="askScan" aria-label="Штрихкод"><svg viewBox="0 0 24 24"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M8 8v8M12 8v8M16 8v8"/></svg><span>Штрихкод</span></button><button class="tool" id="micBtn" aria-label="Голосовое сообщение" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Голос</span></button></div>
+  <div class="tools" id="askTools"><button class="tool" id="askCam" aria-label="Фото еды"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Фото еды</span></button><button class="tool" id="askGal" aria-label="Фото из галереи"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Галерея</span></button><button class="tool" id="askScan" aria-label="Штрихкод"><svg viewBox="0 0 24 24"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M8 8v8M12 8v8M16 8v8"/></svg><span>Штрихкод</span></button><button class="tool" id="micBtn" aria-label="Голосовое сообщение" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Голос</span></button></div>
   </div>
 </div></dialog>
 
@@ -568,7 +579,7 @@ function show(view){
 const mealByHour = () => { const h = new Date().getHours(); return h<11 ? "breakfast" : h<16 ? "lunch" : h<21 ? "dinner" : "snack"; };
 let addMeal = null;   // the meal chosen for what is being added
 function setAskMeal(m){ addMeal = m; document.querySelectorAll("[data-ask-meal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.askMeal === m)); }
-function openAdd(m){ setAskMeal(m || mealByHour()); $("askSheet").showModal(); $("chat").scrollTop = $("chat").scrollHeight; }
+function openAdd(m){ setAskMeal(m || mealByHour()); clearAskViewport(); $("askSheet").showModal(); updateAskViewport(); $("chat").scrollTop = $("chat").scrollHeight; }
 let toastTimer;
 function toast(msg){ $("toast").textContent = msg; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(()=>$("toast").hidden=true, 2500); }
 
@@ -1128,9 +1139,9 @@ async function send(arg){
   if (!$("askSheet").open) return;
   // Stopping the mic is not permission to send provisional words or add diary entries.
   if (dictation?.active()) { dictation.stop().catch(()=>{}); return; }
-  if (speechCtl) return;
-  // keyboard dictation of the phone ends when the field loses focus: otherwise its microphone stays on after sending
-  if (GeminiAI.voice() === "keyboard") $("askText").blur();
+  if (speechCtl) { $("askStatus").textContent = "Дождись расшифровки и проверь текст перед отправкой."; return; }
+  // Finish keyboard typing before sending, independently of the selected voice provider.
+  $("askText").blur();
   const byMic = arg === true || micText; micText = false;
   const msg = $("askText").value.trim(), pic = askPhotos.length ? {photos: askPhotos.slice(), blob: askPhotos[0].blob, url: askPhotos[0].url} : null, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
   if (!sample && GeminiAI.groqKey?.()) {
@@ -1172,7 +1183,7 @@ async function send(arg){
   const waiting = !pic && draft?.pic && draft.card.isConnected ? draft : null, seen = pic || waiting?.pic;
   const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Распознаю…" : ""));
   if (pic) mine.prepend(el("div",{className:"pics"+(pic.photos.length > 1 ? " multi" : "")}, ...pic.photos.map(ph => el("img",{src:ph.url, alt:"Отправленное фото", onload: toEnd}))));
-  setAskVoice(null); setAskPhoto(null); $("askText").value = ""; $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
+  setAskVoice(null); setAskPhoto(null); $("askText").value = ""; fitText(); $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
   let box = null, heard = "";
   // with dictation the words heard on the recording replace the phone's draft
   const spoken = text => { heard = text; say(mine, [byMic ? micBase : msg, text].filter(Boolean).join(" ")); };
@@ -1215,11 +1226,11 @@ async function send(arg){
     toEnd(); if (proposed.length) box.scrollIntoView({block:"nearest"});
     history_.push({user:(pic?"[фото] ":"")+(byMic && heard ? [micBase,heard] : [msg,heard]).filter(Boolean).join(" "), assistant:reply}); $("askStatus").textContent = "";
   } catch (e) {
-    mine.remove(); box?.remove(); if (!$("askText").value) $("askText").value = msg; if (pic && !askPhotos.length) setAskPhotos(pic.photos); if (voice && !askVoice) setAskVoice(voice); $("askStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
+    mine.remove(); box?.remove(); if (!$("askText").value) { $("askText").value = msg; fitText(); } if (pic && !askPhotos.length) setAskPhotos(pic.photos); if (voice && !askVoice) setAskVoice(voice); $("askStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
   } finally { $("sendBtn").disabled = false; }
 }
 const KEYBOARD_MIC = "Здесь кнопка диктовки недоступна. Нажми на значок микрофона на клавиатуре телефона и говори.";
-const MIC_ERR = {processing:"", no_key:"В режиме Gemini нужен ключ Gemini. Для диктовки с ключом Groq выбери «Groq» в настройках.", no_groq_key:"Для режима Groq нужен ключ: вставь его в настройках AI, в блоке Groq.", silent:"Речь не расслышана. Попробуй ещё раз.", done:"", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
+const MIC_ERR = {processing:"", no_key:"В режиме Gemini нужен ключ Gemini. Для диктовки с ключом Groq выбери «Groq» в настройках.", no_groq_key:"Для режима Groq нужен ключ: вставь его в настройках AI, в блоке Groq.", silent:"Речь не расслышана. Попробуй ещё раз.", apple_unavailable:"Apple не начала диктовку. Попробуй ещё раз, нажми микрофон на клавиатуре или выбери Groq.", done:"", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
 let dictBase = "", micBase = "", micText = false;
 let speechCtl = null, dictEdited = false, previewText = null;
 const CHECK_TEXT = "Проверь текст, поправь, если нужно, и нажми «Отправить»."; const fitText = () => { const t = $("askText"); t.style.height = "auto"; t.style.height = Math.min(120, t.scrollHeight)+"px"; };
@@ -1252,7 +1263,7 @@ function wireDictation(d){
       previewText = null; micText = true; micBase = base; $("askStatus").textContent = CHECK_TEXT;
     } catch {
       if (!current()) return;
-      if (GeminiAI.voice() === "groq") { $("askStatus").textContent = "Whisper не ответил. Попробуй ещё раз (подробности в «Журнале голоса»)."; return; }
+      if (GeminiAI.groqRecording?.()) { $("askStatus").textContent = "Whisper не ответил. Попробуй ещё раз (подробности в «Журнале голоса»)."; return; }
       previewText = null; setAskVoice(wav); $("askStatus").textContent = "Текст не получился. Голосовое приложено: нажми «Отправить».";
     } finally { if (speechCtl === ctl) { speechCtl = null; $("micCancel").hidden = true; } }
   });
@@ -1280,8 +1291,8 @@ $("micBtn").onclick = () => { feedVocab();
   // the phone's own keyboard dictation: the button only brings up the keyboard
   if (GeminiAI.voice() === "groq" && !GeminiAI.groqKey()) { $("askStatus").textContent = MIC_ERR.no_groq_key; return; }
   if (GeminiAI.voice() === "keyboard") { focusTyping(); $("askStatus").textContent = "Нажми на значок микрофона на клавиатуре и говори. Потом нажми «Отправить»."; return; }
-  if (!dictation) { $("askText").focus(); $("askStatus").textContent = KEYBOARD_MIC; return; }
-  if (speechCtl) return;
+  if (!dictation) { focusTyping(); $("askStatus").textContent = KEYBOARD_MIC; return; }
+  if (speechCtl) { $("askStatus").textContent = "Ещё распознаю предыдущую запись. Подожди или нажми «Отменить запись»."; return; }
   if (dictation.active()) dictation.stop().catch(()=>{});
   else dictation.start().catch(e => { if (MIC_ERR[e.code]) $("askStatus").textContent = MIC_ERR[e.code]; });
 };
@@ -1293,52 +1304,74 @@ $("askClose").onclick = closeAsk;
 $("askSheet").addEventListener("cancel", () => { cancelSpeech(); cancelGroqChat(); });
 $("askSheet").addEventListener("close", () => { if (!$("askSheet").open) { cancelSpeech(); cancelGroqChat(); $("askText").blur(); } });
 window.addEventListener("pagehide", () => { cancelSpeech(); cancelGroqChat(); });
-// after the keyboard goes away iOS can leave the page shifted, with a dark strip under the sheet: put the view back
-const resetView = () => { if (document.body.classList.contains("locked")) setTimeout(() => { scrollTo(0, 0); }, 60); };
-$("askText").addEventListener("blur", resetView);
-// iOS does not shrink the page for the keyboard, and the numbers it reports for it are unreliable (it also pans the page).
-// So the sheet does not measure anything: while typing it sits at the top of the screen with a fixed share of the height,
-// well above the keyboard on every iPhone, and iOS has no reason to pan the page.
-let typingOff = 0;
-const typingMode = on => {
-  clearTimeout(typingOff); const d = $("askSheet");
-  if (on) { d.classList.add("typing"); [60, 380].forEach(t => setTimeout(() => { $("chat").scrollTop = $("chat").scrollHeight; }, t)); }
-  else typingOff = setTimeout(() => { d.classList.remove("typing"); d.style.transform = ""; }, 60);
-};
-// iOS decides how far to pan the page at the moment the field is focused, looking at where the field is THEN.
-// So the sheet is moved first and the field is focused one frame later; whatever pan is left is cancelled by moving the sheet back.
-// focus() MUST run inside the touch handler itself: iOS shows the keyboard only for a focus made within the user gesture
-// (with requestAnimationFrame the sheet moved, the field looked focused, but no keyboard came until the second tap).
-// Reading offsetHeight forces the new layout first, so iOS sees the field already in its new place.
-const focusTyping = () => { typingMode(true); void $("askSheet").offsetHeight; $("askText").focus({preventScroll: true}); [100, 350, 800, 1500].forEach(t => setTimeout(unpan, t)); };
-const unpan = () => {
-  const d = $("askSheet"), v = window.visualViewport;
-  if (!d.classList.contains("typing")) { d.style.transform = ""; return; }
-  scrollTo(0, 0);
-  d.style.transform = v && v.offsetTop > 1 ? "translateY(" + Math.round(v.offsetTop) + "px)" : "";
-};
-window.visualViewport?.addEventListener("resize", unpan);
-window.visualViewport?.addEventListener("scroll", unpan);
-$("askText").addEventListener("touchend", e => { if (document.activeElement !== $("askText")) { e.preventDefault(); focusTyping(); } }, {passive: false});
-$("askText").addEventListener("focus", () => { typingMode(true); [150, 700].forEach(t => setTimeout(unpan, t)); });
-$("askText").addEventListener("blur", () => typingMode(false));
-$("askSheet").addEventListener("close", () => { clearTimeout(typingOff); $("askSheet").classList.remove("typing"); $("askSheet").style.transform = ""; });
-window.visualViewport?.addEventListener("resize", () => { const v = visualViewport; if (v.offsetTop > 0 && Math.abs(v.height - innerHeight) < 2) resetView(); });
-$("sendBtn").onclick = () => send();
-// while typing, a swipe must not pan the page behind the keyboard (the sheet and the caret jump): only the chat and the field scroll themselves
-{ const dlg = $("askSheet"); let sy = 0;
-  dlg.addEventListener("touchstart", e => { sy = e.touches[0].clientY; }, {passive:true});
-  dlg.addEventListener("touchmove", e => {
-    if (!dlg.classList.contains("typing") || !e.cancelable) return;
-    const box = [$("chat"), $("askText")].find(x => x.contains(e.target)), dy = e.touches[0].clientY - sy;
-    if (box && box.scrollHeight > box.clientHeight) {
-      const top = box.scrollTop <= 0, end = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
-      if (!((dy > 0 && top) || (dy < 0 && end))) return;
-    }
-    e.preventDefault();
-  }, {passive:false});
+// iOS reports the space above the keyboard here, including its own pan of the layout viewport.
+const askViewport = window.visualViewport;
+const askTouch = matchMedia("(pointer:coarse)");
+let askFrame = 0, askFullHeight = 0, askLayoutWidth = 0, askTracking = false, askGeometry = "";
+function updateAskViewport(){
+  askFrame = 0;
+  const dlg = $("askSheet");
+  if (!dlg.open) return;
+  const layoutH = Math.max(window.innerHeight,document.documentElement.clientHeight);
+  const layoutW = document.documentElement.clientWidth || window.innerWidth;
+  const h = Math.round(askViewport?.height || layoutH), w = Math.round(askViewport?.width || layoutW);
+  const focused = document.activeElement;
+  const editing = askTouch.matches && dlg.contains(focused) && focused.matches("textarea,input:not([type]),input[type=text],input[type=number],[contenteditable=true]");
+  if (Math.abs(layoutW-askLayoutWidth)>32 || !askFullHeight) {
+    askLayoutWidth = layoutW; askFullHeight = Math.max(layoutH,h);
+  }
+  if (editing) askTracking = true;
+  askFullHeight = askTracking ? Math.max(askFullHeight,layoutH,h) : Math.max(layoutH,h);
+  const covered = askTracking ? Math.max(0,askFullHeight-h-4) : 0;
+  if (!editing && covered===0) askTracking = false;
+  const rail = 1-Math.min(1,covered/156);
+  const width = Math.min(480,w), centered = (w-width)/2, left = Math.round((askViewport?.offsetLeft || 0)+centered);
+  const landscape = layoutW>layoutH && layoutH<=520;
+  const height = h - (landscape ? 0 : Math.round(h*.08*rail));
+  const top = Math.round((askViewport?.offsetTop || 0)+h-height), right = Math.max(0,layoutW-left-width);
+  const compact = covered>0 && h<244;
+  const props = {"top":top+"px","left":left+"px","right":right+"px","height":height+"px","width":width+"px",
+    "rail":rail.toFixed(3),"tool-height":(rail*62).toFixed(1)+"px","tool-gap":(rail*10).toFixed(1)+"px",
+    "extras-limit":Math.min(130,Math.max(26,Math.round(h*.24)))+"px","input-limit":Math.min(120,Math.max(50,Math.round(h*.23)))+"px"};
+  const hasKeyboard = covered>20;
+  const geometry = JSON.stringify(props)+compact+hasKeyboard;
+  if (geometry===askGeometry) return;
+  askGeometry = geometry;
+  const chat = $("chat"), oldTop = chat.scrollTop, atBottom = chat.scrollHeight-chat.clientHeight-oldTop<24;
+  for (const [k,v] of Object.entries(props)) dlg.style.setProperty("--ask-"+k,v);
+  dlg.toggleAttribute("data-compact",compact);
+  $("askCatalog").hidden = hasKeyboard; $("askKeyboardDown").hidden = !hasKeyboard;
+  const tools = $("askTools"), hidden = rail<.82;
+  tools.inert = hidden;
+  if (hidden) tools.setAttribute("aria-hidden","true"); else tools.removeAttribute("aria-hidden");
+  chat.scrollTop = atBottom ? chat.scrollHeight : oldTop;
 }
-$("askText").addEventListener("input", () => { if (dictation?.active() || speechCtl) dictEdited = true; if (!$("askText").value.trim()) micText = false; });
+function queueAskViewport(){
+  if ($("askSheet").open && !askFrame) askFrame = requestAnimationFrame(updateAskViewport);
+}
+function clearAskViewport(){
+  if (askFrame) cancelAnimationFrame(askFrame);
+  askFrame = askFullHeight = askLayoutWidth = 0; askTracking = false; askGeometry = "";
+  const dlg = $("askSheet");
+  for (let n=dlg.style.length-1;n>=0;n--) { const k=dlg.style.item(n); if (k.startsWith("--ask-")) dlg.style.removeProperty(k); }
+  dlg.removeAttribute("data-compact"); $("askCatalog").hidden = false; $("askKeyboardDown").hidden = true; $("askTools").inert = false; $("askTools").removeAttribute("aria-hidden");
+}
+const focusTyping = () => { $("askText").focus({preventScroll:true}); queueAskViewport(); };
+$("askKeyboardDown").addEventListener("pointerdown",e=>e.preventDefault());
+$("askKeyboardDown").onclick = () => { const field=document.activeElement; if ($("askSheet").contains(field)) field.blur(); queueAskViewport(); };
+askViewport?.addEventListener("resize",queueAskViewport);
+askViewport?.addEventListener("scroll",queueAskViewport);
+window.addEventListener("resize",queueAskViewport);
+$("askSheet").addEventListener("focusin",queueAskViewport);
+$("askSheet").addEventListener("focusout",queueAskViewport);
+$("askSheet").addEventListener("close",() => { if (!$("askSheet").open) clearAskViewport(); });
+$("sendBtn").onclick = () => send();
+$("askText").addEventListener("input", () => {
+  const chat = $("chat"), atBottom = chat.scrollHeight-chat.clientHeight-chat.scrollTop<24;
+  fitText(); if (atBottom) chat.scrollTop = chat.scrollHeight;
+  if (dictation?.active() || speechCtl) dictEdited = true;
+  if (!$("askText").value.trim()) micText = false;
+});
 function setAskVoice(v){ askVoice = v; $("askVoice").hidden = !v; }
 $("askVoiceDel").onclick = () => setAskVoice(null);
 $("micCancel").onclick = cancelSpeech;
@@ -1359,6 +1392,10 @@ function swipeClose(dlg){
   const end = () => {
     if (y0 == null) return; y0 = null;
     const flick = dy > 50 && dy / Math.max(1, Date.now()-t0) > 0.5;
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) {
+      if (dy > Math.min(160, dlg.offsetHeight*0.25) || flick) dlg.id === "askSheet" ? closeAsk() : dlg.close();
+      reset(); return;
+    }
     if (dy > Math.min(160, dlg.offsetHeight*0.25) || flick) {
       dlg.style.transition = "transform .18s ease-in"; dlg.style.transform = "translateY(110%)";
       setTimeout(() => { if (dlg.open) dlg.id === "askSheet" ? closeAsk() : dlg.close(); reset(); }, 180);
@@ -1400,7 +1437,7 @@ async function pickAskPhoto(input){
       // small print on a nutrition table needs a sharp picture
       const cv = await toCanvas(file, GeminiAI.mode() === "fast" ? 1280 : 1920, false), blob = await new Promise(ok => cv.toBlob(ok,"image/jpeg",.85));
       if (run !== askPickRun) return;
-      setAskPhotos([...askPhotos, {blob, url:cv.toDataURL("image/jpeg",.6)}]); $("askStatus").textContent = ""; $("askPic").scrollIntoView({block:"nearest"});
+      setAskPhotos([...askPhotos, {blob, url:cv.toDataURL("image/jpeg",.6)}]); $("askStatus").textContent = ""; $("askExtras").scrollTop = $("askExtras").scrollHeight;
     } catch { failed = true; }
   }
   if (failed) $("askStatus").textContent = "Не удалось открыть часть фото. Выбери их ещё раз.";
@@ -1560,7 +1597,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  $("screenInfo").textContent = "Версия 58";
+  $("screenInfo").textContent = "Версия 59";
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech() && !$("voiceNote").textContent.includes("Apple здесь недоступен.")) $("voiceNote").textContent += " Apple здесь недоступен.";
 }
