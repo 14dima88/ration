@@ -305,8 +305,9 @@ const GeminiAI = (() => {
     }
   }
 
+  const groqRecording = () => voice() === "groq" || (voice() === "auto" && !!groqKey() && !key());
   async function transcribe(wav, signal, final = false){
-    const only = voice() === "groq";
+    const only = groqRecording();
     if (signal?.aborted) throw fail("cancelled");
     if (only && !groqKey()) throw fail("no_groq_key");
     if (final && groqKey() && voice() !== "gemini") {
@@ -345,18 +346,23 @@ const GeminiAI = (() => {
     let current = null, state = "idle";
     const on = {partial() {}, state() {}, audio: null};
     const set = (s, reason) => { state = s; on.state({state: s, reason}); };
-    const cleanup = s => { clearTimeout(s.live); clearTimeout(s.limit); s.preview.abort(); releaseMic(s.stream); s.stream = null; };
+    const cleanup = s => { clearTimeout(s.live); clearTimeout(s.limit); clearTimeout(s.stopWait); s.preview.abort(); releaseMic(s.stream); s.stream = null; };
     const finish = (s, reason) => { if (current === s) { current = null; cleanup(s); set("idle", reason); } s.done(); };
     const cancel = () => {
       const s = current; if (!s) return;
       finish(s); stopRecorder(s.rec);
+    };
+    const stopCapture = s => {
+      if (current !== s || state === "processing" || s.stopWait) return;
+      s.stopWait = setTimeout(() => finish(s, "upstream_error"), 2400);
+      stopRecorder(s.rec);
     };
     return {
       onPartial: f => on.partial = f, onState: f => on.state = f, onAudio: f => on.audio = f,
       active: () => current !== null,
       async start(){
         if (current) return;
-        const viaGroq = voice() === "groq";
+        const viaGroq = groqRecording();
         if (viaGroq ? !groqKey() : !key()) { set("idle", viaGroq ? "no_groq_key" : "no_key"); return; }
         const s = {preview: new AbortController()};
         s.finished = new Promise(done => s.done = done);
@@ -397,7 +403,7 @@ const GeminiAI = (() => {
           if (isLive()) s.live = setTimeout(pass, chunks.length < 2 ? 700 : viaGroq ? 4000 : 2500);
         };
         s.live = setTimeout(pass, 1500);
-        s.limit = setTimeout(() => { if (current === s) stopRecorder(s.rec); }, 60000);
+        s.limit = setTimeout(() => stopCapture(s), 60000);
       },
       // the last word is often still being spoken when the button is pressed: record a moment longer
       async stop(){
@@ -405,7 +411,7 @@ const GeminiAI = (() => {
         if (state === "starting") { cancel(); return; }
         if (s.rec?.state === "recording" && !s.stopping) {
           s.stopping = true; await new Promise(r => setTimeout(r, 600));
-          if (current === s) stopRecorder(s.rec);
+          stopCapture(s);
         }
         await s.finished;
       },
@@ -418,7 +424,27 @@ const GeminiAI = (() => {
     let current = null, state = "idle", broken = false;
     const on = {partial() {}, final() {}, state() {}, fail() {}, empty: () => false};
     const set = (s, reason) => { state = s; on.state({state: s, reason}); };
-    const finish = (s, reason) => { if (current === s) { current = null; clearTimeout(s.limit); set("idle", reason); } s.done(); };
+    const finish = (s, reason) => {
+      if (current === s) { current = null; clearTimeout(s.limit); clearTimeout(s.startWait); clearTimeout(s.stopWait); set("idle", reason); }
+      s.done();
+    };
+    const abort = s => { try { s.rec?.abort(); } catch {} };
+    const complete = s => {
+      if (current !== s) return;
+      log("Apple: конец, слов " + (s.said ? s.said.split(/\s+/).length : 0) + (s.userStop ? ", нажата кнопка" : ", сам"));
+      if (s.failed && !s.userStop) { finish(s); on.fail(); return; }
+      set("processing");
+      if (s.said) { on.final({text: " " + s.said}); finish(s, "done"); }
+      else finish(s, on.empty(!s.heard && !s.userStop && Date.now() - s.began < 1500, s.userStop) ? "done" : "silent");
+    };
+    const stopSession = (s, userStop) => {
+      if (current !== s || s.stopWait) return;
+      s.userStop = !!userStop;
+      clearTimeout(s.startWait);
+      // WebKit can fail to fire onend; use the words it already returned and free the next attempt.
+      s.stopWait = setTimeout(() => { complete(s); abort(s); }, 1400);
+      try { s.rec.stop(); } catch { complete(s); abort(s); }
+    };
     return {
       onPartial: f => on.partial = f, onFinal: f => on.final = f, onState: f => on.state = f, onFail: f => on.fail = f, onEmpty: f => on.empty = f,
       broken: () => broken, active: () => state !== "idle",
@@ -430,9 +456,14 @@ const GeminiAI = (() => {
         let rec;
         try { rec = s.rec = new SR(); } catch { broken = true; finish(s); return on.fail(); }
         rec.lang = "ru-RU"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
-        rec.onstart = () => { if (current === s && state === "starting") { log("Apple: слушаю"); set("listening"); } };
+        const heardStart = () => {
+          if (current !== s || state !== "starting" || s.stopWait) return;
+          clearTimeout(s.startWait); log("Apple: слушаю"); set("listening");
+        };
+        rec.onstart = heardStart;
         rec.onresult = e => {
           if (current !== s) return;
+          heardStart();
           let text = "";
           for (let i = 0; i < e.results.length; i++) text += (i ? " " : "") + e.results[i][0].transcript.trim();
           s.said = text.trim(); if (!s.heard) log("Apple: пошли слова"); s.heard = true; if (!s.failed && s.said) on.partial({text: s.said});
@@ -443,19 +474,13 @@ const GeminiAI = (() => {
           // the phone refused the recognizer before anything was heard: go back to the recording way
           if (!s.heard && ["not-allowed","service-not-allowed","language-not-supported","audio-capture"].includes(e.error)) { broken = true; s.failed = true; }
         };
-        rec.onend = () => {
-          if (current !== s) return;
-          log("Apple: конец, слов " + (s.said ? s.said.split(/\s+/).length : 0) + (s.userStop ? ", нажата кнопка" : ", сам"));
-          if (s.failed) { finish(s); on.fail(); return; }
-          set("processing");
-          if (s.said) { on.final({text: " " + s.said}); finish(s, "done"); }
-          else finish(s, on.empty(!s.heard && !s.userStop && Date.now() - s.began < 1500) ? "done" : "silent");
-        };
-        s.limit = setTimeout(() => { if (current === s) try { rec.stop(); } catch {} }, 60000);
+        rec.onend = () => complete(s);
+        s.startWait = setTimeout(() => { if (current === s) { finish(s, "apple_unavailable"); abort(s); } }, 12000);
+        s.limit = setTimeout(() => stopSession(s,false), 60000);
         try { rec.start(); } catch { broken = true; finish(s); return on.fail(); }
       },
-      async stop(){ const s = current; if (!s) return; if (state === "listening" || state === "starting") { s.userStop = true; try { s.rec.stop(); } catch { finish(s); } } await s.finished; },
-      cancel(){ const s = current; if (!s) return; finish(s); try { s.rec?.abort(); } catch {} }
+      async stop(){ const s = current; if (!s) return; stopSession(s,true); await s.finished; },
+      cancel(){ const s = current; if (!s) return; finish(s); abort(s); }
     };
   }
 
@@ -465,7 +490,7 @@ const GeminiAI = (() => {
     let current = null;
     const cancel = () => {
       const s = current; if (!s) return;
-      current = null; stopRecorder(s.rec); releaseMic(s.stream); s.done?.();
+      current = null; clearTimeout(s.stopWait); stopRecorder(s.rec); releaseMic(s.stream); s.done?.(false);
     };
     return {
       async start(){
@@ -482,9 +507,14 @@ const GeminiAI = (() => {
       async stop(){
         const s = current;
         if (s?.rec?.state !== "recording") { cancel(); return null; }
-        await new Promise(ok => { s.done = s.rec.onstop = ok; try { s.rec.stop(); } catch { ok(); } });
+        const stopped = await new Promise(ok => {
+          s.done = ok; s.rec.onstop = () => ok(true);
+          s.stopWait = setTimeout(() => ok(false),1600);
+          try { s.rec.stop(); } catch { ok(false); }
+        });
         if (current !== s) return null;
-        releaseMic(s.stream); s.stream = null;
+        clearTimeout(s.stopWait); releaseMic(s.stream); s.stream = null;
+        if (!stopped) { current = null; return null; }
         try {
           if (Date.now() - s.from < 600 || !s.chunks.length) return null;
           const wav = await toWav(new Blob(s.chunks, {type: s.rec.mimeType}));
@@ -510,7 +540,11 @@ const GeminiAI = (() => {
     };
     // Apple heard nothing: switch to the recording way at once, so the person only has to say it again
     const toRecording = why => { log(why + ", дальше запись Gemini"); markDeaf(); onSwitch(); later(); };
-    const fallback = () => { log("Apple отказал, включаю запись Gemini"); side?.cancel(); if (both) markNoBoth(); both = false; if (g) { cur = g; g.start(); } };
+    const fallback = () => {
+      side?.cancel(); if (both) markNoBoth(); both = false;
+      if (g && (key() || groqRecording())) { log("Apple отказал, включаю запись"); cur = g; g.start(); }
+      else onState({state:"idle",reason:"apple_unavailable"});
+    };
     a?.onFail(fallback);
     a?.onFinal(async ({text}) => {
       const gen = generation, hasSide = both; both = false;
@@ -518,8 +552,8 @@ const GeminiAI = (() => {
       const wav = hasSide ? await side.stop() : null;
       if (gen === generation) { finishing = false; onFinal({text, audio: wav}); }
     });
-    a?.onEmpty(quickEnd => {
-      if (!both) { if (voice() === "auto" && g) { toRecording("Apple ничего не расслышал"); return true; } return false; }
+    a?.onEmpty((quickEnd,userStop) => {
+      if (!both) { if (!userStop && voice() === "auto" && g && (key() || groqRecording())) { toRecording("Apple ничего не расслышал"); return true; } return false; }
       // Apple heard nothing while recording ran: this device does not allow both, so next time Apple works alone
       markNoBoth(); log("Apple ничего не услышал при записи, дальше без записи");
       if (quickEnd) { both = false; side.cancel(); later(); return true; }
@@ -544,6 +578,7 @@ const GeminiAI = (() => {
           if (gen === generation && v === "auto" && side && !isIOS && !noBoth() && a.active()) { both = true; log("запись параллельно"); side.start().catch(() => { if (gen === generation) { both = false; log("запись не включилась"); } }); }
           return;
         }
+        if (v === "apple" && (!a || a.broken()) && !key()) { onState({state:"idle",reason:"apple_unavailable"}); return; }
         if ((v === "groq" || v === "gemini") && !g) { onState({state:"idle", reason:"unavailable"}); return; }
         cur = g || a; return cur.start();
       },
@@ -555,5 +590,5 @@ const GeminiAI = (() => {
     };
   }
 
-  return {voiceLog, log, isIOS: () => isIOS, groqKey, setGroqKey, checkGroq, groqText, setVocab: l => { vocab = l; }, key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode, voice, setVoice, appleSpeech: () => !!appleSpeech()};
+  return {voiceLog, log, isIOS: () => isIOS, groqKey, setGroqKey, checkGroq, groqText, groqRecording, setVocab: l => { vocab = l; }, key, setKey, json, dictation, transcribe, peek, model: () => used, mode, setMode, voice, setVoice, appleSpeech: () => !!appleSpeech()};
 })();
