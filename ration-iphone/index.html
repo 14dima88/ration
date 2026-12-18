@@ -609,10 +609,10 @@ function show(view){
 }
 const mealByHour = () => { const h = new Date().getHours(); return h<11 ? "breakfast" : h<16 ? "lunch" : h<21 ? "dinner" : "snack"; };
 let addMeal = null;   // the meal chosen for what is being added
-let askDay = null;
+let askDay = null, askManualPortion = 0;
 function setAskMeal(m){ addMeal = m; document.querySelectorAll("[data-ask-meal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.askMeal === m)); }
 function openAdd(m){
-  askDay = sel;
+  askDay = sel; askManualPortion = 0;
   setAskMeal(m || mealByHour());
   $("askEntryContext").textContent = "Запись: " + dayName(askDay);
   $("askKey").hidden = true;
@@ -1134,6 +1134,16 @@ function draftFromYesterday(message,day,meal){
   toEnd();
   return true;
 }
+function retuneLabelDraft(message){
+  const current=draft, weight=spokenGrams(message);
+  if (!weight || !current?.pic || current.settled || !current.card.isConnected || current.list.length!==1 || !current.list[0].label || !/(?:^|[^\p{L}])(?:этого|этой|это|эту|вес|порцию)(?=$|[^\p{L}])/iu.test(message)) return false;
+  const previous=current.list[0], e={...previous,...portionOf({...previous.label,name:previous.name},weight),label:{...previous.label}};
+  $("askText").value=""; fitText(); $("askStatus").textContent=""; setAskVoice(null);
+  bubble(message,true);
+  showDraft([e],bubble("Пересчитал порцию по уже прочитанной этикетке. Запись ещё не сохранена."),current.pic);
+  toEnd();
+  return true;
+}
 function labelDraft(actions,message,day,meal){
   const weight=spokenGrams(message);
   return actions.filter(a=>a?.type==="label").slice(0,8).flatMap(a=>{
@@ -1143,7 +1153,7 @@ function labelDraft(actions,message,day,meal){
       const value=enteredNumber(raw[k]); if (!Number.isFinite(value) || value>v) return [];
       label[k]=value;
     }
-    const g=weight || r1(enteredNumber(a.grams)) || 100;
+    const g=weight || r1(enteredNumber(a.grams)) || 100; // visible, editable default only, never auto-saved
     const name=String(a.name||"Продукт с этикетки").slice(0,120), e={...portionOf({...label,name},g)};
     return [{...e,day,meal,label,seen:{...e}}];
   });
@@ -1300,7 +1310,7 @@ async function send(arg){
   $("askText").blur();
   const byMic = arg === true || micText; micText = false;
   const msg = $("askText").value.trim(), pic = askPhotos.length ? {photos: askPhotos.slice(), blob: askPhotos[0].blob, url: askPhotos[0].url} : null, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
-  if (!pic && msg && draftFromYesterday(msg,askDay || sel,addMeal || mealByHour())) return;
+  if (!pic && msg && (draftFromYesterday(msg,askDay || sel,addMeal || mealByHour()) || retuneLabelDraft(msg))) return;
   if (!sample && GeminiAI.groqKey?.()) {
     if (pic || voice) {
       offerAskSetup(pic ? "Для разбора фото нужен Gemini. Фото не отправлено. Данные можно ввести вручную." :
@@ -1371,7 +1381,7 @@ async function send(arg){
     box ||= bubble(""); say(box, reply || (actions.length ? "Вот что получилось:" : "Не понял запрос. Скажи по-другому."));
     const isLabel=!!seen && (res?.labelDetected === true || actions.some(a=>a?.type==="label"));
     const proposed = isLabel ? labelDraft(actions,msg || heard,day,meal) : draftEntries(actions,day,meal);
-    if (isLabel && !proposed.length) { box.append(el("div",{className:"small",textContent:"Не могу надёжно прочитать КБЖУ на 100 г. Пересними таблицу или введи цифры вручную."})); $("askLabelManual").hidden=false; }
+    if (isLabel && !proposed.length) { askManualPortion=spokenGrams(msg || heard); box.append(el("div",{className:"small",textContent:"Не могу надёжно прочитать КБЖУ на 100 г. Пересними таблицу или введи цифры вручную."})); $("askLabelManual").hidden=false; }
     if (proposed.length) showDraft(proposed,box,seen);
     const rest = actions.filter(a=>a?.type!=="add" && a?.type!=="copy");
     apply(rest,box);
@@ -1444,7 +1454,7 @@ function wireDictation(d){
 function feedVocab(){ try { if (!sample && GeminiAI.groqKey?.()) { GeminiAI.setVocab([]); return; } const names = new Set(); for (let n=0;n<14;n++) items(shift(today,-n)).forEach(x => names.add(x.name)); products().slice(0,60).forEach(x => names.add(x.name)); GeminiAI.setVocab?.([...names].filter(Boolean)); } catch {} }
 $("micBtn").onclick = () => { feedVocab();
   // the phone's own keyboard dictation: the button only brings up the keyboard
-  if (GeminiAI.voice() === "groq" && !GeminiAI.groqKey()) { $("askStatus").textContent = MIC_ERR.no_groq_key; return; }
+  if (GeminiAI.voice() === "groq" && !GeminiAI.groqKey()) { offerAskSetup(MIC_ERR.no_groq_key); return; }
   if (GeminiAI.voice() === "keyboard") { focusTyping(); $("askStatus").textContent = "Нажми на значок микрофона на клавиатуре и говори. Потом нажми «Отправить»."; return; }
   if (!dictation) { focusTyping(); $("askStatus").textContent = KEYBOARD_MIC; return; }
   if (speechCtl) { $("askStatus").textContent = "Ещё распознаю предыдущую запись. Подожди или нажми «Отменить запись»."; return; }
@@ -1454,7 +1464,7 @@ $("micBtn").onclick = () => { feedVocab();
 $("askBtn").onclick = () => openAdd();
 $("askCatalog").onclick = () => { closeAsk(); sel=askDay; $("search").value=""; renderCatalog(); show("catalog"); };
 $("askLabelManual").onclick = () => {
-  const weight = spokenGrams($("askText").value) || 100;
+  const weight = spokenGrams($("askText").value) || askManualPortion || 100;
   closeAsk(); sel=askDay || sel;
   openProduct({portion:weight},"Перепиши калории и БЖУ из колонки «на 100 г». Затем проверь вес порции.");
 };
