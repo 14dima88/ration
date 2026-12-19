@@ -1,6 +1,11 @@
 const fs=require("node:fs"),path=require("node:path"),http=require("node:http");
 const assert=require("node:assert/strict");const{chromium,webkit,devices}=require("playwright");
 const root=process.env.RATION_ROOT||path.join(__dirname,"..","ration-iphone"),engine=process.env.ENGINE||"chromium";
+// Historical reproduction of the removed editable diary dock; use a pinned v80 RATION_ROOT.
+if(fs.readFileSync(path.join(root,"index.html"),"utf8").includes('id="rComposeOpen"')){
+  console.log("SKIP v80 editable dock was removed; run ration-composer-v81.cjs for the current design");
+  process.exit(0);
+}
 const mime={".html":"text/html; charset=utf-8",".css":"text/css",".js":"application/javascript",".png":"image/png",".webmanifest":"application/manifest+json"};
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,"http://127.0.0.1"),n=path.basename(u.pathname.endsWith("/")?"index.html":u.pathname);

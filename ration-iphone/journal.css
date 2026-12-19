@@ -8,7 +8,7 @@
  --r-space:8px;--r-shell:480px;--r-target:44px;--r-mast:50px;--r-radius:22px;--r-tight:14px;--r-pill:999px;
  --r-side:18px;--r-gap:18px;--r-text:16px;--r-small:13px;
  --r-u-top:12px;--r-u-bottom:31px;--r-week-gap:49px;--r-week:54px;
- --r-safe-bottom:env(safe-area-inset-bottom,0px);--r-dock-clearance:16px;--r-keyboard-gap:12px;
+ --r-safe-bottom:env(safe-area-inset-bottom,0px);--r-dock-clearance:16px;
  --r-icon-size:22px;--r-large-icon:28px;--r-quick:44px;--r-meal:68px;--r-composer:49px;
  --r-motion:160ms;--r-mast-base:rgba(13,14,16,.91);--r-shade:rgba(3,4,7,.54);
 }
@@ -116,7 +116,7 @@ main>.view:not(#view-today){padding-top:var(--r-space)}
 .r-wellness-pane{padding:10px 14px var(--r-space)}
 .r-wellness-pane button{width:100%;color:var(--r-ink)}
 #view-today .streak{padding:12px 0;color:var(--r-muted)}
-#rDiaryCompose{position:fixed;z-index:4;bottom:calc(var(--r-u-bottom) + var(--r-safe-bottom) + var(--r-dock-cut,0px));left:50%;transform:translateX(-50%);width:min(100%,var(--r-shell));padding-inline:max(13px,env(safe-area-inset-left)) max(13px,env(safe-area-inset-right))}
+#rDiaryCompose{position:fixed;z-index:4;bottom:calc(var(--r-u-bottom) + var(--r-safe-bottom));left:50%;transform:translateX(-50%);width:min(100%,var(--r-shell));padding-inline:max(13px,env(safe-area-inset-left)) max(13px,env(safe-area-inset-right))}
 #rDiaryCompose::before{content:"";position:absolute;z-index:-1;inset:-22px 0 calc(-1 * (var(--r-u-bottom) + var(--r-safe-bottom)));background:linear-gradient(transparent,var(--r-bg) 83%);pointer-events:none}
 .r-compose-shell{display:grid;grid-template-columns:var(--r-composer) minmax(0,1fr) var(--r-composer);gap:8px;align-items:end}
 .r-compose-icon,#askSheet :is(#rAttach,#micBtn,#sendBtn){display:grid;place-items:center;width:var(--r-composer);height:var(--r-composer);min-height:var(--r-composer);padding:0;border-radius:50%;color:var(--r-ink);background:var(--r-card);border:1px solid var(--r-edge);box-shadow:none}
@@ -219,11 +219,8 @@ main>.view:not(#view-today){padding-top:var(--r-space)}
 body:has(#view-today:not([hidden])) main{
  padding-bottom:calc(var(--r-composer) + var(--r-u-bottom) + var(--r-safe-bottom) + var(--r-dock-clearance));
 }
-body:has(#view-today:not([hidden])):has(#rDiaryCompose[data-dock-keyboard]) main{
- padding-bottom:calc(var(--r-composer) + var(--r-keyboard-gap) + var(--r-dock-cut,0px) + var(--r-dock-clearance));
-}
 body:has(#view-today[data-inline-keyboard]:not([hidden])) main{
- padding-bottom:calc(var(--r-dock-cut,0px) + var(--r-dock-clearance));
+ padding-bottom:calc(var(--r-inline-covered,0px) + var(--r-dock-clearance));
 }
 #view-today .r-repeat-meal{display:flex;width:100%;margin-top:5px;align-items:center;justify-content:center;gap:6px;min-height:44px;color:var(--r-kcal);background:transparent;font-size:12px;font-weight:600;padding:3px}
 #view-today .r-repeat-meal .r-icon{width:16px;height:16px}
@@ -284,13 +281,9 @@ body:has(#view-today[data-inline-keyboard]:not([hidden])) main{
 @media (orientation:landscape) and (max-height:530px){.r-photo-shutter{width:33px;height:33px}.r-photo-guide{inset:10% 18%}}
 
 
-#rDiaryCompose[data-dock-keyboard]{bottom:calc(var(--r-keyboard-gap) + var(--r-dock-cut,0px))}
 body:has(#askSheet[open]) #rDiaryCompose{visibility:hidden;pointer-events:none}
-#rDiaryCompose .r-compose-prompt{display:flex;flex-direction:row;align-items:center;font-size:16px}
-#rComposeText{height:var(--r-composer);min-height:44px;background:transparent;color:var(--r-ink);padding:0;border:0;border-radius:0;font-size:16px;box-shadow:none}
-#rComposeText:focus-visible{outline:none}
-.r-compose-prompt:focus-within{outline:2px solid var(--r-kcal);outline-offset:1px}
-#rComposeText::placeholder{color:var(--r-muted)}
+#rDiaryCompose .r-compose-prompt{display:flex;flex-direction:row;align-items:center;font-size:16px;text-align:left}
+#rComposeOpen:focus-visible{outline:2px solid var(--r-kcal);outline-offset:1px}
 #askSheet::backdrop{background:rgba(9,9,10,.23);backdrop-filter:none;-webkit-backdrop-filter:none}
 #askSheet .r-ask-heading h2{color:var(--r-ink)}
 #askSheet #askClose{min-width:44px;min-height:44px;padding:4px 9px;border-radius:12px;background:var(--r-card);color:var(--r-muted);font-size:12px}

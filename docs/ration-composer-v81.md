@@ -1,0 +1,9 @@
+# v81 single assistant editor
+
+The diary keeps the camera, selected-meal label and microphone at the bottom. The centre is a button, not a second editor. It opens the assistant for the selected meal and day and focuses its only message editor within the same user activation. The assistant uses one scrolling history with its editor after it in normal flow. Closing returns the old diary scroll position. Camera, mic, draft confirmation, and temporary unsent text remain on the existing paths.
+
+Browser support permitting, `interactive-widget=resizes-content` lets the system shrink the layout viewport directly. Older iOS can resize only the visual viewport, so a resize-only height fallback fits that area. The app deliberately ignores its scroll offsets, and won't change assistant geometry mid-gesture when the history is being dragged. Dialog lifecycle microphone safeguards are unchanged.
+
+Primary platform references: [Safari on-screen keyboard resizing](https://webkit.org/blog/18661/webkit-features-for-safari-27-3/#html); [focused fixed input scroll report](https://bugs.webkit.org/show_bug.cgi?id=207049); [false visual viewport resize while dragging report](https://bugs.webkit.org/show_bug.cgi?id=226689). These describe platform behavior, not a diagnosis of a particular iPhone.
+
+Run `node tests/ration-composer-v81.cjs` with Playwright available (`ENGINE=chromium` or `ENGINE=webkit`, with optionally `CHROMIUM_PATH` or `WEBKIT_PATH`). It covers the actual diary entry button, no second keyboard field, route/focus/scroll restoration, layout resize with no fallback override, conflicting pan/resize phases during a scroll, short viewport, history, closure, and direct mic/photo. Chromium uses a touch input sequence and checks actual scroll; WebKit uses synthetic event ordering. The old v80 test can run against archived v80 with `RATION_ROOT`; the diary's editable dock is intentionally gone in v81. No hardware iPhone keyboard/recording is implied.

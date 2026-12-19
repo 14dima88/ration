@@ -114,7 +114,7 @@ async function gramsAndBarcode(){
  try{
   await p.evaluate(()=>{GeminiAI.json=async()=>{++window.mockCalls;return {reply:"КБЖУ прочитаны.",labelDetected:true,actions:[{type:"label",name:"Тестовый сыр",grams:99,per100:{kcal:250,p:20,f:18,c:1}}]};};});
   const cur=await saved(p);
-  await p.locator("#rComposeText").fill("40");await tap(p,"#rComposeSend");
+  await tap(p,"#rComposeOpen");await p.locator("#askText").fill("40");await tap(p,"#sendBtn");
   await p.getByText(/К какому продукту относится число/).waitFor();
   await tap(p,"#askClose");
   await meal(p,3);await tap(p,"#rComposeCam");const chooserP=p.waitForEvent("filechooser");
