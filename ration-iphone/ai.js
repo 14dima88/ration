@@ -337,7 +337,8 @@ const GeminiAI = (() => {
   }
 
   const getMic = () => navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
-  const releaseMic = stream => stream?.getTracks().forEach(t => t.stop());
+  const hiddenMic = () => document.visibilityState === "hidden";
+  const releaseMic = stream => { for (const track of stream?.getTracks() || []) { try { track.stop(); } catch {} } };
   const stopRecorder = rec => { try { if (rec && rec.state !== "inactive") rec.stop(); } catch {} };
 
   // Each recording owns its permission request, stream and callbacks.
@@ -350,7 +351,7 @@ const GeminiAI = (() => {
     const finish = (s, reason) => { if (current === s) { current = null; cleanup(s); set("idle", reason); } s.done(); };
     const cancel = () => {
       const s = current; if (!s) return;
-      finish(s); stopRecorder(s.rec);
+      try { finish(s); } finally { stopRecorder(s.rec); }
     };
     const stopCapture = s => {
       if (current !== s || state === "processing" || s.stopWait) return;
@@ -361,7 +362,7 @@ const GeminiAI = (() => {
       onPartial: f => on.partial = f, onState: f => on.state = f, onAudio: f => on.audio = f,
       active: () => current !== null,
       async start(){
-        if (current) return;
+        if (current || hiddenMic()) return;
         if (permission) { set("idle","permission_pending"); return; }
         const viaGroq = groqRecording();
         if (viaGroq ? !groqKey() : !key()) { set("idle", viaGroq ? "no_groq_key" : "no_key"); return; }
@@ -372,7 +373,10 @@ const GeminiAI = (() => {
         try { permission = getMic(); stream = await permission; }
         catch { finish(s, "not_granted"); return; }
         finally { permission = null; }
-        if (current !== s) { releaseMic(stream); return; }
+        if (current !== s || hiddenMic()) {
+          releaseMic(stream); if (current === s) finish(s);
+          return;
+        }
         s.stream = stream;
         const chunks = [];
         try {
@@ -380,11 +384,13 @@ const GeminiAI = (() => {
           rec.ondataavailable = e => { if (current === s && e.data.size) chunks.push(e.data); };
           rec.onstop = async () => {
             if (current !== s) return;
+            if (hiddenMic()) { cancel(); return; }
             cleanup(s); set("processing");
             let wav;
             try { wav = await toWav(new Blob(chunks, {type: rec.mimeType})); }
             catch { finish(s, "upstream_error"); return; }
             if (current !== s) return;
+            if (hiddenMic()) { cancel(); return; }
             finish(s, "done"); on.audio?.(wav);
           };
           rec.onerror = () => { finish(s, "upstream_error"); stopRecorder(rec); };
@@ -392,7 +398,7 @@ const GeminiAI = (() => {
         } catch { finish(s, "upstream_error"); stopRecorder(s.rec); return; }
         // while the person speaks, the recording so far is written down again and again, with a pause between passes to spare the free quota
         const pass = async () => {
-          const signal = s.preview.signal, isLive = () => current === s && !signal.aborted;
+          const signal = s.preview.signal, isLive = () => current === s && !signal.aborted && !hiddenMic();
           if (!isLive()) return;
           if (chunks.length >= 2) {
             try {
@@ -431,8 +437,17 @@ const GeminiAI = (() => {
       s.done();
     };
     const abort = s => { try { s.rec?.abort(); } catch {} };
+    const cancel = s => { if (current === s) { s.cancelled = true; try { finish(s); } finally { abort(s); } } };
+    const lateStart = s => {
+      if (current === s && !hiddenMic()) return false;
+      if (current === s) cancel(s);
+      // A native recognizer can report permission/start after the first abort.
+      else if (s.cancelled) abort(s);
+      return true;
+    };
     const complete = s => {
       if (current !== s) return;
+      if (hiddenMic()) { cancel(s); return; }
       log("Apple: конец, слов " + (s.said ? s.said.split(/\s+/).length : 0) + (s.userStop ? ", нажата кнопка" : ", сам"));
       if (s.failed && !s.userStop) { finish(s); on.fail(); return; }
       set("processing");
@@ -451,7 +466,7 @@ const GeminiAI = (() => {
       onPartial: f => on.partial = f, onFinal: f => on.final = f, onState: f => on.state = f, onFail: f => on.fail = f, onEmpty: f => on.empty = f,
       broken: () => broken, active: () => state !== "idle",
       async start(){
-        if (current) return;
+        if (current || hiddenMic()) return;
         const s = {said:"", began:Date.now()};
         s.finished = new Promise(done => s.done = done);
         current = s; set("starting");
@@ -459,12 +474,12 @@ const GeminiAI = (() => {
         try { rec = s.rec = new SR(); } catch { broken = true; finish(s); return on.fail(); }
         rec.lang = "ru-RU"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
         const heardStart = () => {
-          if (current !== s || state !== "starting" || s.stopWait) return;
+          if (lateStart(s) || state !== "starting" || s.stopWait) return;
           clearTimeout(s.startWait); log("Apple: слушаю"); set("listening");
         };
         rec.onstart = heardStart;
         rec.onresult = e => {
-          if (current !== s) return;
+          if (lateStart(s)) return;
           heardStart();
           let text = "";
           for (let i = 0; i < e.results.length; i++) text += (i ? " " : "") + e.results[i][0].transcript.trim();
@@ -482,7 +497,7 @@ const GeminiAI = (() => {
         try { rec.start(); } catch { broken = true; finish(s); return on.fail(); }
       },
       async stop(){ const s = current; if (!s) return; stopSession(s,true); await s.finished; },
-      cancel(){ const s = current; if (!s) return; finish(s); abort(s); }
+      cancel(){ if (current) cancel(current); }
     };
   }
 
@@ -492,15 +507,16 @@ const GeminiAI = (() => {
     let current = null;
     const cancel = () => {
       const s = current; if (!s) return;
-      current = null; clearTimeout(s.stopWait); stopRecorder(s.rec); releaseMic(s.stream); s.done?.(false);
+      current = null; clearTimeout(s.stopWait); releaseMic(s.stream); stopRecorder(s.rec); s.done?.(false);
     };
     return {
       async start(){
         cancel();
+        if (hiddenMic()) return;
         const s = {chunks:[]}; current = s;
         try {
           const stream = await getMic();
-          if (current !== s) { releaseMic(stream); return; }
+          if (current !== s || hiddenMic()) { releaseMic(stream); if (current === s) cancel(); return; }
           s.stream = stream; s.rec = new MediaRecorder(stream);
           s.rec.ondataavailable = e => { if (current === s && e.data.size) s.chunks.push(e.data); };
           s.rec.start(500); s.from = Date.now();
@@ -552,7 +568,7 @@ const GeminiAI = (() => {
       const gen = generation, hasSide = both; both = false;
       if (hasSide) finishing = true;
       const wav = hasSide ? await side.stop() : null;
-      if (gen === generation) { finishing = false; onFinal({text, audio: wav}); }
+      if (gen === generation) { finishing = false; if (!hiddenMic()) onFinal({text, audio: wav}); }
     });
     a?.onEmpty((quickEnd,userStop) => {
       if (!both) { if (!userStop && voice() === "auto" && g && (key() || groqRecording())) { toRecording("Apple ничего не расслышал"); return true; } return false; }
@@ -560,7 +576,7 @@ const GeminiAI = (() => {
       markNoBoth(); log("Apple ничего не услышал при записи, дальше без записи");
       if (quickEnd) { both = false; side.cancel(); later(); return true; }
       const gen = generation; both = false; finishing = true;
-      side.stop().then(wav => { if (gen === generation) { finishing = false; onAudio(wav); } }); return true;
+      side.stop().then(wav => { if (gen === generation) { finishing = false; if (!hiddenMic()) onAudio(wav); } }); return true;
     });
     g?.onAudio(wav => onAudio(wav));
     return {
@@ -571,6 +587,7 @@ const GeminiAI = (() => {
       onSwitch: f => onSwitch = f,
       active: () => !!(fallbackTimer || finishing || g?.active() || a?.active()),
       async start(){
+        if (hiddenMic()) return;
         const gen = ++generation;
         clearTimeout(fallbackTimer); fallbackTimer = 0; finishing = false; side?.cancel();
         const v = voice(); log("старт, режим " + v + (isIOS ? " (iPhone)" : ""));
