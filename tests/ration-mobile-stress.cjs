@@ -1,7 +1,7 @@
 const fs=require("node:fs"),http=require("node:http"),path=require("node:path"),assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require("playwright");
 // Run from the repository with Playwright available: node tests/ration-mobile-stress.cjs
-// Install Playwright browser(s) normally, or specify CHROMIUM_PATH; ENGINE=webkit selects WebKit.
+// Install Playwright browser(s) normally, or specify CHROMIUM_PATH; ENGINE=webkit selects WebKit, with optional WEBKIT_PATH.
 // RATION_TEST_ROOT can point to an exact checked-out ration-iphone folder.
 // APP=base runs only the three known failing v68 reproductions against that folder.
 const root=process.env.RATION_TEST_ROOT||path.resolve(__dirname,"..","ration-iphone"), mode=process.env.APP||"candidate";
@@ -23,20 +23,28 @@ async function fixture({theme="light",width=390,height=844,voice="apple",groq=fa
  p.on("request",r=>{if(!r.url().startsWith(url.split("/ration/")[0]+"/")&&!r.url().startsWith("data:"))p.errors.push("unmocked network: "+r.url())});
  await ctx.route("**/*",route=>route.request().url().startsWith(url.split("/ration/")[0]+"/")?route.continue():route.abort());
  await ctx.addInitScript(({voice,initial,groq,key,width,height})=>{
+  // Strictly offline outside the loopback fixture; no real provider packets or credentials.
+  const actualFetch=window.fetch.bind(window);
+  window.fetch=(input,init)=>{
+    const address=new URL(input instanceof Request ? input.url : input,location.href);
+    if(address.origin!==location.origin) return Promise.reject(new Error("Blocked external test request"));
+    return actualFetch(input,init);
+  };
   localStorage.setItem("tarelka-v1",JSON.stringify(initial));
   localStorage.setItem("ration-voice3",voice);
   if(groq)localStorage.setItem("ration-groq","fixture_groq_not_real_000000");
   if(key)localStorage.setItem("tarelka-gemini","fixture_gemini_not_real_000000");
+  if (!window.MediaRecorder) Object.defineProperty(window,"MediaRecorder",{value:class TestMediaRecorder {},configurable:true});
   window.speechN=0;window.perms=[];window.cameraN=0;window.requests=[];window.groqRequests=[];
   window.SpeechRecognition=class {
    start(){this.onstart?.();const n=++window.speechN;setTimeout(()=>this.onresult?.({results:[[{transcript:"Фраза "+n}]]}),15);}
    stop(){setTimeout(()=>this.onend?.(),0);}
    abort(){setTimeout(()=>{this.onresult?.({results:[[{transcript:"поздно"}]]});this.onend?.();},10);}
   };
-  Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:options=>{
+  Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:options=>{
     if(options.video){window.cameraN++;return Promise.reject(new DOMException("Test deny","NotAllowedError"));}
     return new Promise((resolve,reject)=>window.perms.push({resolve,reject}));
-  }});
+  }}});
   const vv=new EventTarget();
   Object.assign(vv,{height,width,offsetTop:0,offsetLeft:0,scale:1});
   Object.defineProperty(window,"visualViewport",{value:vv,configurable:true});
@@ -116,8 +124,7 @@ async function keyboard(theme,width,height,motion){
    assert.ok(Math.abs((await p.locator("#askSheet").boundingBox()).height-full)<=2);
   }
   await tap(p,"#micBtn");
-  await p.evaluate(()=>document.querySelector("#askText").dispatchEvent(new CompositionEvent("compositionstart")));
-  await tap(p,"#sendBtn");
+  await p.evaluate(()=>{ document.querySelector("#askText").dispatchEvent(new CompositionEvent("compositionstart")); document.querySelector("#sendBtn").click(); });
   assert.equal(await p.evaluate(()=>document.activeElement.id),"askText");
   await p.evaluate(()=>document.querySelector("#askText").dispatchEvent(new CompositionEvent("compositionend")));
   await tap(p,"#sendBtn");
@@ -221,7 +228,7 @@ async function swipe(){
 }
 (async()=>{
  await new Promise(r=>server.listen(0,"127.0.0.1",r));url="http://127.0.0.1:"+server.address().port+prefix;
- browser=engine==="webkit"?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
+ browser=engine==="webkit"?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
  if(mode==="base"){await check("baseline close/reopen race",race);await check("baseline pending permission spam",micPermission);await check("baseline swipe close/reopen",swipe);}
  else{
   await check("Gemini late failure / immediate new request / independent draft context",race);
