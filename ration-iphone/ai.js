@@ -343,7 +343,7 @@ const GeminiAI = (() => {
   // Each recording owns its permission request, stream and callbacks.
   function geminiDictation(){
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
-    let current = null, state = "idle";
+    let current = null, permission = null, state = "idle";
     const on = {partial() {}, state() {}, audio: null};
     const set = (s, reason) => { state = s; on.state({state: s, reason}); };
     const cleanup = s => { clearTimeout(s.live); clearTimeout(s.limit); clearTimeout(s.stopWait); s.preview.abort(); releaseMic(s.stream); s.stream = null; };
@@ -362,14 +362,16 @@ const GeminiAI = (() => {
       active: () => current !== null,
       async start(){
         if (current) return;
+        if (permission) { set("idle","permission_pending"); return; }
         const viaGroq = groqRecording();
         if (viaGroq ? !groqKey() : !key()) { set("idle", viaGroq ? "no_groq_key" : "no_key"); return; }
         const s = {preview: new AbortController()};
         s.finished = new Promise(done => s.done = done);
         current = s; set("starting");
         let stream;
-        try { stream = await getMic(); }
+        try { permission = getMic(); stream = await permission; }
         catch { finish(s, "not_granted"); return; }
+        finally { permission = null; }
         if (current !== s) { releaseMic(stream); return; }
         s.stream = stream;
         const chunks = [];
