@@ -873,6 +873,8 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
 <link rel="stylesheet" href="wellness.css">
 <link rel="stylesheet" href="journal.css">
 <link rel="stylesheet" href="journal-v75-look.css">
+<link rel="stylesheet" href="journal-v76-shell.css">
+<link rel="stylesheet" href="journal-v77-chat.css">
 </head>
 <body>
 <script>document.addEventListener("gesturestart", e => e.preventDefault());</script>
@@ -899,28 +901,35 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
     <div class="streak small" id="streak" hidden></div>
   </div>
 
-  <div class="view" id="view-catalog" hidden>
-    <div class="row"><h1>Каталог еды</h1><button type="button" class="fit" id="catalogRecipes" hidden>Рецепты</button></div>
-    <div class="small" id="catalogContext" hidden></div>
-    <input type="file" id="codeFile" accept="image/jpeg,image/png,image/webp" hidden>
-    <button class="primary" id="scanBtn">Сканировать камерой</button>
-    <button id="photoScanBtn">Прочитать код с фото</button>
+  <div class="view v76-page" id="view-catalog" hidden>
+    <div class="v76-page-title"><div><p class="v76-cap">Рацион · каталог</p><h1>Продукты</h1></div><button type="button" class="v76-nav-chip" id="catalogRecipes" hidden><span class="r-icon" data-r74-icon="list" aria-hidden="true"></span><span>Рецепты</span></button></div>
+    <p class="small v76-context" id="catalogContext" hidden></p>
+    <div class="v76-search-actions">
+      <label class="v76-search"><span class="r-icon" data-r74-icon="search" aria-hidden="true"></span><input id="search" type="search" placeholder="Название или код" aria-label="Поиск в каталоге"></label>
+      <button type="button" class="v76-tonal" id="newBtn"><span class="r-icon" data-r74-icon="plus" aria-hidden="true"></span><span>Создать</span></button>
+    </div>
+    <div class="v76-camera-actions">
+      <input type="file" id="codeFile" accept="image/jpeg,image/png,image/webp" hidden>
+      <button type="button" class="v76-tonal" id="scanBtn"><span class="r-icon" data-r74-icon="barcode" aria-hidden="true"></span><span>Штрихкод</span></button>
+      <button type="button" class="v76-tonal" id="photoScanBtn"><span class="r-icon" data-r74-icon="photo" aria-hidden="true"></span><span>Код с фото</span></button>
+    </div>
     <div class="small" id="scanStatus" role="status">Незнакомые коды ищутся в открытой базе Open Food Facts.</div>
-    <div class="row"><input id="search" placeholder="Название или код" aria-label="Поиск в каталоге"><button class="fit" id="newBtn">Новый</button></div>
     <div class="list" id="catalog"></div>
-    <button id="netBtn">Искать в интернет-базе</button>
-    <div class="small" id="netStatus" role="status">Open Food Facts, открытая база продуктов (лицензия ODbL).</div>
-    <div class="list" id="netList" hidden></div>
     <button id="moreBtn" hidden></button>
+    <div class="v76-online">
+      <button type="button" class="v76-tonal" id="netBtn"><span class="r-icon" data-r74-icon="search" aria-hidden="true"></span><span>Искать в интернет-базе</span></button>
+      <div class="small" id="netStatus" role="status">Open Food Facts · открытая база (ODbL).</div>
+      <div class="list" id="netList" hidden></div>
+    </div>
   </div>
 
-  <div class="view" id="view-history" hidden>
-    <h1>История</h1>
+  <div class="view v76-page" id="view-history" hidden>
+    <div class="v76-page-title"><div><p class="v76-cap">Рацион · данные</p><h1>История</h1></div></div>
     <div class="stats"><section class="card"><b id="sKcal">–</b><span class="small">средние ккал в день</span></section><section class="card"><b id="sDays">0</b><span class="small">дней с записями из 14</span></section></div>
     <section class="card"><h2>Последние 14 дней</h2><div class="chart" id="chart"></div><div class="small" id="avg"></div></section>
     <div class="list" id="dayList"></div>
-    <section class="card"><h2>Резервная копия</h2><div class="small">В эту копию входят дневник и рецепты. Воду, замеры и тренировки можно сохранить отдельной копией в разделе «Статистика».</div>
-      <button id="exportBtn">Сохранить копию</button><button id="importBtn">Восстановить из копии</button>
+    <section class="card v76-backup"><h2>Резервная копия</h2><div class="small">Дневник и рецепты. Вода, замеры и тренировки сохраняются отдельной копией в «Статистике».</div>
+      <button class="v76-tonal" id="exportBtn">Сохранить копию</button><button id="importBtn">Восстановить из копии</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden><div class="small" id="backupStatus" role="status"></div></section>
   </div>
 </main>
@@ -945,15 +954,15 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
   </nav>
 </div></dialog>
 <dialog id="rLeaveDlg" aria-labelledby="rLeaveHeading"><div>
-  <h2 id="rLeaveHeading">Сохранить черновики?</h2>
+  <header class="v76-sheet-head"><div class="v76-title-glyph"><span class="r-icon" data-r74-icon="bookmark" aria-hidden="true"></span></div><div><p class="v76-cap">Дневник</p><h2 id="rLeaveHeading">Сохранить черновики?</h2></div></header>
   <p>В дневнике есть несохранённые продукты. Можно записать их, удалить черновики или вернуться к редактированию.</p>
   <p role="status" id="rLeaveStatus" class="small"></p>
   <button type="button" class="primary" id="rLeaveSave">Сохранить и продолжить</button>
-  <button type="button" id="rLeaveDiscard">Удалить только черновики</button>
+  <button type="button" id="rLeaveDiscard" class="danger">Удалить только черновики</button>
   <button type="button" id="rLeaveCancel">Вернуться к дневнику</button>
 </div></dialog>
 <dialog id="rDateDlg" aria-labelledby="rDateTitle"><div>
-  <div class="row"><h2 id="rDateTitle">Дата дневника</h2><button type="button" class="r-icon-button fit" id="rDateClose" aria-label="Закрыть календарь"><span class="r-icon" data-r74-icon="close" aria-hidden="true"></span></button></div>
+  <header class="v76-sheet-head"><div class="v76-title-glyph"><span class="r-icon" data-r74-icon="history" aria-hidden="true"></span></div><div><p class="v76-cap">Календарь</p><h2 id="rDateTitle">Дата дневника</h2></div><button type="button" class="r-icon-button fit" id="rDateClose" aria-label="Закрыть календарь"><span class="r-icon" data-r74-icon="close" aria-hidden="true"></span></button></header>
   <div class="r-date-steps">
     <button type="button" class="r-icon-button" id="prev" aria-label="Предыдущий день"><span class="r-icon" data-r74-icon="left" aria-hidden="true"></span></button>
     <strong><span id="dateLabel"></span><span id="dateDetail"></span></strong>
@@ -980,6 +989,14 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
     <section id="askRecents" hidden><h3>Недавние продукты</h3><div id="askRecentList"></div></section>
     <div class="msg">Надиктуй: «Тот же сыр, что вчера, 17 грамм». Если на фото этикетка, скажи: «Запиши этого 150 грамм».</div>
     <button id="askManualQuick" class="fit">Ввести КБЖУ вручную</button>
+    <section class="v77-chat-local" id="rChatTools" aria-label="Переписка на устройстве" hidden>
+      <p class="small" id="rChatRestored" hidden>Вернулись короткие сообщения за сегодня. Фото и незаписанные черновики не восстановлены.</p>
+      <button id="rChatClear" type="button">Очистить эту переписку</button>
+      <div id="rChatClearPanel" hidden><p class="small">Удалить сообщения и открытый черновик этого приёма пищи? Дневник не изменится.</p>
+        <div class="v77-clear-actions"><button type="button" class="danger" id="rChatClearConfirm">Очистить</button><button type="button" id="rChatClearCancel">Оставить</button></div>
+        <p id="rChatClearState" class="small" role="status"></p>
+      </div>
+    </section>
     <div id="askConversation"></div>
   </div>
   <div id="composer">
@@ -1007,6 +1024,22 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
   </div>
 </div></dialog>
 
+<dialog id="rManualFacts" aria-labelledby="rManualTitle"><div>
+  <header class="v76-sheet-head"><div class="v76-title-glyph"><span class="r-icon" data-r74-icon="barcode" aria-hidden="true"></span></div><div><p class="v76-cap">Переписать с этикетки</p><h2 id="rManualTitle">КБЖУ на 100 г</h2></div><button type="button" class="r-icon-button fit" id="rManualClose" aria-label="Закрыть ввод с этикетки"><span class="r-icon" data-r74-icon="close" aria-hidden="true"></span></button></header>
+  <p class="small">Это ручной ввод. Мы не отправляем фото и не добавляем продукт в каталог.</p>
+  <form id="rManualFactsForm">
+    <label>Название<input id="rManualName" type="text" maxlength="120" required></label>
+    <div class="v77-fact-fields">
+      <label>Калории<input id="rManualKcal" inputmode="decimal" required></label>
+      <label>Белки, г<input id="rManualP" inputmode="decimal" required></label>
+      <label>Жиры, г<input id="rManualF" inputmode="decimal" required></label>
+      <label>Углеводы, г<input id="rManualC" inputmode="decimal" required></label>
+    </div>
+    <div id="rManualError" class="small" role="status"></div>
+    <button type="submit" class="primary">Продолжить в чате</button>
+  </form>
+</div></dialog>
+
 <dialog id="rPhotoDlg" aria-labelledby="rPhotoTitle"><div class="r-photo-frame">
   <header><button type="button" class="r-icon-button" id="rPhotoClose" aria-label="Закрыть фото"><span class="r-icon" data-r74-icon="close" aria-hidden="true"></span></button><h2 id="rPhotoTitle">Фото еды</h2><button type="button" class="r-icon-button" id="rPhotoTorch" aria-label="Фонарик" aria-pressed="false" hidden><span class="r-icon" data-r74-icon="spark" aria-hidden="true"></span></button></header>
   <div class="r-photo-view"><video id="rPhotoVideo" autoplay playsinline muted></video><span class="r-photo-guide" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
@@ -1030,7 +1063,7 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
   <div class="small" id="camStatus" role="status"></div>
 </div></dialog>
 
-<dialog id="setDlg" aria-label="Настройки"><div>
+<dialog id="setDlg" aria-labelledby="setTitle"><div>
   <div class="r-settings-top">
     <button class="r-top-btn" id="setBack" aria-label="К профилю" hidden><span class="r-icon" data-r74-icon="left" aria-hidden="true"></span></button>
     <button class="r-top-btn" id="setClose" aria-label="Закрыть профиль и настройки"><span class="r-icon" data-r74-icon="left" aria-hidden="true"></span></button>
@@ -1070,41 +1103,56 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
     <div class="small">Профиль хранится на этом телефоне и входит в резервную копию. Расчёт примерный и не заменяет врача.</div>
   </div>
   <div class="page" id="set-theme" hidden>
-    <div class="seg" role="group" aria-label="Тема"><button data-theme-pick="auto">Как на iPhone</button><button data-theme-pick="light">Светлая</button><button data-theme-pick="dark">Тёмная</button></div>
-    <div class="small">«Авто» повторяет тему телефона.</div>
+    <p class="small v76-intro">Выбери тему «Рациона» или оставь её такой же, как на устройстве.</p>
+    <div class="v76-choice-list" role="group" aria-label="Тема">
+      <button type="button" data-theme-pick="auto"><span class="r-icon" data-r74-icon="theme" aria-hidden="true"></span><span><b>Как на iPhone</b><small>Меняется вместе с системой</small></span><i class="v76-radio" aria-hidden="true"><span class="r-icon" data-r74-icon="check" aria-hidden="true"></span></i></button>
+      <button type="button" data-theme-pick="light"><span class="r-icon" data-r74-icon="breakfast" aria-hidden="true"></span><span><b>Светлая</b><small>Всегда светлый фон</small></span><i class="v76-radio" aria-hidden="true"><span class="r-icon" data-r74-icon="check" aria-hidden="true"></span></i></button>
+      <button type="button" data-theme-pick="dark"><span class="r-icon" data-r74-icon="dinner" aria-hidden="true"></span><span><b>Тёмная</b><small>Всегда тёмный фон</small></span><i class="v76-radio" aria-hidden="true"><span class="r-icon" data-r74-icon="check" aria-hidden="true"></span></i></button>
+    </div>
   </div>
   <div class="page" id="set-api" hidden>
-    <section class="card"><b>Как отвечать</b><div class="seg" role="group" aria-label="Режим AI"><button data-ai-mode="auto">Авто</button><button data-ai-mode="smart">Умный</button><button data-ai-mode="fast">Быстрый</button></div>
-      <div class="small">«Авто» само решает: простую запись («150 г риса») отдаёт быстрой модели, фото, вопросы и правки — умной. Если умная молчит дольше 5 секунд (с фото 9), параллельно включается быстрая, и ты получаешь тот ответ, что пришёл первым. «Умный» и «Быстрый» оставляют одну сторону. Название модели видно под каждым ответом.</div></section>
-    <section class="card"><b>Распознавание голоса</b><div class="seg voiceModes" role="group" aria-label="Распознавание голоса"><button data-voice="keyboard">Клавиатура</button><button data-voice="auto">Авто</button><button data-voice="apple">Apple</button><button data-voice="gemini">Gemini</button><button data-voice="groq">Groq</button></div>
-      <div class="small" id="voiceNote">«Клавиатура»: нажми микрофон на клавиатуре телефона. «Apple»: речь распознаёт телефон, если это поддерживается. «Gemini»: запись распознаёт Gemini. «Groq»: запись распознаёт Whisper, для диктовки достаточно ключа Groq. «Авто» выбирает доступный способ. Проверь текст после остановки микрофона и нажми «Отправить». Текст можно отправить с ключом Groq; для AI-разбора фото нужен отдельный ключ Gemini.</div>
-      <details class="small"><summary>Журнал голоса</summary><div id="voiceLog" style="white-space:pre-wrap;margin-top:6px"></div></details>
-      <div class="small" id="screenInfo"></div></section>
-    <section class="card" id="aiCard">      <div class="small" id="keyState"></div>
-      <label>Введите API-ключ (Google AI Studio)<input id="keyInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ сюда"></label>
+    <section class="card v76-pref-group">
+      <h3><span class="r-icon" data-r74-icon="spark" aria-hidden="true"></span>Режим ответов</h3>
+      <div class="seg" role="group" aria-label="Режим AI"><button data-ai-mode="auto">Авто</button><button data-ai-mode="smart">Умный</button><button data-ai-mode="fast">Быстрый</button></div>
+      <p class="small">В «Авто» простые записи разбираются быстро, а фото и уточнения получают более подробный ответ.</p>
+      <details class="v76-disclosure"><summary>Как выбирается модель</summary><p class="small">Если умная модель не ответила за 5 секунд (9 с фото), параллельно запустится быстрая. В ручных режимах используется только выбранный вариант. Модель указана под ответом.</p></details>
+    </section>
+    <section class="card v76-pref-group">
+      <h3><span class="r-icon" data-r74-icon="mic" aria-hidden="true"></span>Распознавание голоса</h3>
+      <div class="seg voiceModes" role="group" aria-label="Распознавание голоса"><button data-voice="keyboard">Клавиатура</button><button data-voice="auto">Авто</button><button data-voice="apple">Apple</button><button data-voice="gemini">Gemini</button><button data-voice="groq">Groq</button></div>
+      <p class="small">Диктовку можно исправить перед отправкой.</p>
+      <details class="v76-disclosure"><summary>Способы диктовки</summary><p class="small" id="voiceNote">«Клавиатура» использует микрофон системной клавиатуры. Apple распознаёт речь, если это поддерживается. Gemini и Groq используют свои сервисы и требуют ключ. «Авто» выбирает доступный способ.</p></details>
+      <details class="v76-disclosure"><summary>Журнал голоса</summary><div id="voiceLog" class="small"></div><small id="screenInfo"></small></details>
+    </section>
+    <section class="card v76-pref-group" id="aiCard">
+      <h3><span class="r-icon" data-r74-icon="camera" aria-hidden="true"></span>Gemini · фото и текст</h3>
+      <div class="small" id="keyState"></div>
+      <label>API-ключ Gemini<input id="keyInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ"></label>
       <button class="primary" id="keySave">Сохранить и проверить</button>
       <button class="danger" id="keyDel" hidden>Удалить ключ с этого телефона</button>
       <div class="small" id="keyStatus" role="status"></div>
-      <div class="small">Ключ хранится только на этом телефоне и не попадает в резервную копию. Фото, голос, сообщения, память AI, свои продукты и записи дневника за неделю при обращении к AI отправляются в Google.</div>
-      <div class="small">Бесплатный ключ создаётся на <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</div>
+      <p class="small">Ключ хранится на этом устройстве. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Открыть Google AI Studio</a></p>
+      <details class="v76-disclosure"><summary>Какие данные отправляются</summary><p class="small">При запросе к Gemini Google получает сообщение, фото или аудио, память ассистента, каталог и записи за последние 7 дней, а также открытый день, если он старше. Ключ не входит в резервную копию.</p></details>
     </section>
-    <section class="card" id="groqCard"><b>Groq — текст и диктовка</b>
+    <section class="card v76-pref-group" id="groqCard">
+      <h3><span class="r-icon" data-r74-icon="mic" aria-hidden="true"></span>Groq · текст и диктовка</h3>
       <div class="small" id="groqState"></div>
-      <label>API-ключ Groq<input id="groqInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ Groq сюда"></label>
+      <label>API-ключ Groq<input id="groqInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь ключ"></label>
       <button class="primary" id="groqSave">Сохранить и проверить</button>
       <button class="danger" id="groqDel" hidden>Удалить ключ Groq</button>
       <div class="small" id="groqStatus" role="status"></div>
-      <div class="small">Для текста и диктовки достаточно ключа Groq Free. Не включай платный тариф. С одним ключом Groq отправляются текст текущего сообщения и, если диктуешь через Whisper, запись голоса. Дневник, каталог и история чата в этом режиме не отправляются. Для AI-разбора фото нужен отдельный ключ Gemini; вручную записывать еду можно без ключей. <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Получить ключ Groq</a>.</div>
+      <p class="small">Достаточно бесплатного ключа. <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Открыть настройки Groq</a></p>
+      <details class="v76-disclosure"><summary>Какие данные отправляются</summary><p class="small">Groq получает текст текущего сообщения или голос при диктовке через Whisper. История чата, дневник и каталог не отправляются. Фото разбирает Gemini; вручную можно записывать без ключей.</p></details>
     </section>
   </div>
   <div class="page" id="set-memory" hidden>
-    <section class="card"><div class="small">Сюда AI записывает то, чему научился от тебя: твои поправки, обычные порции, продукты. Он учитывает это в каждом ответе. Лишнее удали.</div>
+    <section class="card v76-pref-group"><h3><span class="r-icon" data-r74-icon="bookmark" aria-hidden="true"></span>Заметки ассистента</h3><div class="small">Здесь хранятся твои уточнения, обычные порции и продукты. Устаревшие заметки можно удалить.</div>
     <div id="memList"></div>
     <label>Добавить самому<input id="memInput" maxlength="200" placeholder="Например: творог у меня всегда 5%"></label>
     <button class="primary" id="memAdd">Запомнить</button></section>
   </div>
   <div class="page" id="set-sync" hidden>
-    <section class="card" id="syncCard">    <div class="small">Нужен твой сервер на Cloudflare. Тогда дневник, цель и свои продукты копируются туда, и Claude может их читать и менять.</div>
+    <section class="card v76-pref-group" id="syncCard"><h3><span class="r-icon" data-r74-icon="link" aria-hidden="true"></span>Свой сервер</h3><div class="small">На твоём сервере Cloudflare можно хранить копию дневника, целей и продуктов и дать Claude доступ к ним.</div>
     <label>Адрес сервера<input id="srvUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://ration.имя.workers.dev"></label>
     <label>Код доступа<input id="srvCode" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Вставь или создай код"></label>
     <div class="row"><button id="codeNew">Создать код</button><button id="codeCopy">Скопировать код</button></div>
@@ -1118,7 +1166,7 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
 </div></dialog>
 
 <dialog id="restoreDlg" aria-labelledby="restoreTitle"><div>
-  <h2 id="restoreTitle">Заменить дневник?</h2>
+  <header class="v76-sheet-head"><div class="v76-title-glyph"><span class="r-icon" data-r74-icon="history" aria-hidden="true"></span></div><div><p class="v76-cap">Резервная копия</p><h2 id="restoreTitle">Заменить дневник?</h2></div></header>
   <div id="restoreSummary"></div>
   <div class="small">Записи, свои продукты и цели на этом устройстве будут заменены данными из файла. Отмена оставит дневник без изменений.</div>
   <button id="restoreCancel" autofocus>Отмена</button>
@@ -1126,44 +1174,46 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
 </div></dialog>
 
 <dialog id="goalDlg" aria-label="Изменить цель"><div>
-  <h2>Моя цель на день</h2>
-  <div class="row" id="presets"></div>
-  <label>Калории<input id="gKcal" inputmode="numeric"></label>
-  <div class="row"><label>Белки, г<input id="gP" inputmode="numeric"></label><label>Жиры, г<input id="gF" inputmode="numeric"></label><label>Углеводы, г<input id="gC" inputmode="numeric"></label></div>
-  <div class="small" id="gHint"></div>
-  <button id="gUse">Взять калории из БЖУ</button>
-  <div class="row"><button class="primary" id="gSave">Сохранить цель</button><button class="fit" id="gClose">Закрыть</button></div>
+  <header class="v76-sheet-head"><div class="v76-title-glyph"><span class="r-icon" data-r74-icon="target" aria-hidden="true"></span></div><div><p class="v76-cap">Цели и расчёты</p><h2>Моя цель на день</h2></div><button type="button" class="r-icon-button fit" id="gClose" aria-label="Закрыть цель"><span class="r-icon" data-r74-icon="close" aria-hidden="true"></span></button></header>
+  <div class="v76-form-group">
+    <label class="v76-energy-field">Калории<input id="gKcal" inputmode="numeric"></label>
+    <div class="row" id="presets" role="group" aria-label="Быстрые цели по калориям"></div>
+    <div class="v76-macro-fields"><label>Белки, г<input id="gP" inputmode="numeric"></label><label>Жиры, г<input id="gF" inputmode="numeric"></label><label>Углеводы, г<input id="gC" inputmode="numeric"></label></div>
+    <div class="small" id="gHint" role="status"></div>
+    <button class="v76-tonal" id="gUse">Взять калории из БЖУ</button>
+  </div>
+  <button class="primary" id="gSave">Сохранить цель</button>
 </div></dialog>
 
 <dialog id="editDlg" aria-label="Изменить запись"><div>
-  <h2>Изменить запись</h2>
+  <header class="v76-sheet-head"><div class="v76-title-glyph"><span class="r-icon" data-r74-icon="bookmark" aria-hidden="true"></span></div><div><p class="v76-cap">Дневник</p><h2>Изменить запись</h2></div><button type="button" class="r-icon-button fit" id="eClose" aria-label="Закрыть редактирование"><span class="r-icon" data-r74-icon="close" aria-hidden="true"></span></button></header>
   <div id="editBox"></div>
   <label>Приём пищи<select id="editMeal"></select></label>
-  <div class="row"><button class="primary" id="eSave">Сохранить</button><button class="fit" id="eClose">Закрыть</button></div>
+  <button class="primary" id="eSave">Сохранить изменения</button>
   <button class="danger" id="eDel">Удалить запись</button>
 </div></dialog>
 
 <dialog id="useDlg" aria-label="Продукт из каталога"><div>
-  <h2 id="uName"></h2>
+  <header class="v76-sheet-head"><div class="v76-title-glyph"><span class="r-icon" data-r74-icon="box" aria-hidden="true"></span></div><div><p class="v76-cap">Порция</p><h2 id="uName"></h2></div><button type="button" class="r-icon-button fit" id="uClose" aria-label="Закрыть порцию"><span class="r-icon" data-r74-icon="close" aria-hidden="true"></span></button></header>
   <p class="r-source-badge" id="uSource" hidden>Штрихкод</p><div class="small" id="uPer"></div>
   <label>Сколько съел, г<input id="uG" inputmode="decimal"></label>
   <div id="uSum"></div>
   <label>Приём пищи<select id="uMeal"></select></label>
-  <div class="row"><button class="primary" id="uAdd">Добавить в дневник</button><button class="fit" id="uClose">Закрыть</button></div>
+  <button class="primary" id="uAdd">Добавить в дневник</button>
   <button id="uEdit">Изменить продукт</button>
 </div></dialog>
 
 <dialog id="prodDlg" aria-label="Карточка продукта"><div>
-  <h2 id="pTitle"></h2>
+  <header class="v76-sheet-head"><div class="v76-title-glyph"><span class="r-icon" data-r74-icon="box" aria-hidden="true"></span></div><div><p class="v76-cap">Каталог</p><h2 id="pTitle"></h2></div><button type="button" class="r-icon-button fit" id="pClose" aria-label="Закрыть карточку продукта"><span class="r-icon" data-r74-icon="close" aria-hidden="true"></span></button></header>
   <input type="file" id="labelFile" accept="image/jpeg,image/png,image/webp" hidden>
-  <button id="labelBtn">Заполнить по фото этикетки</button>
+  <button type="button" class="v76-tonal" id="labelBtn"><span class="r-icon" data-r74-icon="camera" aria-hidden="true"></span><span>Заполнить по фото этикетки</span></button>
   <div class="small" id="pStatus" role="status"></div>
   <label>Название<input id="pName"></label>
   <label>Цифры штрихкода или текст QR (если есть)<input id="pCode"></label>
   <div class="small">Пищевая ценность на 100 г</div>
   <div class="grid4"><label>Ккал<input id="pKcal" inputmode="decimal"></label><label>Белки<input id="pP" inputmode="decimal"></label><label>Жиры<input id="pF" inputmode="decimal"></label><label>Углев.<input id="pC" inputmode="decimal"></label></div>
   <label>Обычная порция, г<input id="pPortion" inputmode="decimal"></label>
-  <div class="row"><button class="primary" id="pSave">Сохранить в каталог</button><button class="fit" id="pClose">Закрыть</button></div>
+  <button class="primary" id="pSave">Сохранить в каталог</button>
   <button class="danger" id="pDel">Удалить из каталога</button>
 </div></dialog>
 
@@ -1173,6 +1223,7 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
 <script src="sync.js"></script>
 <script src="recipes.js"></script>
 <script src="wellness.js"></script>
+<script src="chat-today.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const MEALS = [["breakfast","Завтрак"],["lunch","Обед"],["dinner","Ужин"],["snack","Перекус"]];
@@ -1281,7 +1332,7 @@ let askDay = null, askManualPortion = 0;
 function setAskMeal(m){ addMeal = m; document.querySelectorAll("[data-ask-meal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.askMeal === m)); }
 const composeMeal=()=>[...openMeals][0] || $("meals").querySelector('[aria-expanded="true"]')?.dataset.meal || mealByHour();
 const rDockNotes=new Map;
-let rDockKey="",rDockFrame=0,rDockIme=false,rDockMax=0,rDockWidth=0;
+let rDockKey="",rDockFrame=0,rDockIme=false,rDockMax=0,rDockWidth=0,rDockInlineRaised=false;
 function refreshDiaryComposer(){
   const m=composeMeal(), name=MEAL_NAME[m], field=$("rComposeText"), own=sel+"/"+m;
   if(rDockKey!==own){rDockKey=own;field.value=rDockNotes.get(own)||"";}
@@ -1297,14 +1348,20 @@ function renderDockAction(){
 }
 function updateDock(){
   rDockFrame=0;
-  const vv=window.visualViewport;
-  const shell=$("rDiaryCompose"), w=document.documentElement.clientWidth;
-  const h=Math.max(window.innerHeight,document.documentElement.clientHeight);
-  if(w!==rDockWidth){rDockWidth=w;rDockMax=h;}
-  const focused=document.activeElement===$("rComposeText");
-  if(focused)rDockMax=Math.max(rDockMax,h,vv?.height||0);else rDockMax=h;
-  const covered=focused&&vv?Math.max(0,rDockMax-vv.height-vv.offsetTop):0;
+  const vv=window.visualViewport, shell=$("rDiaryCompose"), w=document.documentElement.clientWidth;
+  const h=Math.max(window.innerHeight,document.documentElement.clientHeight), field=document.activeElement;
+  const focused=field===$("rComposeText"), inline=field?.matches(".r-inline input:not([readonly])")&&$("meals").contains(field);
+  if(w!==rDockWidth){rDockWidth=w;rDockMax=h;rDockInlineRaised=false;}
+  if(focused||inline||rDockInlineRaised)rDockMax=Math.max(rDockMax,h,vv?.height||0);else rDockMax=h;
+  const dockCovered=vv?Math.max(0,rDockMax-vv.height-vv.offsetTop):0;
+  // A panned visual viewport can have a substantial offsetTop even with the native keyboard still open.
+  const keyHeight=vv?Math.max(0,rDockMax-vv.height):0;
+  if(focused||keyHeight<=20)rDockInlineRaised=false;
+  else if(inline)rDockInlineRaised=true;
+  const covered=focused?dockCovered:0;
   shell.style.setProperty("--r-dock-cut",covered+"px");shell.toggleAttribute("data-dock-keyboard",covered>20);
+  shell.toggleAttribute("data-inline-keyboard",rDockInlineRaised);
+  $("view-today").toggleAttribute("data-inline-keyboard",rDockInlineRaised);
 }
 function queueDock(){if(!rDockFrame)rDockFrame=requestAnimationFrame(updateDock);}
 function dispatchDock(mode){
@@ -1329,6 +1386,7 @@ $("rComposeText").addEventListener("compositionend",()=>rDockIme=false);
 $("rComposeText").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing&&!rDockIme){e.preventDefault();dispatchDock("send");}};
 $("rComposeText").addEventListener("focus",()=>{rDockMax=Math.max(window.innerHeight,document.documentElement.clientHeight);queueDock();});
 $("rComposeText").addEventListener("blur",queueDock);
+for(const type of ["focusin","focusout"]) document.addEventListener(type,e=>{if(e.target.matches?.(".r-inline input"))queueDock();});
 window.visualViewport?.addEventListener("resize",queueDock);
 window.visualViewport?.addEventListener("scroll",queueDock);
 window.addEventListener("resize",queueDock);
@@ -1575,7 +1633,7 @@ window.addEventListener("pagehide",()=>{if(photoDlg.open)closePhotoPreview();});
 $("rPhotoGallery").onclick=()=>{if(photoTarget())$("askGal").click();};
 $("rPhotoTake").onclick=()=>{
   if(!photoDlg.open||photoTaking)return;
-  if(!canImages){if(photoTarget())$("askManualQuick").click();return;}
+  if(!canImages){if(photoTarget())openManualFacts();return;}
   const video=$("rPhotoVideo");
   if(!video.videoWidth||!video.videoHeight){if(photoTarget())$("askCam").click();return;}
   photoTaking=true;$("rPhotoTake").disabled=true;
@@ -2145,31 +2203,51 @@ let dictation = null, history_ = [], askCtl = null, askPhotos = [], askVoice = n
 let groqChat = null, askContext="", askGeneration=0;
 let localPending=null, lastRecorded=[];
 const askContexts=new Map();
+const localChat=window.RationChatSession;
+localChat?.prune();
+function archiveText(text,me){
+  if(!$("askSheet").open||!text)return;
+  localChat?.add(askDay,addMeal,me?"me":"assistant",text);
+}
+function updateChatTools(){
+  $("rChatTools").hidden=!$("askConversation").childElementCount;
+}
+function resetClearPanel(){
+  $("rChatClearPanel").hidden=true;$("rChatClear").hidden=false;$("rChatClearState").textContent="";
+}
 function switchAskContext(day,meal){
   const next=day+"|"+meal;
   if (askContext!==next) {
     stopAskWork();
     const log=$("askConversation");
     if (askContext) {
-      askContexts.set(askContext,{messages:[...log.children],history:history_,draft,localPending,lastRecorded,text:$("askText").value,photos:askPhotos,voice:askVoice,manual:askManualPortion,label:!$("askLabelManual").hidden,micText,micBase});
+      askContexts.set(askContext,{messages:[...log.children],history:history_,draft,localPending,lastRecorded,text:$("askText").value,photos:askPhotos,voice:askVoice,manual:askManualPortion,label:!$("askLabelManual").hidden,micText,micBase,restored:!$("rChatRestored").hidden});
       if (askContexts.size>6) askContexts.delete(askContexts.keys().next().value);
     }
     const saved=askContexts.get(next);
     askContexts.delete(next); askContext=next;
-    log.replaceChildren(...(saved?.messages || [])); history_=saved?.history || []; draft=saved?.draft || null; localPending=saved?.localPending || null; lastRecorded=saved?.lastRecorded || [];
+    const archived=localChat?.get(day,meal);
+    const visible=!saved?(archived?.rows.map(r=>el("div",{className:"msg"+(r.role==="me"?" me":""),textContent:r.text}))||[]):[];
+    log.replaceChildren(...(saved?.messages||visible)); history_=saved?.history || []; draft=saved?.draft || null; localPending=saved?.localPending || null;
+    const known=archived?.refs.length?archived.refs:saved?.lastRecorded||[];
+    lastRecorded=known.filter(id=>items(day).filter(x=>x.id===id&&x.meal===meal&&num(x.g)>0).length===1);
+    $("rChatRestored").hidden=!(saved?.restored||visible.length);
     $("askText").value=saved?.text || ""; setAskPhotos(saved?.photos || []); setAskVoice(saved?.voice || null);
     askManualPortion=saved?.manual || 0; $("askLabelManual").hidden=!saved?.label;
     micText=!!saved?.micText; micBase=saved?.micBase || "";
     $("askKey").hidden=true; $("askStatus").textContent="";
   }
-  askDay=day; setAskMeal(meal); fitText();
+  askDay=day; setAskMeal(meal);resetClearPanel();updateChatTools();fitText();
 }
 const MEAL_NAME = Object.fromEntries(MEALS);
 const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const okDate = d => typeof d==="string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d+"T12:00:00")) && d<=today;
 const okMeal = m => Object.hasOwn(MEAL_NAME, m);
 const dayName = d => d===today ? "сегодня" : d===shift(today,-1) ? "вчера" : new Date(d+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
-function bubble(text, me){ const m = el("div",{className:"msg"+(me?" me":""),textContent:text}); $("askConversation").append(m); toEnd(); return m; }
+function bubble(text, me){
+  const m=el("div",{className:"msg"+(me?" me":""),textContent:text});
+  $("askConversation").append(m);archiveText(text,me);updateChatTools();toEnd();return m;
+}
 function addEntries(day, entries){ write("d-"+day, {items:[...items(day), ...entries]}); }
 function removeIds(day, ids){ write("d-"+day, {items:items(day).filter(i=>!ids.includes(i.id))}); }
 function actionButton(box, label, run){
@@ -2197,18 +2275,38 @@ function apply(actions, box){
 // what the assistant has learnt from the user; stays on the phone and goes into the backup
 const memory = () => Array.isArray(store.memory?.list) ? store.memory.list : [];
 const sameNote = (a,b) => a.toLowerCase() === b.toLowerCase();
+const cleanMemoryNote=note=>typeof note==="string"?note.replace(/\s+/g," ").trim().slice(0,200):"";
 function remember(note){
-  const text = String(note || "").replace(/\s+/g," ").trim().slice(0,200);
-  if (!text || !ready || loadFailed) return "";
-  write("memory", {list:[...memory().filter(n => !sameNote(n,text)), text].slice(-40)}); return text;
+  const text=cleanMemoryNote(note);
+  if(!text||!ready||loadFailed)return "";
+  const list=memory();
+  if(list.some(x=>typeof x==="string"&&sameNote(x,text)))return text;
+  return commitRecipeDocument("memory",{list:[...list.filter(x=>typeof x==="string"),text].slice(-40)})?text:"";
 }
-const forget = note => write("memory", {list:memory().filter(n => !sameNote(n,note))});
-function learn(actions, box){
-  for (const a of actions.slice(0,8)) {
-    if (a?.type !== "remember") continue;
-    const text = remember(a.note); if (!text) continue;
-    box.append(el("div",{className:"small", textContent:"🧠 Запомнил: "+text}));
-    actionButton(box, "Не запоминать это", () => { forget(text); return "Забыл"; });
+const forget = note => write("memory", {list:memory().filter(n => typeof n==="string"&&!sameNote(n,note))});
+function offerMemory(box,note){
+  const text=cleanMemoryNote(note), thread=askContext;
+  if(!text||memory().some(x=>typeof x==="string"&&sameNote(x,text)))return;
+  const panel=el("div",{className:"local-question r-memory-proposal",role:"group",ariaLabel:"Предложение для памяти"});
+  const status=el("small",{className:"small",role:"status"});
+  const accept=el("button",{type:"button",className:"primary",textContent:"Запомнить"});
+  const decline=el("button",{type:"button",textContent:"Не сейчас"});
+  decline.onclick=()=>{if(panel.isConnected)panel.textContent="Заметка не сохранена.";};
+  accept.onclick=()=>{
+    if(!accept.isConnected||accept.disabled||!$("askSheet").open||thread!==askContext)return;
+    accept.disabled=true;
+    if(!remember(text)){status.textContent="Не удалось сохранить заметку. Попробуй ещё раз.";accept.disabled=false;return;}
+    panel.textContent="Сохранено в памяти: "+text;
+  };
+  panel.append(el("strong",{textContent:"Сохранить в памяти?"}),el("p",{className:"small",textContent:text}),el("div",{className:"v77-clear-actions"},accept,decline),status);
+  box.append(panel);
+}
+function learn(actions,box){
+  const shown=new Set;
+  for(const a of actions.slice(0,8)){
+    if(a?.type!=="remember")continue;
+    const text=cleanMemoryNote(a.note), key=text.toLowerCase();
+    if(text&&!shown.has(key)){shown.add(key);offerMemory(box,text);}
   }
 }
 // fixes an entry that is already in the diary
@@ -2740,7 +2838,6 @@ function showDraft(list, box, pic){
   }
   save.onclick = () => {
     if (!ready || loadFailed || d.settled || d.invalid.size || !d.list.length || !$("askSheet").open) return;
-    d.settled=true; save.disabled=true;
     const done=[], groups=new Map();
     for (const {day,seen,label,...e} of d.list) {
       const entry={...e,id:newId()};
@@ -2748,12 +2845,23 @@ function showDraft(list, box, pic){
       groups.get(day).push(entry);
       done.push("✓ "+MEAL_NAME[e.meal]+", "+dayName(day)+": "+e.name+(e.g?", "+e.g+" г":"")+", "+e.kcal+" ккал");
     }
-    openMeal(d.list[0].meal);
-    for (const [day,entries] of groups) addEntries(day,entries);
-    lastRecorded=(groups.get(askDay)||[]).filter(e=>e.meal===addMeal).map(e=>e.id);
-    for (const e of d.list) if (pic && e.seen.g>0 && e.g>0 && Math.abs(e.g-e.seen.g)>=Math.max(10,e.seen.g*0.15)) remember("Порция «"+e.name+"»: в прошлый раз было "+e.g+" г, а по фото ты оценил в "+e.seen.g+" г.");
+    const next={...store};
+    for(const [day,entries] of groups){const id="d-"+day;next[id]={...store[id],items:[...items(day),...entries]};}
+    try{localStorage.setItem(KEY,JSON.stringify(next));}
+    catch{check.textContent="Не удалось сохранить. Освободи место и попробуй снова.";return;}
+    store=next;d.settled=true;save.disabled=true;
+    openMeal(d.list[0].meal);RationSync.soon();render();
+    for(const [recordedDay,entries] of groups){
+      for(const meal of new Set(entries.map(e=>e.meal))){
+        const ids=entries.filter(e=>e.meal===meal).map(e=>e.id);
+        localChat?.remember(recordedDay,meal,ids);
+        if(recordedDay===askDay&&meal===addMeal)lastRecorded=ids;
+      }
+    }
     closeDraft(d,done.join("\n"));
     actionButton(d.card,"Отменить добавление",()=>{for(const [day,entries] of groups) removeIds(day,entries.map(e=>e.id)); return "Отменено";});
+    const changedPhoto=pic&&d.list.find(e=>e.seen.g>0&&e.g>0&&Math.abs(e.g-e.seen.g)>=Math.max(10,e.seen.g*0.15));
+    if(changedPhoto) offerMemory(d.card,"Уточнённая порция «"+changedPhoto.name+"»: "+changedPhoto.g+" г. До правки на фото было "+changedPhoto.seen.g+" г.");
     history_.push({user:"(подтвердил запись)",assistant:"Записано: "+done.join("; ")});
   };
   const label=list.some(e=>e.label);
@@ -2761,7 +2869,7 @@ function showDraft(list, box, pic){
   d.card.append(el("div",{className:"small",textContent:label?"Сверь значения на 100 г с этикеткой и проверь вес порции.":pic?"Оценка по фото. Проверь продукты и вес перед записью.":"Проверь продукты и вес. Пока это черновик."}),rows);
   if (group) d.card.append(el("details",{className:"r-label-details"},el("summary",{textContent:"Сменить приём пищи"}),meal));
   d.card.append(total,check,el("div",{className:"r-draft-actions"},save,el("button",{textContent:"Не записывать",onclick:()=>closeDraft(d,"Не записано.")})));
-  sum(); box.append(d.card); draft=d;
+  sum(); box.append(d.card); draft=d; toEnd();
 }
 function say(node, text){
   let part = node.querySelector(".say"); if (!part) { part = el("span",{className:"say"}); node.prepend(part); const img = node.querySelector("img"); if (img) node.prepend(img); }
@@ -2790,7 +2898,8 @@ async function sendGroq(message,byMic){
     if (groqChat !== ticket || !$("askSheet").open) return;
     if (!result || !Array.isArray(result.items)) throw Object.assign(new Error("Groq result"),{code:"invalid_json"});
     const proposed = draftEntries([{type:"add",date:day,meal,items:result.items}],day,meal);
-    const box = bubble(""); say(box,result.reply || (proposed.length ? "Проверь, что получилось:" : "Попробуй сформулировать иначе."));
+    const preview=result.reply || (proposed.length ? "Проверь, что получилось:" : "Попробуй сформулировать иначе.");
+    const box=bubble("");say(box,preview);archiveText(message,true);archiveText(preview,false);
     if (proposed.length) showDraft(proposed,box,null);
     box.append(el("div",{className:"by",textContent:GeminiAI.model()}));
     $("askStatus").textContent = ""; toEnd();
@@ -2894,7 +3003,7 @@ async function send(arg){
     const known = memory().length ? "\nЧто ты уже узнал об этом пользователе от него самого (это важнее твоих догадок): "+JSON.stringify(memory()) : "";
     const rules = "\nЗаписывай только то, что пользователь назвал или что действительно видно на фото, ничего не придумывай. Названные им граммы и цифры бери точно. Название продукта и его состояние (сырой, вареный, жареный, запеченный, сухой, с кожурой и т.п.) бери ровно так, как сказал пользователь, и пиши в name; калории считай именно для этого состояния (сырая картошка около 77 ккал на 100 г, вареная около 86). Не меняй продукт на похожий и не добавляй того, чего он не называл. Свои продукты из каталога и дневника узнавай и бери их значения. Калории должны сходиться с белками, жирами и углеводами."+
       '\nЕщё два вида actions:\n{"type":"update","date":"...","meal":"...","name":"точное название записи в дневнике","set":{"name":"","grams":0,"kcal":0,"protein":0,"fat":0,"carbs":0}} - исправить уже записанное, в set только то, что меняется (при смене продукта дай все поля);\n{"type":"remember","note":"короткое правило на будущее"}.\n'+
-      "Когда пользователь поправляет тебя (не тот продукт, вес или калории), исправь и обязательно добавь remember: что было перепутано и как правильно. Так же запоминай его обычные порции, марки продуктов и свои блюда, о которых он рассказал. Разовые события и сведения о здоровье не запоминай.";
+      "Когда пользователь поправляет тебя (не тот продукт, вес или калории), исправь и обязательно добавь remember: что было перепутано и как правильно. Так же можешь предложить запомнить его обычные порции, марки продуктов и свои блюда, о которых он рассказал. Действие remember только предлагает показанную заметку; её сохраняют после клика, поэтому не утверждай, что она уже в памяти. Разовые события и сведения о здоровье не предлагай запоминать.";
     const check = seen ? "\nРазбирая фото: каждый продукт отдельной позицией; вес оцени по размеру тарелки, приборов, рук или упаковки; учти видимое масло и соусы. Если не уверен, что это за продукт, выбери самый вероятный и в reply коротко скажи, в чём сомневаешься, и спроси."+
       "\nЕсли на фото видна этикетка или упаковка, всегда укажи \"labelDetected\":true на верхнем уровне JSON (в том числе если таблицу прочитать не удалось). Для этикетки не возвращай action add и никогда не оценивай КБЖУ по виду. Верни action {\"type\":\"label\",\"name\":\"точное название\",\"grams\":150,\"per100\":{\"kcal\":250,\"p\":0,\"f\":0,\"c\":0}} ТОЛЬКО если отчётливо читаются ВСЕ четыре числа из колонки на 100 г. Пример JSON показывает только форму, цифры заполняй с этикетки. Не путай кДж с ккал и вес упаковки с порцией. grams — граммы, которые назвал пользователь, или 0 если не назвал. Если таблица не читается, значения даны только на порцию или нет КБЖУ на 100 г, верни пустой actions и попроси переснять или ввести данные вручную. Страница сама умножит числа на выбранный вес и предложит их проверить." : "";
     const open = waiting ? "\nПриложено то же фото. Есть черновик, ещё НЕ записанный в дневник: "+JSON.stringify(waiting.list.map(({name,g,kcal,p,f,c,meal,day})=>({date:day,meal,name,grams:g,kcal,protein:p,fat:f,carbs:c})))+
@@ -2929,6 +3038,7 @@ async function send(arg){
     fix(rest,box); learn(rest,box);
     const used = provider.model?.(); if (used) box.append(el("div",{className:"by", textContent:used}));
     toEnd();
+    if(!pic&&!voice&&!seen){archiveText(msg,true);archiveText(reply,false);}
     history_.push({user:(pic?"[фото] ":"")+(byMic && heard ? [inputMicBase,heard] : [msg,heard]).filter(Boolean).join(" "), assistant:reply}); $("askStatus").textContent = "";
   } catch (e) {
     if (!current()) return;
@@ -3034,10 +3144,50 @@ $("diarySearch").onclick = () => { closeDrawer("catalog");addMeal=null; $("searc
 $("diaryHistory").onclick = () => { closeDrawer("history");addMeal=null; show("history"); };
 $("diaryProfile").onclick = () => { closeDrawer();leaveDiary(()=>showSettings("menu")); };
 $("askCatalog").onclick = () => { closeAsk(); sel=askDay; $("search").value=""; renderCatalog(); show("catalog"); };
-$("askManualQuick").onclick = $("askLabelManual").onclick = () => {
-  const weight = spokenGrams($("askText").value) || askManualPortion || 100;
-  closeAsk(); sel=askDay || sel;
-  openProduct({portion:weight},"Перепиши калории и БЖУ из колонки «на 100 г». Затем проверь вес порции.");
+$("askManualQuick").onclick=()=>{
+  const weight=spokenGrams($("askText").value)||askManualPortion||100;
+  closeAsk();sel=askDay||sel;openProduct({portion:weight},"Перепиши калории и БЖУ на 100 г. Затем проверь вес порции.");
+};
+$("askLabelManual").onclick=openManualFacts;
+let manualThread=null;
+function openManualFacts(){
+  if(!$("askSheet").open||$("rManualFacts").open)return;
+  manualThread=askContext;$("rManualFactsForm").reset();$("rManualError").textContent="";
+  $("rManualFacts").showModal();
+}
+$("rManualClose").onclick=()=>$("rManualFacts").close();
+$("rManualFacts").addEventListener("close",()=>{if(!$("rManualFacts").open)manualThread=null;});
+$("rManualFactsForm").onsubmit=e=>{
+  e.preventDefault();
+  if(!$("rManualFacts").open||!$("askSheet").open||!manualThread||manualThread!==askContext)return;
+  const day=askDay, meal=addMeal, name=$("rManualName").value.trim();
+  if(!okDate(day)||!okMeal(meal)||!name){$("rManualError").textContent="Укажи название продукта.";return;}
+  const label={};
+  for(const [k,id,limit] of [["kcal","rManualKcal",1000],["p","rManualP",100],["f","rManualF",100],["c","rManualC",100]]){
+    const n=enteredNumber($(id).value);
+    if(!Number.isFinite(n)||n>limit){$("rManualError").textContent="Проверь значения на 100 г.";$(id).focus({preventScroll:true});return;}
+    label[k]=n;
+  }
+  $("rManualFacts").close();manualThread=null;
+  $("askText").value="";setAskPhotos([]);setAskVoice(null);micText=false;micBase="";fitText();
+  $("askLabelManual").hidden=true;$("askStatus").textContent="";
+  const entry={...portionOf({...label,name},0),day,meal,label};
+  pendingWeight({...entry,seen:{...entry}},bubble("Взял числа, которые ты ввёл с этикетки. AI не использовался."),null,day,meal);
+};
+$("rChatClear").onclick=()=>{
+  $("rChatClear").hidden=true;$("rChatClearPanel").hidden=false;$("rChatClearCancel").focus({preventScroll:true});
+};
+$("rChatClearCancel").onclick=()=>{resetClearPanel();$("rChatClear").focus({preventScroll:true});};
+$("rChatClearConfirm").onclick=()=>{
+  if(!$("askSheet").open||$("rChatClearPanel").hidden)return;
+  stopAskWork();
+  if(localChat&&!localChat.clear(askDay,addMeal)){$("rChatClearState").textContent="Не удалось очистить сохранённые сообщения.";return;}
+  askContexts.delete(askContext);history_=[];localPending=null;lastRecorded=[];draft=null;
+  $("askConversation").replaceChildren();$("rChatRestored").hidden=true;$("askText").value="";
+  askManualPortion=0;setAskPhotos([]);setAskVoice(null);micText=false;micBase="";
+  $("askKey").hidden=$("askLabelManual").hidden=true;
+  resetClearPanel();updateChatTools();fitText();
+  $("askStatus").textContent="Переписка очищена. Дневник не изменился.";
 };
 document.querySelectorAll("[data-ask-meal]").forEach(b=>b.onclick=()=>{ switchAskContext(askDay,b.dataset.askMeal); $("chat").scrollTop=0; });
 $("askScan").onclick = () => { closeAsk(); sel=askDay; show("catalog"); startCamera(); };
@@ -3319,7 +3469,7 @@ $("srvSave").onclick = () => {
 $("srvOff").onclick = () => { RationSync.save({...RationSync.config(), on:false}); showSync(); $("srvStatus").textContent = "Отключено. Записи на телефоне остались."; };
 showSync();
 
-const TITLES = {menu:"Профиль", profile:"Профиль", theme:"Тема", api:"AI-ассистент (API)", sync:"Связь с Claude", memory:"Память AI"};
+const TITLES = {menu:"Профиль", profile:"Личные данные", theme:"Оформление", api:"Ассистент", sync:"Синхронизация", memory:"Память"};
 const THEMES = {light:"Светлая", dark:"Тёмная", auto:"Как на iPhone"};
 const profile = () => store.profile || {};
 function themeNow(){ const t = document.documentElement.dataset.theme; return t === "light" || t === "dark" ? t : "auto"; }
@@ -3361,10 +3511,14 @@ function fillProfile(){
 const readProfile = () => Object.fromEntries(Object.entries(PROFILE).map(([id,k]) => [k, $(id).value.trim()]));
 function setPage(page){
   for (const k in TITLES) $("set-"+k).hidden = k !== page;
-  $("setTitle").textContent = TITLES[page];
-  $("setBack").hidden = page === "menu";
-  $("setClose").classList.toggle("r-secondary-close",page!=="menu");
-  rGlyph(page==="menu"?"left":"close",$("setClose").querySelector(".r-icon"));
+  const root=page==="menu", title=$("setTitle"), bar=$("setDlg").querySelector(".r-settings-top");
+  $("setDlg").dataset.page=page;title.textContent = TITLES[page];
+  $("setBack").hidden=root;
+  $("rSettingsHome").hidden=!root; $("rSettingsMenu").hidden=!root;
+  $("setClose").classList.toggle("r-secondary-close",!root);
+  if(root)bar.insertAdjacentElement("afterend",title);
+  else bar.insertBefore(title,$("setClose"));
+  rGlyph(root?"left":"close",$("setClose").querySelector(".r-icon"));
   if (page === "menu") paintMenu();
   if (page === "profile") fillProfile();
   if (page === "theme") paintTheme();
@@ -3377,7 +3531,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  $("screenInfo").textContent = "Версия 75";
+  $("screenInfo").textContent = "Версия 77";
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech() && !$("voiceNote").textContent.includes("Apple здесь недоступен.")) $("voiceNote").textContent += " Apple здесь недоступен.";
 }
