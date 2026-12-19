@@ -670,6 +670,21 @@ nav.diary-nav button[aria-current="page"] svg{color:var(--v65-glyph)}
  #camPreview{width:min(100%,max(116px,calc(100dvh - 194px)))}
  .cam-heading h2{font-size:17px}
 }
+/* Short compositor-only motion; no splash, blur animation, or keyboard geometry transition. */
+#askConversation{display:flex;flex-direction:column;gap:8px;min-width:0}
+#askConversation:empty{display:none}
+#askSheet[open]::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+#askSheet[open][data-keyboard]{animation:none}
+@media(prefers-reduced-motion:no-preference){
+ .view:not([hidden]),#view-today:not([hidden]){animation:ration-view-in .16s ease-out}
+ dialog[open]{animation:ration-sheet-in .19s cubic-bezier(.22,.75,.30,1)}
+ #mealEntryDlg[open]{animation:ration-sheet-in .19s cubic-bezier(.22,.75,.30,1)}
+ #askSheet[open]:not([data-keyboard]){animation:ration-view-in .14s ease-out}
+ :is(.diary-nav button,.diary-top-action,.meal-add,.meal-entry-tile,#askTools .tool,#sendBtn):active{transform:scale(.97)}
+ :is(.diary-nav button,.diary-top-action,.meal-add,.meal-entry-tile,#askTools .tool,#sendBtn){transition:transform .12s ease-out,background-color .12s,filter .12s}
+}
+@keyframes ration-view-in{from{opacity:.88;transform:translateY(3px)}to{opacity:1;transform:none}}
+@keyframes ration-sheet-in{from{opacity:.88;transform:translateY(14px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -770,6 +785,7 @@ nav.diary-nav button[aria-current="page"] svg{color:var(--v65-glyph)}
     <section id="askRecents" hidden><h3>Недавние продукты</h3><div id="askRecentList"></div></section>
     <div class="msg">Надиктуй: «Тот же сыр, что вчера, 17 грамм». Если на фото этикетка, скажи: «Запиши этого 150 грамм».</div>
     <button id="askManualQuick" class="fit">Ввести КБЖУ вручную</button>
+    <div id="askConversation"></div>
   </div>
   <div id="composer">
   <div id="askExtras">
@@ -991,16 +1007,13 @@ let addMeal = null;   // the meal chosen for what is being added
 let askDay = null, askManualPortion = 0;
 function setAskMeal(m){ addMeal = m; document.querySelectorAll("[data-ask-meal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.askMeal === m)); }
 function openAdd(m, day=sel){
-  askDay = day; askManualPortion = 0;
-  setAskMeal(m || mealByHour());
+  switchAskContext(day,m || mealByHour());
   $("askEntryContext").textContent = "Запись: " + dayName(askDay);
-  $("askKey").hidden = true;
-  $("askLabelManual").hidden = true;
   renderAskRecents();
   clearAskViewport();
   $("askSheet").showModal();
-  updateAskViewport();
-  $("chat").scrollTop = $("askRecents").hidden ? $("chat").scrollHeight : 0;
+  updateAskViewport(); fitText();
+  $("chat").scrollTop = $("askConversation").childElementCount ? $("chat").scrollHeight : 0;
 }
 function recentEntryProducts(day){
   const unique = new Map(), currentCatalog = new Map(products().slice().reverse().map(x=>[String(x.name||"").toLowerCase(),x]));
@@ -1523,13 +1536,33 @@ document.addEventListener("visibilitychange", () => { const now = key(new Date()
 
 // assistant: the model proposes actions, the page checks and applies them
 let dictation = null, history_ = [], askCtl = null, askPhotos = [], askVoice = null, recTimer = 0;
-let groqChat = null;
+let groqChat = null, askContext="", askGeneration=0;
+const askContexts=new Map();
+function switchAskContext(day,meal){
+  const next=day+"|"+meal;
+  if (askContext!==next) {
+    stopAskWork();
+    const log=$("askConversation");
+    if (askContext) {
+      askContexts.set(askContext,{messages:[...log.children],history:history_,draft,text:$("askText").value,photos:askPhotos,voice:askVoice,manual:askManualPortion,label:!$("askLabelManual").hidden,micText,micBase});
+      if (askContexts.size>6) askContexts.delete(askContexts.keys().next().value);
+    }
+    const saved=askContexts.get(next);
+    askContexts.delete(next); askContext=next;
+    log.replaceChildren(...(saved?.messages || [])); history_=saved?.history || []; draft=saved?.draft || null;
+    $("askText").value=saved?.text || ""; setAskPhotos(saved?.photos || []); setAskVoice(saved?.voice || null);
+    askManualPortion=saved?.manual || 0; $("askLabelManual").hidden=!saved?.label;
+    micText=!!saved?.micText; micBase=saved?.micBase || "";
+    $("askKey").hidden=true; $("askStatus").textContent="";
+  }
+  askDay=day; setAskMeal(meal); fitText();
+}
 const MEAL_NAME = Object.fromEntries(MEALS);
 const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const okDate = d => typeof d==="string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d+"T12:00:00")) && d<=today;
 const okMeal = m => Object.hasOwn(MEAL_NAME, m);
 const dayName = d => d===today ? "сегодня" : d===shift(today,-1) ? "вчера" : new Date(d+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
-function bubble(text, me){ const m = el("div",{className:"msg"+(me?" me":""),textContent:text}); $("chat").append(m); m.scrollIntoView({block:"nearest"}); return m; }
+function bubble(text, me){ const m = el("div",{className:"msg"+(me?" me":""),textContent:text}); $("askConversation").append(m); toEnd(); return m; }
 function addEntries(day, entries){ write("d-"+day, {items:[...items(day), ...entries]}); }
 function removeIds(day, ids){ write("d-"+day, {items:items(day).filter(i=>!ids.includes(i.id))}); }
 function actionButton(box, label, run){
@@ -1800,16 +1833,17 @@ const GROQ_ERR = {
   invalid_json:"Не удалось разобрать ответ Groq. Дневник не изменён.",
   offline:"Не удалось связаться с Groq. Проверь интернет."
 };
-async function sendGroq(message){
+async function sendGroq(message,byMic){
   if (!ready) { $("askStatus").textContent = "Дневник ещё загружается. Повтори через пару секунд."; return; }
   const day = askDay || sel, meal = addMeal || mealByHour();
-  const ticket = {controller:new AbortController(), message};
+  const ticket = {controller:new AbortController(), message, byMic, inputMicBase:micBase, context:askContext};
   groqChat = ticket;
   const mine = ticket.mine = bubble("",true); say(mine,message);
   $("askText").value = ""; fitText(); $("sendBtn").disabled = true; $("askStatus").textContent = "Groq думает…"; toEnd();
   try {
     const result = await GeminiAI.groqText(message,ticket.controller.signal);
     if (groqChat !== ticket || !$("askSheet").open) return;
+    if (!result || !Array.isArray(result.items)) throw Object.assign(new Error("Groq result"),{code:"invalid_json"});
     const proposed = draftEntries([{type:"add",date:day,meal,items:result.items}],day,meal);
     const box = bubble(""); say(box,result.reply || (proposed.length ? "Проверь, что получилось:" : "Попробуй сформулировать иначе."));
     if (proposed.length) showDraft(proposed,box,null);
@@ -1818,34 +1852,51 @@ async function sendGroq(message){
   } catch (e) {
     if (groqChat !== ticket) return;
     mine.remove();
-    if (!$("askText").value) { $("askText").value = message; fitText(); }
+    restoreAskInput(ticket);
     $("askStatus").textContent = GROQ_ERR[e.code] || "Groq не ответил. Нажми «Отправить» ещё раз.";
   } finally { if (groqChat === ticket) { groqChat = null; $("sendBtn").disabled = false; } }
 }
 function cancelGroqChat(){
   const ticket = groqChat; if (!ticket) return;
   groqChat = null; ticket.controller.abort(); ticket.mine.remove();
-  if (!$("askText").value) { $("askText").value = ticket.message; fitText(); }
+  restoreAskInput(ticket);
   $("sendBtn").disabled = false; $("askStatus").textContent = "";
+}
+function restoreAskInput(ticket){
+  const field=$("askText"), photos=ticket.photo?.photos || [];
+  const restore=()=>{
+    if (ticket.context!==askContext || (ticket.message && field.value && field.value!==ticket.message) ||
+        (photos.length && askPhotos.length) || (ticket.voice && askVoice)) return false;
+    if (ticket.message && !field.value) { field.value=ticket.message; micText=!!ticket.byMic; micBase=ticket.inputMicBase || ""; }
+    if (photos.length) setAskPhotos(photos);
+    if (ticket.voice) setAskVoice(ticket.voice);
+    fitText(); return true;
+  };
+  if (!restore()) {
+    const box=bubble("Предыдущий запрос не завершён. Новый ввод не изменён.");
+    box.append(el("button",{textContent:"Вернуть предыдущий запрос",onclick:()=>{
+      if (restore()) box.remove(); else $("askStatus").textContent="Сначала закончи или очисти текущий ввод.";
+    }})); toEnd();
+  }
 }
 // byMic: the words came from the phone's own recognition, so there is no recording to tell by
 async function send(arg){
-  if (!$("askSheet").open) return;
+  if (!$("askSheet").open || askCtl || groqChat || askPhotoWork || composing) return;
   // Stopping the mic is not permission to send provisional words or add diary entries.
   if (dictation?.active()) { dictation.stop().catch(()=>{}); return; }
   if (speechCtl) { $("askStatus").textContent = "Дождись расшифровки и проверь текст перед отправкой."; return; }
   // Finish keyboard typing before sending, independently of the selected voice provider.
   $("askText").blur();
-  const byMic = arg === true || micText; micText = false;
+  const byMic = arg === true || micText, inputMicBase=micBase;
   const msg = $("askText").value.trim(), pic = askPhotos.length ? {photos: askPhotos.slice(), blob: askPhotos[0].blob, url: askPhotos[0].url} : null, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
-  if (!pic && msg && (draftFromYesterday(msg,askDay || sel,addMeal || mealByHour()) || retuneLabelDraft(msg))) return;
+  if (!pic && msg && (draftFromYesterday(msg,askDay || sel,addMeal || mealByHour()) || retuneLabelDraft(msg))) { micText=false; return; }
   if (!sample && GeminiAI.groqKey?.()) {
     if (pic || voice) {
       offerAskSetup(pic ? "Для разбора фото нужен Gemini. Фото не отправлено. Данные можно ввести вручную." :
         "Groq принимает текст: можно надиктовать его с клавиатуры или в режиме Groq.",!!pic);
       return;
     }
-    return sendGroq(msg);
+    micText=false; return sendGroq(msg,byMic);
   }
   if (!sample) {
     offerAskSetup("Для AI-разбора нужен ключ. Добавить еду вручную можно через «Поиск».",!!pic); return;
@@ -1874,17 +1925,19 @@ async function send(arg){
   // words sent while a photo is waiting are about that photo
   const refinesPhoto=referencedPortion(msg)>0 || /^(?:(?:на|по)\s+фото|в\s+черновике|уточни|исправь|поправь|замени|убери)(?=$|[^\p{L}])/iu.test(msg.trim());
   const waiting = !pic && refinesPhoto && draft?.pic && draft.card.isConnected ? draft : null, seen = pic || waiting?.pic;
-  const mine = bubble("", true); say(mine, msg || (voice ? "🎤 Распознаю…" : ""));
+  const provider=sample, mine=bubble("",true);
+  const ticket={controller:new AbortController(),context:askContext,message:msg,photo:pic,voice,byMic,inputMicBase,mine};
+  micText=false; say(mine, msg || (voice ? "🎤 Распознаю…" : ""));
   if (pic) mine.prepend(el("div",{className:"pics"+(pic.photos.length > 1 ? " multi" : "")}, ...pic.photos.map(ph => el("img",{src:ph.url, alt:"Отправленное фото", onload: toEnd}))));
-  setAskVoice(null); setAskPhoto(null); $("askText").value = ""; fitText(); $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = new AbortController(); toEnd();
-  const request = askCtl;
+  setAskVoice(null); setAskPhoto(null); $("askText").value = ""; fitText(); $("sendBtn").disabled = true; $("askStatus").textContent = "Думаю…"; askCtl = ticket; toEnd();
+  const request = ticket.controller, current=()=>askCtl===ticket && !request.signal.aborted && $("askSheet").open;
   let box = null, heard = "";
   // with dictation the words heard on the recording replace the phone's draft
-  const spoken = text => { heard = text; say(mine, [byMic ? micBase : msg, text].filter(Boolean).join(" ")); };
+  const spoken = text => { heard = text; say(mine, [byMic ? inputMicBase : msg, text].filter(Boolean).join(" ")); };
   const onText = text => {
-    if (request.signal.aborted || !$("askSheet").open) return;
+    if (!current()) return;
     if (voice) { const h = GeminiAI.peek(text,"heard"); if (h) spoken(h); }
-    const r = GeminiAI.peek(text,"reply"); if (r) { box ||= bubble(""); say(box, r); $("askStatus").textContent = ""; }
+    const r = GeminiAI.peek(text,"reply"); if (r) { box ||= ticket.box=bubble(""); say(box, r); $("askStatus").textContent = ""; }
     toEnd();
   };
   try {
@@ -1896,8 +1949,9 @@ async function send(arg){
       "\nЕсли на фото видна этикетка или упаковка, всегда укажи \"labelDetected\":true на верхнем уровне JSON (в том числе если таблицу прочитать не удалось). Для этикетки не возвращай action add и никогда не оценивай КБЖУ по виду. Верни action {\"type\":\"label\",\"name\":\"точное название\",\"grams\":150,\"per100\":{\"kcal\":250,\"p\":0,\"f\":0,\"c\":0}} ТОЛЬКО если отчётливо читаются ВСЕ четыре числа из колонки на 100 г. Пример JSON показывает только форму, цифры заполняй с этикетки. Не путай кДж с ккал и вес упаковки с порцией. grams — граммы, которые назвал пользователь, или 0 если не назвал. Если таблица не читается, значения даны только на порцию или нет КБЖУ на 100 г, верни пустой actions и попроси переснять или ввести данные вручную. Страница сама умножит числа на выбранный вес и предложит их проверить." : "";
     const open = waiting ? "\nПриложено то же фото. Есть черновик, ещё НЕ записанный в дневник: "+JSON.stringify(waiting.list.map(({name,g,kcal,p,f,c,meal,day})=>({date:day,meal,name,grams:g,kcal,protein:p,fat:f,carbs:c})))+
       '. Если пользователь его поправляет или дополняет, верни действиями add весь новый список целиком (update для черновика не нужен). Дневник сохраняется только по кнопке; если просит записать готовый черновик, укажи на эту кнопку и верни пустой actions.' : "";
-    const res = await sample.json(prompt+known+rules+check+open, {signal:request.signal, cache:false, onText, simple, ...(seen ? {images:(seen.photos || [seen]).map(x => x.blob)} : {}), ...(voice ? {audio:voice} : {})});
-    if (request.signal.aborted || !$("askSheet").open) { mine.remove(); box?.remove(); return; }
+    const res = await provider.json(prompt+known+rules+check+open, {signal:request.signal, cache:false, onText, simple, ...(seen ? {images:(seen.photos || [seen]).map(x => x.blob)} : {}), ...(voice ? {audio:voice} : {})});
+    if (!current()) return;
+    if (!res || typeof res!=="object" || !Array.isArray(res.actions)) throw Object.assign(new Error("Gemini result"),{code:"invalid_json"});
     const reply = String(res?.reply || ""), actions = Array.isArray(res?.actions) ? res.actions : [];
     if (voice) {
       const said = String(res?.heard || "").trim();
@@ -1905,9 +1959,9 @@ async function send(arg){
       else if (res?.heard === "" && !actions.length && !msg && !pic) { GeminiAI.log?.("Gemini: на записи речи нет"); mine.remove(); box?.remove(); $("askStatus").textContent = MIC_ERR.silent; return; }
       // the model skipped the words: write them down separately, without holding up the answer
       else if (byMic && msg) {}
-      else { say(mine, msg || "🎤 Голосовое сообщение"); sample.transcribe(voice, undefined, true).then(t => { if (t) spoken(t); }).catch(()=>{}); }
+      else { say(mine, msg || "🎤 Голосовое сообщение"); const gen=askGeneration; provider.transcribe(voice,request.signal,true).then(t=>{ if (t && gen===askGeneration && mine.isConnected) spoken(t); }).catch(()=>{}); }
     }
-    box ||= bubble(""); say(box, reply || (actions.length ? "Вот что получилось:" : "Не понял запрос. Скажи по-другому."));
+    box ||= ticket.box=bubble(""); say(box, reply || (actions.length ? "Вот что получилось:" : "Не понял запрос. Скажи по-другому."));
     const isLabel=!!seen && (res?.labelDetected === true || actions.some(a=>a?.type==="label"));
     const proposed = isLabel ? labelDraft(actions,msg || heard,day,meal) : draftEntries(actions,day,meal);
     if (isLabel && !proposed.length) { askManualPortion=spokenGrams(msg || heard); box.append(el("div",{className:"small",textContent:"Не могу надёжно прочитать КБЖУ на 100 г. Пересними таблицу или введи цифры вручную."})); $("askLabelManual").hidden=false; }
@@ -1915,19 +1969,36 @@ async function send(arg){
     const rest = actions.filter(a=>a?.type!=="add" && a?.type!=="copy");
     apply(rest,box);
     fix(rest,box); learn(rest,box);
-    const used = sample.model?.(); if (used) box.append(el("div",{className:"by", textContent:used}));
-    toEnd(); if (proposed.length) box.scrollIntoView({block:"nearest"});
-    history_.push({user:(pic?"[фото] ":"")+(byMic && heard ? [micBase,heard] : [msg,heard]).filter(Boolean).join(" "), assistant:reply}); $("askStatus").textContent = "";
+    const used = provider.model?.(); if (used) box.append(el("div",{className:"by", textContent:used}));
+    toEnd();
+    history_.push({user:(pic?"[фото] ":"")+(byMic && heard ? [inputMicBase,heard] : [msg,heard]).filter(Boolean).join(" "), assistant:reply}); $("askStatus").textContent = "";
   } catch (e) {
-    mine.remove(); box?.remove(); if (!$("askText").value) { $("askText").value = msg; fitText(); } if (pic && !askPhotos.length) setAskPhotos(pic.photos); if (voice && !askVoice) setAskVoice(voice); $("askStatus").textContent = e.code==="cancelled" ? "" : (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
-  } finally { if (askCtl === request) { askCtl = null; $("sendBtn").disabled = false; } }
+    if (!current()) return;
+    mine.remove(); box?.remove(); restoreAskInput(ticket);
+    $("askStatus").textContent = e.code==="invalid_json" ? "Не удалось разобрать ответ. Запрос не потерян; попробуй ещё раз." :
+      (ERR[e.code] || "Не получилось. Нажми «Отправить» ещё раз.");
+  } finally { if (askCtl===ticket) { askCtl=null; $("sendBtn").disabled=false; } }
 }
-function abortAskRequest(){ askCtl?.abort(); }
+function abortAskRequest(){
+  const ticket=askCtl; if (!ticket) return;
+  askCtl=null; ticket.controller.abort(); ticket.mine.remove(); ticket.box?.remove();
+  restoreAskInput(ticket); $("sendBtn").disabled=false; $("askStatus").textContent="";
+}
 const KEYBOARD_MIC = "Здесь кнопка диктовки недоступна. Нажми на значок микрофона на клавиатуре телефона и говори.";
-const MIC_ERR = {processing:"", no_key:"В режиме Gemini нужен ключ Gemini. Для диктовки с ключом Groq выбери «Groq» в настройках.", no_groq_key:"Для режима Groq нужен ключ: вставь его в настройках AI, в блоке Groq.", silent:"Речь не расслышана. Попробуй ещё раз.", apple_unavailable:"Apple не начала диктовку. Попробуй ещё раз, нажми микрофон на клавиатуре или выбери Groq.", done:"", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
+const MIC_ERR = {processing:"", no_key:"В режиме Gemini нужен ключ Gemini. Для диктовки с ключом Groq выбери «Groq» в настройках.", no_groq_key:"Для режима Groq нужен ключ: вставь его в настройках AI, в блоке Groq.", silent:"Речь не расслышана. Попробуй ещё раз.", apple_unavailable:"Apple не начала диктовку. Попробуй ещё раз, нажми микрофон на клавиатуре или выбери Groq.", done:"", permission_pending:"Дождись ответа iPhone на запрос микрофона, затем нажми ещё раз.", not_granted:"Микрофон не разрешён. Можно использовать микрофон на клавиатуре.", rate_limited:"Диктовка занята. Попробуй чуть позже.", unavailable:KEYBOARD_MIC, upstream_error:"Микрофон не сработал. Попробуй ещё раз."};
 let dictBase = "", micBase = "", micText = false;
 let speechCtl = null, dictEdited = false, previewText = null;
-const CHECK_TEXT = "Проверь текст, поправь, если нужно, и нажми «Отправить»."; const fitText = () => { const t = $("askText"); t.style.height = "auto"; t.style.height = Math.min(120, t.scrollHeight)+"px"; };
+const CHECK_TEXT = "Проверь текст, поправь, если нужно, и нажми «Отправить»."; let fitAskFrame=0, composing=false;
+function fitText(){
+  if (!$("askSheet").open || fitAskFrame) return;
+  fitAskFrame=requestAnimationFrame(()=>{
+    fitAskFrame=0; if (!$("askSheet").open) return;
+    const t=$("askText"),chat=$("chat"),stick=chat.scrollHeight-chat.clientHeight-chat.scrollTop<24, caret=t.scrollTop;
+    t.style.height="auto"; t.style.height=Math.min(120,t.scrollHeight)+"px";
+    if (caret) t.scrollTop=caret;
+    if (stick) chat.scrollTop=chat.scrollHeight;
+  });
+}
 let switchNote = "", switching = false;
 function cancelSpeech(){
   const wasActive = !!(dictation?.active() || speechCtl);
@@ -1937,7 +2008,13 @@ function cancelSpeech(){
   $("micBtn").setAttribute("aria-pressed","false"); $("micCancel").hidden = true; $("sendBtn").dataset.mic = "idle";
   if (wasActive) $("askStatus").textContent = "";
 }
-function closeAsk(){ cancelSpeech(); cancelGroqChat(); $("askSheet").close(); }
+function stopAskWork(){
+  askGeneration++; askPickRun++; askPhotoWork=0; composing=false; cancelSpeech(); abortAskRequest(); cancelGroqChat();
+}
+function closeAsk(){
+  if (!$("askSheet").open) return;
+  stopAskWork(); $("askText").blur(); $("askSheet").close(); clearAskViewport();
+}
 function wireDictation(d){
   dictation = d; if (!d) return;
   d.onSwitch?.(() => { switchNote = "Apple не расслышал, теперь слушает Gemini. Повтори, пожалуйста. "; switching = true; });
@@ -1981,14 +2058,18 @@ function wireDictation(d){
   });
 }
 function feedVocab(){ try { if (!sample && GeminiAI.groqKey?.()) { GeminiAI.setVocab([]); return; } const names = new Set(); for (let n=0;n<14;n++) items(shift(today,-n)).forEach(x => names.add(x.name)); products().slice(0,60).forEach(x => names.add(x.name)); GeminiAI.setVocab?.([...names].filter(Boolean)); } catch {} }
-$("micBtn").onclick = () => { feedVocab();
+$("micBtn").onclick = () => {
+  if (!$("askSheet").open || askCtl || groqChat) return;
   // the phone's own keyboard dictation: the button only brings up the keyboard
   if (GeminiAI.voice() === "groq" && !GeminiAI.groqKey()) { offerAskSetup(MIC_ERR.no_groq_key); return; }
   if (GeminiAI.voice() === "keyboard") { focusTyping(); $("askStatus").textContent = "Нажми на значок микрофона на клавиатуре и говори. Потом нажми «Отправить»."; return; }
   if (!dictation) { focusTyping(); $("askStatus").textContent = KEYBOARD_MIC; return; }
   if (speechCtl) { $("askStatus").textContent = "Ещё распознаю предыдущую запись. Подожди или нажми «Отменить запись»."; return; }
   if (dictation.active()) dictation.stop().catch(()=>{});
-  else dictation.start().catch(e => { if (MIC_ERR[e.code]) $("askStatus").textContent = MIC_ERR[e.code]; });
+  else {
+    feedVocab(); const gen=askGeneration;
+    dictation.start().catch(e=>{ if (gen===askGeneration && $("askSheet").open && MIC_ERR[e.code]) $("askStatus").textContent=MIC_ERR[e.code]; });
+  }
 };
 $("diarySearch").onclick = () => { addMeal=null; $("search").value=""; renderCatalog(); show("catalog"); };
 $("diaryHistory").onclick = () => { addMeal=null; show("history"); };
@@ -1999,13 +2080,12 @@ $("askManualQuick").onclick = $("askLabelManual").onclick = () => {
   closeAsk(); sel=askDay || sel;
   openProduct({portion:weight},"Перепиши калории и БЖУ из колонки «на 100 г». Затем проверь вес порции.");
 };
-document.querySelectorAll("[data-ask-meal]").forEach(b => b.onclick = () => setAskMeal(b.dataset.askMeal));
+document.querySelectorAll("[data-ask-meal]").forEach(b=>b.onclick=()=>{ switchAskContext(askDay,b.dataset.askMeal); $("chat").scrollTop=0; });
 $("askScan").onclick = () => { closeAsk(); sel=askDay; show("catalog"); startCamera(); };
 $("askClose").onclick = closeAsk;
-$("askSheet").addEventListener("close",abortAskRequest);
-$("askSheet").addEventListener("cancel", () => { cancelSpeech(); cancelGroqChat(); });
-$("askSheet").addEventListener("close", () => { if (!$("askSheet").open) { cancelSpeech(); cancelGroqChat(); $("askText").blur(); } });
-window.addEventListener("pagehide", () => { cancelSpeech(); cancelGroqChat(); });
+$("askSheet").addEventListener("cancel",e=>{ e.preventDefault(); closeAsk(); });
+$("askSheet").addEventListener("close",()=>{ if (!$("askSheet").open) { stopAskWork(); $("askText").blur(); } });
+window.addEventListener("pagehide",()=>{ if ($("askSheet").open) stopAskWork(); });
 // iOS reports the space above the keyboard here, including its own pan of the layout viewport.
 const askViewport = window.visualViewport;
 const askTouch = matchMedia("(pointer:coarse)");
@@ -2041,25 +2121,30 @@ function updateAskViewport(){
   askGeometry = geometry;
   const chat = $("chat"), oldTop = chat.scrollTop, atBottom = chat.scrollHeight-chat.clientHeight-oldTop<24;
   for (const [k,v] of Object.entries(props)) dlg.style.setProperty("--ask-"+k,v);
-  dlg.toggleAttribute("data-compact",compact);
+  dlg.toggleAttribute("data-compact",compact); dlg.toggleAttribute("data-keyboard",hasKeyboard);
   $("askCatalog").hidden = hasKeyboard; $("askKeyboardDown").hidden = !hasKeyboard;
   const tools = $("askTools"), hidden = rail<.82;
   tools.inert = hidden;
   if (hidden) tools.setAttribute("aria-hidden","true"); else tools.removeAttribute("aria-hidden");
   chat.scrollTop = atBottom ? chat.scrollHeight : oldTop;
+  fitText();
 }
 function queueAskViewport(){
   if ($("askSheet").open && !askFrame) askFrame = requestAnimationFrame(updateAskViewport);
 }
 function clearAskViewport(){
   if (askFrame) cancelAnimationFrame(askFrame);
+  if (fitAskFrame) cancelAnimationFrame(fitAskFrame); fitAskFrame=0;
   askFrame = askFullHeight = askLayoutWidth = 0; askTracking = false; askGeometry = "";
   const dlg = $("askSheet");
   for (let n=dlg.style.length-1;n>=0;n--) { const k=dlg.style.item(n); if (k.startsWith("--ask-")) dlg.style.removeProperty(k); }
-  dlg.removeAttribute("data-compact"); $("askCatalog").hidden = false; $("askKeyboardDown").hidden = true; $("askTools").inert = false; $("askTools").removeAttribute("aria-hidden");
+  dlg.removeAttribute("data-compact"); dlg.removeAttribute("data-keyboard"); $("askCatalog").hidden = false; $("askKeyboardDown").hidden = true; $("askTools").inert = false; $("askTools").removeAttribute("aria-hidden");
 }
 const focusTyping = () => { $("askText").focus({preventScroll:true}); queueAskViewport(); };
 $("askKeyboardDown").addEventListener("pointerdown",e=>e.preventDefault());
+$("sendBtn").addEventListener("pointerdown",e=>{ if (document.activeElement===$("askText")) e.preventDefault(); });
+$("askText").addEventListener("compositionstart",()=>{ composing=true; });
+$("askText").addEventListener("compositionend",()=>{ composing=false; });
 $("askKeyboardDown").onclick = () => { const field=document.activeElement; if ($("askSheet").contains(field)) field.blur(); queueAskViewport(); };
 askViewport?.addEventListener("resize",queueAskViewport);
 askViewport?.addEventListener("scroll",queueAskViewport);
@@ -2069,8 +2154,7 @@ $("askSheet").addEventListener("focusout",queueAskViewport);
 $("askSheet").addEventListener("close",() => { if (!$("askSheet").open) clearAskViewport(); });
 $("sendBtn").onclick = () => send();
 $("askText").addEventListener("input", () => {
-  const chat = $("chat"), atBottom = chat.scrollHeight-chat.clientHeight-chat.scrollTop<24;
-  fitText(); if (atBottom) chat.scrollTop = chat.scrollHeight;
+  fitText();
   if (dictation?.active() || speechCtl) dictEdited = true;
   if (!$("askText").value.trim()) micText = false;
 });
@@ -2078,32 +2162,37 @@ function setAskVoice(v){ askVoice = v; $("askVoice").hidden = !v; }
 $("askVoiceDel").onclick = () => setAskVoice(null);
 $("micCancel").onclick = cancelSpeech;
 // a sheet can be pulled down by its top strip (the grabber and the title) to close it
+const swipeReset=new WeakMap();
 function swipeClose(dlg){
-  let y0 = null, dy = 0, t0 = 0;
-  const reset = () => { dlg.style.transition = dlg.style.transform = ""; };
+  let y0=null,dy=0,t0=0,timer=0;
+  const motion=matchMedia("(prefers-reduced-motion:reduce)");
+  const reset=()=>{ clearTimeout(timer); timer=0; y0=null; dlg.style.transition=dlg.style.transform=""; };
+  swipeReset.set(dlg,reset);
+  dlg.addEventListener("close",()=>{ if (!dlg.open) reset(); });
   dlg.addEventListener("touchstart", e => {
     const t = e.touches[0], top = dlg.getBoundingClientRect().top;
     if (e.touches.length !== 1 || t.clientY - top > 76 || e.target.closest("button,input,textarea,select,a")) { y0 = null; return; }
-    y0 = t.clientY; dy = 0; t0 = Date.now(); dlg.style.transition = "none";
+    reset(); y0=t.clientY; dy=0; t0=Date.now(); if (!motion.matches) dlg.style.transition="none";
   }, {passive:true});
   dlg.addEventListener("touchmove", e => {
     if (y0 == null) return;
-    dy = Math.max(0, e.touches[0].clientY - y0); dlg.style.transform = "translateY("+dy+"px)";
+    if (!e.touches[0]) return;
+    dy=Math.max(0,e.touches[0].clientY-y0); if (!motion.matches) dlg.style.transform="translateY("+dy+"px)";
     if (dy > 0 && e.cancelable) e.preventDefault();
   }, {passive:false});
   const end = () => {
     if (y0 == null) return; y0 = null;
     const flick = dy > 50 && dy / Math.max(1, Date.now()-t0) > 0.5;
-    if (matchMedia("(prefers-reduced-motion:reduce)").matches) {
+    if (motion.matches) {
       if (dy > Math.min(160, dlg.offsetHeight*0.25) || flick) dlg.id === "askSheet" ? closeAsk() : dlg.close();
       reset(); return;
     }
     if (dy > Math.min(160, dlg.offsetHeight*0.25) || flick) {
       dlg.style.transition = "transform .18s ease-in"; dlg.style.transform = "translateY(110%)";
-      setTimeout(() => { if (dlg.open) dlg.id === "askSheet" ? closeAsk() : dlg.close(); reset(); }, 180);
-    } else { dlg.style.transition = "transform .2s ease-out"; dlg.style.transform = ""; setTimeout(reset, 220); }
+      timer=setTimeout(()=>{ if (dlg.open) dlg.id==="askSheet" ? closeAsk() : dlg.close(); reset(); },180);
+    } else { dlg.style.transition="transform .16s ease-out"; dlg.style.transform=""; timer=setTimeout(reset,180); }
   };
-  dlg.addEventListener("touchend", end); dlg.addEventListener("touchcancel", end);
+  dlg.addEventListener("touchend",end); dlg.addEventListener("touchcancel",reset);
 }
 document.querySelectorAll("dialog").forEach(d => { if (d.id !== "camDlg") swipeClose(d); });
 // the page behind an open sheet stays where it is
@@ -2116,36 +2205,53 @@ function lockPage(){
   else if (!open && lockY !== null) { b.classList.remove("locked"); b.style.top = ""; scrollTo(0, lockY); lockY = null; }
 }
 const lockWatch = new MutationObserver(lockPage);
-{ const show = HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal = function(){ show.call(this); if (matchMedia("(pointer:coarse)").matches) document.activeElement?.blur?.(); }; }
+{ const show = HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal = function(){ swipeReset.get(this)?.(); show.call(this); if (matchMedia("(pointer:coarse)").matches) document.activeElement?.blur?.(); }; }
 document.querySelectorAll("dialog").forEach(d => lockWatch.observe(d, {attributes:true, attributeFilter:["open"]}));
 document.addEventListener("touchstart", () => {}, {passive:true});
-let askPickRun = 0;
+let askPickRun = 0, askPhotoWork = 0;
 function setAskPhotos(list){
   askPhotos = list.slice(); $("askPic").hidden = !askPhotos.length;
   const box = $("askThumbs"); box.replaceChildren();
   askPhotos.forEach((ph, i) => {
     const x = el("button",{type:"button", ariaLabel:"Убрать это фото", textContent:"✕"});
-    x.onclick = () => { askPickRun++; setAskPhotos(askPhotos.filter((_, j) => j !== i)); };
+    x.onclick = () => { askPickRun++; askPhotoWork=0; setAskPhotos(askPhotos.filter((_, j) => j !== i)); $("askStatus").textContent=""; };
     box.append(el("div",{className:"th"}, el("img",{src:ph.url, alt:"Выбранное фото "+(i+1)}), x));
   });
   $("askPicNote").textContent = askPhotos.length ? (askPhotos.length === 1 ? "Можно добавить ещё фото, слова или сразу отправить." : "Фото: "+askPhotos.length+". Можно добавить ещё или отправить.") : "";
 }
 const setAskPhoto = p => setAskPhotos(p ? [p] : []);
 async function pickAskPhoto(input){
-  const files = [...input.files]; input.value = ""; if (!files.length) return;
-  const run = ++askPickRun; let failed = false;
-  for (const file of files) {
-    try {
-      // small print on a nutrition table needs a sharp picture
-      const cv = await toCanvas(file, GeminiAI.mode() === "fast" ? 1280 : 1920, false), blob = await new Promise(ok => cv.toBlob(ok,"image/jpeg",.85));
-      if (run !== askPickRun) return;
-      setAskPhotos([...askPhotos, {blob, url:cv.toDataURL("image/jpeg",.6)}]); $("askStatus").textContent = ""; $("askExtras").scrollTop = $("askExtras").scrollHeight;
-    } catch { failed = true; }
-  }
-  if (failed) $("askStatus").textContent = "Не удалось открыть часть фото. Выбери их ещё раз.";
+  const files=[...input.files].slice(0,Math.max(0,4-askPhotos.length)); input.value="";
+  if (!files.length || !$("askSheet").open || askPhotoWork) return;
+  const run=++askPickRun, gen=askGeneration; askPhotoWork=run; let failed=false;
+  const active=()=>run===askPickRun && gen===askGeneration && $("askSheet").open;
+  $("askStatus").textContent="Готовлю фото…";
+  try {
+    for (const file of files) {
+      try {
+        const cv=await toCanvas(file,GeminiAI.mode()==="fast" ? 1280 : 1920,false);
+        if (!active()) return;
+        const blob=await new Promise(ok=>cv.toBlob(ok,"image/jpeg",.85));
+        if (!active()) return;
+        if (!blob) { failed=true; continue; }
+        setAskPhotos([...askPhotos,{blob,url:cv.toDataURL("image/jpeg",.6)}]);
+      } catch { failed=true; }
+    }
+    if (active()) $("askStatus").textContent=failed?"Не удалось открыть часть фото. Выбери их ещё раз.":"";
+  } finally { if (askPhotoWork===run) askPhotoWork=0; }
 }
-for (const [btn,input] of [["askCam","askCamFile"],["askGal","askGalFile"]]) { $(btn).onclick = () => { if (!canImages) offerAskSetup("Для AI-разбора фото нужен Gemini. Данные с этикетки можно ввести вручную без ключа.",true); else $(input).click(); }; $(input).onchange = () => pickAskPhoto($(input)); }
-$("askPicDel").onclick = () => { askPickRun++; setAskPhotos([]); };
+for (const [btn,input] of [["askCam","askCamFile"],["askGal","askGalFile"]]) {
+  $(btn).onclick=()=> {
+    if (!canImages) offerAskSetup("Для AI-разбора фото нужен Gemini. Данные с этикетки можно ввести вручную без ключа.",true);
+    else if (askPhotos.length>=4) $("askStatus").textContent="До 4 фото за один запрос. Убери одно, чтобы добавить другое.";
+    else if (!askPhotoWork && !askCtl && !groqChat) { $(input).dataset.askGeneration=askGeneration; $(input).click(); }
+  };
+  $(input).onchange=()=>{
+    if ($(input).dataset.askGeneration!==String(askGeneration)) { $(input).value=""; return; }
+    pickAskPhoto($(input));
+  };
+}
+$("askPicDel").onclick = () => { askPickRun++; askPhotoWork=0; setAskPhotos([]); $("askStatus").textContent=""; };
 
 async function searchNet(){
   const q = $("search").value.trim();
