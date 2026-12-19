@@ -685,17 +685,32 @@ nav.diary-nav button[aria-current="page"] svg{color:var(--v65-glyph)}
 }
 @keyframes ration-view-in{from{opacity:.88;transform:translateY(3px)}to{opacity:1;transform:none}}
 @keyframes ration-sheet-in{from{opacity:.88;transform:translateY(14px)}to{opacity:1;transform:none}}
-/* v70: one compact, live calorie summary and a single static frosted entry surface. */
-.diary-calorie-totals{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:12px;margin:6px 0 2px}
-.diary-calorie-ring{position:relative;display:grid;place-items:center;width:58px;height:58px}
+/* A single upper summary; the live ring and macros share one lightweight surface. */
+.diary-summary{--ring-size:clamp(66px,21vw,84px);display:grid;grid-template-columns:var(--ring-size) minmax(0,1fr);align-items:center;gap:8px 14px;padding:8px 15px 9px;border:1px solid var(--v63-divider);border-radius:16px;background:var(--v63-meal);box-shadow:none}
+.diary-calorie-ring{position:relative;display:grid;place-items:center;width:var(--ring-size);height:var(--ring-size)}
 .diary-calorie-ring svg{display:block;width:100%;height:100%;overflow:visible}
 .diary-calorie-ring circle{fill:none;stroke-width:5.5}
 .diary-calorie-ring .ring-track{stroke:var(--line)}
 #calorieArc{stroke:var(--v65-day);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
 .diary-calorie-ring[data-over] #calorieArc{stroke:var(--bad)}
-#calorieRingText{position:absolute;font-size:11px;font-weight:780;font-variant-numeric:tabular-nums;color:var(--ink)}
-.diary-calorie-totals .diary-footnote{display:flex;flex-direction:column;align-items:flex-start;gap:4px;line-height:1.28}
-#leftVisual{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+#calorieRingText{position:absolute;font-size:clamp(12px,4.2vw,17px);font-weight:780;font-variant-numeric:tabular-nums;color:var(--ink)}
+.diary-calorie-copy{display:grid;min-width:0;gap:4px;color:var(--v65-secondary,var(--mute));font-size:13px;line-height:1.24}
+.diary-calorie-left{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 5px}
+#leftVisual{font-size:clamp(22px,7vw,34px);line-height:1.03;font-weight:820;font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:var(--ink);overflow-wrap:anywhere}
+#leftLabel{font-weight:620}
+.diary-summary .diary-numbers{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;border-top:1px solid var(--v63-divider);padding-top:8px}
+.diary-summary .diary-numbers .macro{display:flex;flex-direction:row;align-items:baseline;gap:5px;font-size:12px;line-height:1.15}
+.diary-summary .diary-numbers .macro+.macro{border-inline-start:1px solid var(--v63-divider)}
+.diary-summary .diary-numbers .macro b{font-weight:740;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media (orientation:landscape) and (max-height:520px){
+ .diary-summary{--ring-size:46px;grid-template-columns:var(--ring-size) minmax(0,1fr) minmax(111px,.53fr);gap:7px 10px;padding-block:4px}
+ #calorieRingText{font-size:11px}
+ #leftVisual{font-size:24px}
+ .diary-summary .diary-numbers{grid-column:auto;grid-template-columns:1fr;gap:2px;border-top:0;border-inline-start:1px solid var(--v63-divider);padding:0 0 0 10px}
+ .diary-summary .diary-numbers .macro{justify-content:space-between;font-size:10px}
+ .diary-summary .diary-numbers .macro b{font-size:12px}
+ .diary-summary .diary-numbers .macro+.macro{border:0}
+}
 .diary-calorie-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 #mealEntryDlg{--entry-glass:rgba(17,27,45,.84);--entry-rim:rgba(218,233,255,.23)}
 :root[data-theme="light"] #mealEntryDlg{--entry-glass:rgba(255,255,255,.86);--entry-rim:rgba(255,255,255,.95)}
@@ -731,23 +746,18 @@ nav.diary-nav button[aria-current="page"] svg{color:var(--v65-glyph)}
       <div class="streak small" id="streak" hidden></div>
     </div>
     <section class="diary-summary" aria-label="Итого за день">
-      <div class="diary-numbers">
-        <div class="macros" id="macros"></div>
-        <div class="diary-kcal"><span>Цель</span><b id="rdiValue"></b></div>
-        <div class="diary-kcal"><span class="kcal-head">Калории</span><b id="eatenValue"></b></div>
+      <progress class="diary-calorie-sr" id="calorieProgress" aria-label="Дневная цель по калориям"></progress>
+      <div class="diary-calorie-ring" id="calorieRing" aria-hidden="true">
+        <svg viewBox="0 0 60 60" focusable="false"><circle class="ring-track" cx="30" cy="30" r="25"/><circle id="calorieArc" cx="30" cy="30" r="25" pathLength="100" transform="rotate(-90 30 30)"/></svg>
+        <span id="calorieRingText"></span>
       </div>
+      <div class="diary-calorie-copy">
+        <div class="diary-calorie-left"><strong id="left" class="diary-calorie-sr"></strong><strong id="leftVisual" aria-hidden="true"></strong> <span id="leftLabel"></span></div>
+        <div id="eaten">Съедено <span id="eatenValue"></span> из <span id="calorieGoal"></span> ккал</div>
+      </div>
+      <div class="diary-numbers" id="macros"></div>
     </section>
     <div id="meals" aria-label="Приёмы пищи"></div>
-    <section class="diary-details" aria-label="Итоги за день"><h2>Итоги</h2>
-      <progress class="diary-calorie-sr" id="calorieProgress" aria-label="Дневная цель по калориям"></progress>
-      <div class="diary-calorie-totals">
-        <div class="diary-calorie-ring" id="calorieRing" aria-hidden="true">
-          <svg viewBox="0 0 60 60" focusable="false"><circle class="ring-track" cx="30" cy="30" r="25"/><circle id="calorieArc" cx="30" cy="30" r="25" pathLength="100" transform="rotate(-90 30 30)"/></svg>
-          <span id="calorieRingText"></span>
-        </div>
-        <div class="diary-footnote"><span id="eaten"></span><span><strong id="left" class="diary-calorie-sr"></strong><strong id="leftVisual" aria-hidden="true"></strong> <span id="leftLabel"></span></span></div>
-      </div>
-    </section>
   </div>
 
   <div class="view" id="view-catalog" hidden>
@@ -1182,9 +1192,8 @@ function render(){
   const left = r0(g.kcal - t.kcal);
   $("left").textContent = Math.abs(left);
   $("leftLabel").textContent = left >= 0 ? "ккал осталось" : "ккал сверх цели";
-  $("eaten").textContent = "съедено "+r0(t.kcal)+" из "+g.kcal;
   $("eatenValue").textContent = r0(t.kcal);
-  $("rdiValue").textContent = Math.round(t.kcal/g.kcal*100)+"%";
+  $("calorieGoal").textContent = g.kcal;
   const progress = $("calorieProgress");
   progress.max = g.kcal;
   progress.value = Math.min(t.kcal,g.kcal);
