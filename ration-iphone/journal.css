@@ -8,7 +8,7 @@
  --r-space:8px;--r-shell:480px;--r-target:44px;--r-mast:50px;--r-radius:22px;--r-tight:14px;--r-pill:999px;
  --r-side:18px;--r-gap:18px;--r-text:16px;--r-small:13px;
  --r-u-top:12px;--r-u-bottom:31px;--r-week-gap:49px;--r-week:54px;
- --r-safe-bottom:env(safe-area-inset-bottom,0px);--r-dock-clearance:16px;--r-keyboard-gap:6px;
+ --r-safe-bottom:env(safe-area-inset-bottom,0px);--r-dock-clearance:16px;--r-keyboard-gap:12px;
  --r-icon-size:22px;--r-large-icon:28px;--r-quick:44px;--r-meal:68px;--r-composer:49px;
  --r-motion:160ms;--r-mast-base:rgba(13,14,16,.91);--r-shade:rgba(3,4,7,.54);
 }
@@ -285,6 +285,7 @@ body:has(#view-today[data-inline-keyboard]:not([hidden])) main{
 
 
 #rDiaryCompose[data-dock-keyboard]{bottom:calc(var(--r-keyboard-gap) + var(--r-dock-cut,0px))}
+body:has(#askSheet[open]) #rDiaryCompose{visibility:hidden;pointer-events:none}
 #rDiaryCompose .r-compose-prompt{display:flex;flex-direction:row;align-items:center;font-size:16px}
 #rComposeText{height:var(--r-composer);min-height:44px;background:transparent;color:var(--r-ink);padding:0;border:0;border-radius:0;font-size:16px;box-shadow:none}
 #rComposeText:focus-visible{outline:none}
