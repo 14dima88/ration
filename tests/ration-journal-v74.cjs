@@ -178,9 +178,9 @@ async function routes(){
   const old=await saved(p,date(-1)), before=await saved(p);
   await p.getByRole("searchbox",{name:"Найти продукт: Ужин",exact:true}).fill("рис варёный");
   const add=p.getByRole("button",{name:"В черновик: Рис варёный",exact:true});
-  await add.tap();assert.equal(await add.isDisabled(),true);
+  await add.tap();assert.equal(await p.getByRole("button",{name:"Уже в черновике: Рис варёный",exact:true}).isDisabled(),true);
   const grams=p.getByRole("textbox",{name:"Граммы: Рис варёный",exact:true});
-  assert.equal(await grams.inputValue(),"200");
+  assert.equal(await grams.inputValue(),"100");
   assert.equal(await grams.evaluate(e=>document.activeElement===e&&e.selectionStart===0),true);
   await grams.fill("150");
   assert.match(await p.locator(".r-inline-rows").textContent(),/195 ккал/);
@@ -264,10 +264,34 @@ async function leavingAndRepeat(){
   assert.deepEqual(p.errors,[]);console.log("PASS cancel/discard/save unsaved rows; invalid and fractional portions; one-click previous meal remains explicit and local");
  }finally{await c.close()}
 }
+async function repeatVoiceAndLateCamera(){
+ const [p,c]=await setup({theme:"dark",key:true});
+ try {
+  await p.evaluate(()=>{window.mockSpeech="150 грамм";});
+  await tap(p,"#rComposeMic");
+  for(let n=0;n<4;n++){
+    await p.waitForFunction(()=>document.querySelector("#askText").value.includes("150 грамм"));
+    await tap(p,"#micBtn");await p.locator("#sendBtn:visible").waitFor();
+    assert.equal(await p.locator("#askText").inputValue(),"150 грамм");
+    if(n<3){await p.locator("#askText").fill("");await tap(p,"#micBtn");}
+  }
+  await tap(p,"#askClose");
+  await p.evaluate(()=>{
+    window.stops=0;window.cameraRequests=0;
+    navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>{++window.cameraRequests;window.resolveCamera=()=>resolve({getTracks:()=>[{stop:()=>++window.stops}]});});
+  });
+  await tap(p,"#rComposeCam");await p.waitForFunction(()=>window.cameraRequests===1);
+  await tap(p,"#rPhotoClose");await p.evaluate(()=>window.resolveCamera());
+  await p.waitForFunction(()=>window.stops===1);
+  assert.equal(await p.locator("#rPhotoDlg[open]").count(),0);
+  assert.equal(await p.locator("#rPhotoVideo").evaluate(e=>e.srcObject),null);
+  assert.deepEqual(p.errors,[]);console.log("PASS four repeat dictations and late camera permission after close stops tracks");
+ }finally{await c.close();}
+}
 (async()=>{
  await new Promise(r=>server.listen(0,"127.0.0.1",r));url="http://127.0.0.1:"+server.address().port+"/ration/ration-iphone/";
  browser=engine==="webkit"?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--no-sandbox","--disable-dev-shm-usage"]});
  const run=async f=>{try{await f()}catch(e){console.error(e);process.exitCode=1;}};
  try{for(const dims of [["light",390,844],["dark",390,844],["light",320,568],["dark",844,390]])await run(()=>graphics(...dims));
- await run(localRepeat);await run(label);await run(integration);await run(routes);await run(dockKeyboard);await run(leavingAndRepeat);}finally{await browser.close();server.close()}
+ await run(localRepeat);await run(label);await run(integration);await run(routes);await run(dockKeyboard);await run(leavingAndRepeat);await run(repeatVoiceAndLateCamera);}finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

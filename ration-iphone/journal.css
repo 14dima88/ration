@@ -286,3 +286,5 @@ body:has(#view-today:not([hidden])) main{padding-bottom:calc(clamp(132px,32vh,27
 #askSheet .r-ask-heading h2{color:var(--r-ink)}
 #askSheet #askClose{min-width:44px;min-height:44px;padding:4px 9px;border-radius:12px;background:var(--r-card);color:var(--r-muted);font-size:12px}
 
+
+.r-inline-result .r-icon-button[data-staged]{color:var(--r-c);opacity:1}

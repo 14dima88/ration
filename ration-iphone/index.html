@@ -1481,13 +1481,14 @@ function buildInlineMeal(day,meal,mealName){
     if(results.hidden){results.replaceChildren();return;}
     const list=matches.slice(0,6).map(product=>{
       const chosen=state.pending.has(product.id);
-      const add=el("button",{type:"button",className:"r-icon-button",disabled:chosen,ariaLabel:"В черновик: "+product.name,onclick:()=>{
+      const add=el("button",{type:"button",className:"r-icon-button",disabled:chosen,ariaLabel:(chosen?"Уже в черновике: ":"В черновик: ")+product.name,onclick:()=>{
         if(state.pending.has(product.id)||!ready||loadFailed)return;
-        state.pending.set(product.id,{product,grams:String(num(product.portion)||100)});
+        state.pending.set(product.id,{product,grams:"100"});
         state.opened=true;refreshResults();refreshPending();
         const field=[...pending.querySelectorAll("input")].find(x=>x.dataset.inlineDraftId===product.id);
         field?.focus({preventScroll:true});field?.select();
       }},rGlyph(chosen?"check":"plus"));
+      add.toggleAttribute("data-staged",chosen);
       return el("div",{className:"r-inline-result"},el("span",{},el("b",{textContent:product.name}),el("small",{textContent:displayAmount(product.kcal)+" ккал на 100 г"})),add);
     });
     const tail=el("button",{type:"button",className:"r-inline-more",onclick:()=>openInlineCatalog(meal,q)},q?"Искать по всему каталогу":"Открыть каталог и сканер");
