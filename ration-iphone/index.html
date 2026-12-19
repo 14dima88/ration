@@ -1826,7 +1826,7 @@ const toEnd = () => { $("chat").scrollTop = $("chat").scrollHeight; };
 const GROQ_ERR = {
   bad_groq_key:"Groq не принял ключ. Проверь его в настройках.",
   no_groq_key:"Добавь ключ Groq Free в настройках AI.",
-  groq_limit:"Лимит Groq исчерпан. Текст остался в поле. Попробуй позже; ничего покупать не нужно.",
+  groq_limit:"Лимит Groq исчерпан. Попробуй позже; ничего покупать не нужно.",
   groq_access:"Ключ не даёт доступа к GPT-OSS. Проверь организацию и тариф Groq Free.",
   groq_missing:"Модели GPT-OSS сейчас недоступны на Groq. Попробуй позже.",
   groq_length:"Сократи сообщение до 1800 символов.",
@@ -2141,8 +2141,6 @@ function clearAskViewport(){
   dlg.removeAttribute("data-compact"); dlg.removeAttribute("data-keyboard"); $("askCatalog").hidden = false; $("askKeyboardDown").hidden = true; $("askTools").inert = false; $("askTools").removeAttribute("aria-hidden");
 }
 const focusTyping = () => { $("askText").focus({preventScroll:true}); queueAskViewport(); };
-$("askKeyboardDown").addEventListener("pointerdown",e=>e.preventDefault());
-$("sendBtn").addEventListener("pointerdown",e=>{ if (document.activeElement===$("askText")) e.preventDefault(); });
 $("askText").addEventListener("compositionstart",()=>{ composing=true; });
 $("askText").addEventListener("compositionend",()=>{ composing=false; });
 $("askKeyboardDown").onclick = () => { const field=document.activeElement; if ($("askSheet").contains(field)) field.blur(); queueAskViewport(); };
