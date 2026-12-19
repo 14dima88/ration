@@ -3083,20 +3083,31 @@ function cancelSpeech(){
 function stopAskWork(){
   askGeneration++; askPickRun++; askPhotoWork=0; composing=false; cancelSpeech(); abortAskRequest(); cancelGroqChat();
 }
+const askEditor = el => el?.matches("textarea,input:not([type]),input[type=text],input[type=number],[contenteditable=true]");
+function blurAskEditor(){
+  const editor=document.activeElement;
+  if (askEditor(editor) && ($("askSheet").contains(editor) || editor===$("rComposeText"))) editor.blur();
+}
 function closeAsk(){
   if (!$("askSheet").open) return;
-  stopAskWork(); $("askText").blur(); $("askSheet").close(); clearAskViewport();
+  stopAskWork(); blurAskEditor(); $("askSheet").close(); clearAskViewport();
+}
+function suspendAsk(){
+  const listening=!!(dictation?.active() || speechCtl || $("micBtn").getAttribute("aria-pressed")==="true");
+  if ($("askSheet").open || listening) stopAskWork();
+  blurAskEditor();
+  if (listening && $("askSheet").open) $("askStatus").textContent="Микрофон выключен. Для новой записи нажми на него.";
 }
 function wireDictation(d){
   dictation = d; if (!d) return;
   d.onSwitch?.(() => { switchNote = "Apple не расслышал, теперь слушает Gemini. Повтори, пожалуйста. "; switching = true; });
-  d.onPartial(({text}) => { if (text && $("askSheet").open && !dictEdited && dictation.active()) { $("askText").value = previewText = (dictBase+" "+text).trim(); fitText(); } });
+  d.onPartial(({text}) => { if (text && !document.hidden && $("askSheet").open && !dictEdited && dictation.active()) { $("askText").value = previewText = (dictBase+" "+text).trim(); fitText(); } });
   // recording way: the words are written into the box first, so they can be corrected before sending
   d.onAudio(async wav => {
-    if (!$("askSheet").open) return;
+    if (document.hidden || !$("askSheet").open) return;
     if (!wav) { GeminiAI.log?.("запись пустая"); $("askStatus").textContent = MIC_ERR.silent; return; }
     const base = dictBase, ctl = speechCtl = new AbortController();
-    const current = () => $("askSheet").open && speechCtl === ctl && !ctl.signal.aborted;
+    const current = () => !document.hidden && $("askSheet").open && speechCtl === ctl && !ctl.signal.aborted;
     $("askStatus").textContent = "Распознаю речь…"; $("micCancel").hidden = false;
     try {
       const text = await GeminiAI.transcribe(wav, ctl.signal, true);
@@ -3112,7 +3123,7 @@ function wireDictation(d){
   });
   // the phone's words plus the recording: Gemini checks the words against what was really said
   d.onFinal(({text, audio}) => {
-    if (!$("askSheet").open) return;
+    if (document.hidden || !$("askSheet").open) return;
     if (!dictEdited) { $("askText").value = (dictBase+text).trim(); fitText(); if (audio) setAskVoice(audio); }
     previewText = null; micBase = dictBase; micText = true; $("askStatus").textContent = CHECK_TEXT;
   });
@@ -3131,7 +3142,7 @@ function wireDictation(d){
 }
 function feedVocab(){ try { if (!sample && GeminiAI.groqKey?.()) { GeminiAI.setVocab([]); return; } const names = new Set(); for (let n=0;n<14;n++) items(shift(today,-n)).forEach(x => names.add(x.name)); products().slice(0,60).forEach(x => names.add(x.name)); GeminiAI.setVocab?.([...names].filter(Boolean)); } catch {} }
 $("micBtn").onclick = () => {
-  if (!$("askSheet").open || askCtl || groqChat) return;
+  if (document.hidden || !$("askSheet").open || askCtl || groqChat) return;
   // the phone's own keyboard dictation: the button only brings up the keyboard
   if (GeminiAI.voice() === "groq" && !GeminiAI.groqKey()) { offerAskSetup(MIC_ERR.no_groq_key); return; }
   if (GeminiAI.voice() === "keyboard") { focusTyping(); $("askStatus").textContent = "Нажми на значок микрофона на клавиатуре и говори. Потом нажми «Отправить»."; return; }
@@ -3197,7 +3208,9 @@ $("askScan").onclick = () => { closeAsk(); sel=askDay; show("catalog"); startCam
 $("askClose").onclick = closeAsk;
 $("askSheet").addEventListener("cancel",e=>{ e.preventDefault(); closeAsk(); });
 $("askSheet").addEventListener("close",()=>{ if (!$("askSheet").open) { stopAskWork(); $("askText").blur(); } });
-window.addEventListener("pagehide",()=>{ if ($("askSheet").open) stopAskWork(); });
+document.addEventListener("visibilitychange",()=>{ if (document.hidden) suspendAsk(); });
+window.addEventListener("pagehide",suspendAsk);
+document.addEventListener("freeze",suspendAsk);
 // iOS reports the space above the keyboard here, including its own pan of the layout viewport.
 const askViewport = window.visualViewport;
 const askTouch = matchMedia("(pointer:coarse)");
@@ -3210,7 +3223,7 @@ function updateAskViewport(){
   const layoutW = document.documentElement.clientWidth || window.innerWidth;
   const h = Math.round(askViewport?.height || layoutH), w = Math.round(askViewport?.width || layoutW);
   const focused = document.activeElement;
-  const editing = askTouch.matches && dlg.contains(focused) && focused.matches("textarea,input:not([type]),input[type=text],input[type=number],[contenteditable=true]");
+  const editing = askTouch.matches && dlg.contains(focused) && askEditor(focused);
   if (Math.abs(layoutW-askLayoutWidth)>32 || !askFullHeight) {
     askLayoutWidth = layoutW; askFullHeight = Math.max(layoutH,h);
   }
