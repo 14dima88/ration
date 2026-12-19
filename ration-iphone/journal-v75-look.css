@@ -48,7 +48,7 @@
   --nl-drawer-shade:rgba(7,8,12,.48);
 }
 :root[data-theme=light]{
-  --nl-stars:linear-gradient(transparent,transparent) center top / 0 0 no-repeat;--nl-night:#f5f6fa;
+  --r-kcal:#96500a;--nl-stars:linear-gradient(transparent,transparent) center top / 0 0 no-repeat;--nl-night:#f5f6fa;
   --nl-sky:radial-gradient(ellipse 75% 310px at 2% 55px,#e6e2fcaa,transparent),
     radial-gradient(ellipse 75% 300px at 97% 98px,#d2eee9a0,transparent),linear-gradient(180deg,#fbfcff,#f3f5fa 325px);
   --nl-profile-sky:var(--nl-sky);--nl-glass:#ffffff83;--nl-dock:#f9fbffc9;--nl-pane:#f8f9fdeb;--nl-glint:#ffffffcf;
@@ -61,7 +61,7 @@
 }
 @media (prefers-color-scheme:light){
   :root:not([data-theme=dark]){
-    --nl-stars:linear-gradient(transparent,transparent) center top / 0 0 no-repeat;--nl-night:#f5f6fa;
+    --r-kcal:#96500a;--nl-stars:linear-gradient(transparent,transparent) center top / 0 0 no-repeat;--nl-night:#f5f6fa;
     --nl-sky:radial-gradient(ellipse 75% 310px at 2% 55px,#e6e2fcaa,transparent),
       radial-gradient(ellipse 75% 300px at 97% 98px,#d2eee9a0,transparent),linear-gradient(180deg,#fbfcff,#f3f5fa 325px);
     --nl-profile-sky:var(--nl-sky);--nl-glass:#ffffff83;--nl-dock:#f9fbffc9;--nl-pane:#f8f9fdeb;--nl-glint:#ffffffcf;
