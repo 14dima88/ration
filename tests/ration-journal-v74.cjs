@@ -198,7 +198,7 @@ async function routes(){
   assert.equal(await p.locator("#navProfileSub").innerText(),"Тест");await tap(p,"#setClose");
   await tap(p,"#rComposeCam");await p.locator("#rPhotoDlg[open]").waitFor();
   assert.equal(await p.evaluate(()=>window.cameraRequests),0);
-  await tap(p,"#rPhotoTake");await p.locator("#prodDlg[open]").waitFor();await tap(p,"#pClose");
+  await tap(p,"#rPhotoTake");await p.locator("#rManualFacts[open]").waitFor();await tap(p,"#rManualClose");await tap(p,"#askClose");
   await tap(p,"#rComposeCam");await tap(p,"#rPhotoBarcode");await p.locator("#camDlg[open]").waitFor();await tap(p,"#camKeyboard");
   await p.waitForFunction(()=>window.cameraRequests===1);
   assert.match(await p.locator("#catalogContext").innerText(),/Ужин, вчера/);

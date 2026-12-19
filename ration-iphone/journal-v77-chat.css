@@ -1,0 +1,36 @@
+/* Only assistant continuity and the no-key nutrition-label form. */
+.v77-chat-local{
+  display:grid;gap:6px;min-width:0;padding:7px 8px;border:1px solid var(--s76-rim);
+  border-radius:var(--s76-trim);background:var(--s76-base);
+}
+.v77-chat-local p{margin:0}
+#askSheet .v77-chat-local button{min-height:44px;background:var(--s76-card);color:var(--s76-ink);padding:4px 8px;border-radius:10px;font-size:12px}
+#askSheet .v77-chat-local .danger{color:var(--bad);border:1px solid var(--s76-rim)}
+.v77-chat-local #rChatClear{justify-self:end}
+.v77-clear-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0 0}
+#rManualFacts[open]{
+  width:min(100%,480px);max-width:480px;max-height:calc(100dvh - max(14px,env(safe-area-inset-top)));
+  margin:auto auto 0;padding:9px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  border:1px solid var(--s76-soft-rim);border-radius:28px 28px 0 0;background:var(--nl-panel),var(--s76-page);
+  color:var(--s76-ink);box-shadow:0 -16px 54px var(--s76-shadow),inset 0 1px 0 var(--nl-glint);
+}
+#rManualFacts::before{background:var(--s76-soft-rim);margin-block:0 10px}
+#rManualFacts::backdrop{background:var(--s76-dim);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#rManualFacts .small,#rManualFacts label{color:var(--s76-note)}
+#rManualFacts p{margin:0}
+#rManualFacts input{
+  background:var(--s76-field);color:var(--s76-ink);border:1px solid var(--s76-line);
+  border-radius:var(--s76-trim);min-height:44px;min-width:0;font-size:16px;
+}
+#rManualFacts :is(input,button):focus-visible{outline:2px solid var(--s76-gold);outline-offset:2px}
+#rManualFacts button.primary{
+ background:linear-gradient(160deg,var(--nl-warm-fill),var(--nl-warm-bottom));color:var(--s76-gold-ink);
+ border:1px solid var(--nl-warm-rim);border-radius:var(--s76-trim);box-shadow:inset 0 1px 0 var(--nl-warm-glint);min-height:44px;
+}
+#rManualFactsForm{display:grid;gap:10px}
+.v77-fact-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+@media(prefers-reduced-transparency:reduce){#rManualFacts::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+
+#askSheet .r-memory-proposal p{margin:0;overflow-wrap:anywhere}
+#askSheet .r-memory-proposal .primary{background:linear-gradient(160deg,var(--nl-warm-fill),var(--nl-warm-bottom));color:var(--s76-gold-ink)}
