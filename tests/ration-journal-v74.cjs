@@ -50,7 +50,7 @@ async function graphics(theme,width,height){
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
   const bound=await p.locator("#rDiaryCompose").boundingBox();
   assert.ok(bound.y>=0&&bound.y+bound.height<=height);
-  assert.deepEqual(await p.locator("#rDiaryCompose button:visible,#rComposeText").evaluateAll(a=>a.map(b=>b.getBoundingClientRect().height>=44&&b.getBoundingClientRect().width>=44)),[true,true,true]);
+  assert.deepEqual(await p.locator("#rDiaryCompose button:visible").evaluateAll(a=>a.map(b=>b.getBoundingClientRect().height>=44&&b.getBoundingClientRect().width>=44)),[true,true,true]);
   await tap(p,"#rMenu");await p.getByRole("navigation",{name:"Разделы"}).waitFor();
   assert.equal(await p.locator("#rDiary").getAttribute("aria-current"),"page");
   await tap(p,"#rMenuClose");
@@ -213,17 +213,18 @@ async function dockKeyboard(){
  const [p,c]=await setup({theme:"dark"});
  try{
   await meal(p,2);
-  const field=p.getByRole("textbox",{name:"Написать ассистенту",exact:true});
+  await tap(p,"#rComposeOpen");
+  const field=p.locator("#askText");
   await field.fill("Рис варёный 150 г");
-  assert.equal(await p.locator("#askSheet[open]").count(),0);
+  assert.equal(await p.locator("#askSheet[open]").count(),1);
   const before=await saved(p);
   for(const [h,o] of [[660,0],[644,6],[490,0],[650,3],[844,0]]){
    await p.evaluate(([h,o])=>vv(h,o),[h,o]);await p.waitForTimeout(35);
-   const b=await p.locator("#rDiaryCompose").boundingBox();
+   const b=await field.boundingBox();
    assert.ok(b.y+b.height<=h+o+1,JSON.stringify({b,h,o}));
    assert.equal(await field.evaluate(e=>document.activeElement===e),true);
   }
-  await tap(p,"#rComposeSend");await visibleDraft(p).getByText(/195 ккал/).first().waitFor();
+  await tap(p,"#sendBtn");await visibleDraft(p).getByText(/195 ккал/).first().waitFor();
   assert.deepEqual(await saved(p),before);
   await tap(p,"#askClose");await tap(p,"#rComposeMic");
   assert.equal(await p.locator("#askText").evaluate(e=>e===document.activeElement),true);
@@ -235,7 +236,7 @@ async function dockKeyboard(){
   }
   await tap(p,"#askKeyboardDown");await p.evaluate(()=>vv(844));await tap(p,"#askClose");
   assert.deepEqual(await saved(p),before);
-  assert.deepEqual(p.errors,[]);console.log("PASS text before opening chat; seven keyboard transitions and visible send; no implied write");
+  assert.deepEqual(p.errors,[]);console.log("PASS direct launcher focus and seven chat keyboard transitions; visible send; no implied write");
  }finally{await c.close();}
 }
 async function leavingAndRepeat(){

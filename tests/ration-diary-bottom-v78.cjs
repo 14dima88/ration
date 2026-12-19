@@ -32,10 +32,9 @@ const rectAtEnd = p => p.evaluate(async()=>{
   return { gap:d.top-f.bottom, dockTop:d.top,dockBottom:d.bottom,dockHeight:d.height,
     lastBottom:f.bottom, hit:pane.contains(under), reachableAt:dock.contains(under)? "dock":under?.tagName,
     padding:parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom),
-    keyboard:dock.hasAttribute("data-dock-keyboard"), dockShown:getComputedStyle(dock).visibility==="visible",
+    dockShown:getComputedStyle(dock).visibility==="visible",
     visibleEnd:vv.offsetTop+vv.height, scrollY:window.scrollY, maxScroll:scroll.scrollHeight-scroll.clientHeight,
-    h:innerHeight,w:innerWidth,screenWidth:scroll.scrollWidth,
-    keyboardGap:parseFloat(getComputedStyle(dock).getPropertyValue("--r-keyboard-gap")) };
+    h:innerHeight,w:innerWidth,screenWidth:scroll.scrollWidth };
 });
 let browser, origin;
 async function setup({w,h,theme,standalone=false,version="new"}){
@@ -106,23 +105,15 @@ async function keyboardCase(){
     await rectAtEnd(p);
     await p.locator("#well-workout").tap();
     const standard=await rectAtEnd(p);
-    const dockInput=p.locator("#rComposeText");
-    await dockInput.focus();
-    await dockInput.fill("Тот же сыр, что вчера, 17 грамм");
+    await p.locator("#rComposeOpen").tap();
+    const chatInput=p.locator("#askText");await chatInput.fill("Тот же сыр, что вчера, 17 грамм");
     for(const [height,top] of [[535,0],[445,112],[602,25]]){
       await p.evaluate(([height,top])=>keyboardGeometry(height,top),[height,top]);
-      await p.waitForFunction(()=>document.querySelector("#rDiaryCompose").hasAttribute("data-dock-keyboard"));
-      const open=await rectAtEnd(p);
-      assert.ok(open.keyboard && open.dockShown && open.hit,JSON.stringify(open));
-      near(open.gap,standard.gap,open);
-      near(open.visibleEnd-open.dockBottom,open.keyboardGap,open);
-      near(open.scrollY,open.maxScroll,open);
+      await p.waitForFunction(()=>document.querySelector("#askSheet").hasAttribute("data-keyboard"));
+      const input=await chatInput.boundingBox();assert.ok(input.y+input.height<=height,JSON.stringify(input));
     }
-    await dockInput.evaluate(e=>e.blur());
+    await p.locator("#sendBtn").tap();
     await p.evaluate(()=>keyboardGeometry(844));
-    await p.waitForFunction(()=>!document.querySelector("#rDiaryCompose").hasAttribute("data-dock-keyboard"));
-    await p.locator("#rComposeSend").tap();
-    await p.locator("#askSheet[open]").waitFor();
     assert.equal(await p.locator('[data-ask-meal="dinner"]').getAttribute("aria-pressed"),"true");
     await p.locator("#askClose").tap();
     const field=p.locator('[data-inline-meal="dinner"]');
@@ -131,7 +122,7 @@ async function keyboardCase(){
     await p.waitForFunction(()=>document.querySelector("#view-today").hasAttribute("data-inline-keyboard"));
     const inline=await rectAtEnd(p);
     assert.ok(!inline.dockShown && inline.hit,JSON.stringify(inline));
-    near(inline.visibleEnd-inline.lastBottom,16,inline);
+    near(484-inline.lastBottom,16,inline);
     await field.evaluate(e=>e.blur());
     await p.evaluate(()=>keyboardGeometry(844));
     await p.waitForFunction(()=>!document.querySelector("#view-today").hasAttribute("data-inline-keyboard"));

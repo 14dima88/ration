@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content">
 <meta name="format-detection" content="telephone=no">
 <title>Рацион</title>
 <link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin>
@@ -251,17 +251,20 @@ dialog::backdrop{background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(10px);b
 .toast{background:var(--glass);color:var(--ink);border:1px solid var(--glassline);-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);box-shadow:0 10px 30px var(--shadow),inset 0 1px 0 var(--spec)}
 button{transition:transform .38s var(--ease),filter .2s ease,background-color .2s ease}
 button:active{transform:scale(.94)}
-/* A single geometry follows the visible viewport; independent height animations lag the keyboard. */
+/* The assistant has one normal-flow editor, below the independently scrolling history.
+   Native keyboard resize (where supported) sizes the screen; the legacy fallback sets a height only. */
 #askSheet[open]{
-  position:fixed;inset:auto;top:var(--ask-top,8vh);left:var(--ask-left,max(0px,calc((100% - 480px)/2)));
-  margin:0;width:var(--ask-width,min(100%,480px));height:var(--ask-height,92vh);max-height:none;
-  padding-top:max(8px,calc(env(safe-area-inset-top) - var(--ask-top,0px)));
-  padding-left:max(12px,calc(env(safe-area-inset-left) - var(--ask-left,0px)));
-  padding-right:max(12px,calc(env(safe-area-inset-right) - var(--ask-right,0px)));
-  padding-bottom:max(8px,calc(env(safe-area-inset-bottom) * var(--ask-rail,1)));
+  position:absolute;inset:8vh 0 auto;margin:0 auto;width:min(100%,480px);height:92vh;max-height:none;
+  padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
   animation:none;
   box-shadow:inset 0 1px 0 var(--spec),0 -12px 40px rgba(0,0,0,.24)
 }
+@media (pointer:coarse){
+  #askSheet[open]{inset:0 0 auto;height:var(--ask-screen-height,100dvh);padding-top:max(8px,env(safe-area-inset-top))}
+  #askSheet[open][data-keyboard]{padding-bottom:8px}
+}
+html.sheet:has(#askSheet[open]){overflow:hidden;overscroll-behavior:none}
+#askSheet #composer{position:static}
 #askSheet::before{display:none}
 #askGrab{display:grid;place-items:center;flex:none;width:80px;height:17px;margin:-4px auto 1px;touch-action:none}
 #askGrab::before{content:"";width:40px;height:4px;border-radius:4px;background:var(--line)}
@@ -290,7 +293,7 @@ img,a{-webkit-user-drag:none}
 @media (max-width:379px){.week{gap:0}}
 @media (max-width:339px){.week{margin-inline:-12px}}
 @media (orientation:landscape) and (max-height:520px){
-  #askSheet[open]{top:var(--ask-top,0px);height:var(--ask-height,100dvh)}
+  #askSheet[open]{inset-block-start:0;height:var(--ask-screen-height,100dvh)}
 }
 @media (prefers-reduced-motion:no-preference){
   @keyframes mealReveal{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
@@ -972,9 +975,8 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
 </div></dialog>
 <div id="rDiaryCompose" class="r-compose-shell" role="group" aria-label="Ассистент Рациона">
   <button type="button" class="r-compose-icon" id="rComposeCam" aria-label="Добавить фото или штрихкод"><span class="r-icon" data-r74-icon="camera" aria-hidden="true"></span></button>
-  <label class="r-compose-prompt"><span id="rComposeMeal" class="r-icon" aria-hidden="true"></span><input id="rComposeText" type="text" aria-label="Написать ассистенту" autocomplete="off" enterkeyhint="send" placeholder="Что ты сегодня ел?"></label>
+  <button type="button" class="r-compose-prompt" id="rComposeOpen" aria-label="Написать ассистенту" aria-haspopup="dialog"><span id="rComposeMeal" class="r-icon" aria-hidden="true"></span><span id="rComposeLabel">Что ты сегодня ел?</span></button>
   <button type="button" class="r-compose-icon r-compose-hot" id="rComposeMic" aria-label="Включить диктовку"><span class="r-icon" data-r74-icon="mic" aria-hidden="true"></span></button>
-  <button type="button" class="r-compose-icon r-compose-hot" id="rComposeSend" aria-label="Отправить ассистенту" hidden><span class="r-icon" data-r74-icon="send" aria-hidden="true"></span></button>
 </div>
 <button id="goalBtn" hidden aria-hidden="true"></button>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -1016,7 +1018,7 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
   </div>
   <div class="r-compose-shell r-compose-active">
     <button type="button" class="r-compose-icon" id="rAttach" aria-haspopup="dialog" aria-controls="rPhotoDlg" aria-expanded="false" aria-label="Фото и штрихкод"><span class="r-icon" data-r74-icon="camera" aria-hidden="true"></span></button>
-    <textarea id="askText" rows="1" aria-label="Сообщение ассистенту" placeholder="Напиши или надиктуй…"></textarea>
+    <textarea id="askText" rows="1" enterkeyhint="send" autocomplete="off" maxlength="4000" aria-label="Сообщение ассистенту" placeholder="Напиши или надиктуй…"></textarea>
     <button type="button" class="r-compose-icon r-compose-hot" id="micBtn" aria-pressed="false" aria-label="Голосовое сообщение"><span class="r-icon" data-r74-icon="mic" aria-hidden="true"></span></button>
     <button type="button" class="r-compose-icon r-compose-hot" id="sendBtn" hidden aria-label="Отправить"><span class="r-icon" data-r74-icon="send" aria-hidden="true"></span></button>
   </div>
@@ -1331,84 +1333,47 @@ let addMeal = null;   // the meal chosen for what is being added
 let askDay = null, askManualPortion = 0;
 function setAskMeal(m){ addMeal = m; document.querySelectorAll("[data-ask-meal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.askMeal === m)); }
 const composeMeal=()=>[...openMeals][0] || $("meals").querySelector('[aria-expanded="true"]')?.dataset.meal || mealByHour();
-const rDockNotes=new Map;
-let rDockKey="",rDockFrame=0,rDockIme=false,rDockMax=0,rDockWidth=0,rDockInlineRaised=false,rDockRaised=false;
+let inlineFrame=0,inlineFullHeight=0,inlineLayoutWidth=0,inlineKeyboard=false;
 function refreshDiaryComposer(){
-  const m=composeMeal(), name=MEAL_NAME[m], field=$("rComposeText"), own=sel+"/"+m;
-  if(rDockKey!==own){rDockKey=own;field.value=rDockNotes.get(own)||"";}
+  const m=composeMeal(), name=MEAL_NAME[m], launcher=$("rComposeOpen");
   rGlyph(m,$("rComposeMeal"));
-  field.placeholder="Записать: "+name.toLocaleLowerCase("ru");
-  field.setAttribute("aria-description",dayName(sel)+" · "+name);
-  renderDockAction();
+  $("rComposeLabel").textContent="Записать: "+name.toLocaleLowerCase("ru");
+  launcher.setAttribute("aria-description",dayName(sel)+" · "+name);
 }
-function renderDockAction(){
-  const text=!!$("rComposeText").value.trim();
-  $("rComposeMic").hidden=text;
-  $("rComposeSend").hidden=!text;
+// Inline product search is still editable in the diary. It can hide the non-editable
+// dock while the keyboard is present, but no diary control is repositioned on a swipe.
+function updateInlineViewport(){
+  inlineFrame=0;
+  const vv=window.visualViewport, layout=document.documentElement;
+  const w=layout.clientWidth, h=layout.clientHeight, v=Math.min(h,vv?.height||h);
+  const inline=document.activeElement?.matches(".r-inline input:not([readonly])")&&$("meals").contains(document.activeElement);
+  if(w!==inlineLayoutWidth){inlineLayoutWidth=w;inlineFullHeight=h;inlineKeyboard=false;}
+  inlineFullHeight=inline||inlineKeyboard?Math.max(h,inlineFullHeight):h;
+  const loss=Math.max(0,inlineFullHeight-v);
+  if(inline) inlineKeyboard=loss>(inlineKeyboard?24:56);
+  else if(loss<=24) inlineKeyboard=false;
+  $("rDiaryCompose").toggleAttribute("data-inline-keyboard",inlineKeyboard);
+  $("view-today").toggleAttribute("data-inline-keyboard",inlineKeyboard);
+  const reserve=(inlineKeyboard?Math.max(0,Math.round(h-v)):0)+"px";
+  if(layout.style.getPropertyValue("--r-inline-covered")!==reserve)layout.style.setProperty("--r-inline-covered",reserve);
 }
-function updateDock(){
-  rDockFrame=0;
-  const vv=window.visualViewport, shell=$("rDiaryCompose"), w=document.documentElement.clientWidth;
-  const h=Math.max(window.innerHeight,document.documentElement.clientHeight), field=document.activeElement;
-  const focused=field===$("rComposeText"), inline=field?.matches(".r-inline input:not([readonly])")&&$("meals").contains(field);
-  if(w!==rDockWidth){rDockWidth=w;rDockMax=Math.max(h,vv?.height||0);rDockInlineRaised=rDockRaised=false;}
-  if(focused||inline||rDockInlineRaised||rDockRaised)rDockMax=Math.max(rDockMax,h,vv?.height||0);else rDockMax=Math.max(h,vv?.height||0);
-  const heightLoss=vv?Math.max(0,rDockMax-vv.height):0;
-  // Don't confuse Safari toolbar height or a pan's offset with the keyboard opening.
-  // Keep the active offset through blur until the viewport actually grows again.
-  if(inline){rDockRaised=false;if(heightLoss>(rDockInlineRaised?24:56))rDockInlineRaised=true;}
-  if(focused){rDockInlineRaised=false;if(heightLoss>(rDockRaised?24:56))rDockRaised=true;}
-  if(heightLoss<=24)rDockInlineRaised=rDockRaised=false;
-  let covered=0;
-  if(vv && (rDockRaised||rDockInlineRaised) && !shell.hidden){
-    // Use the dock's actual fixed containing plane: changing native viewport height may
-    // have already moved it. Using the old full height here applies the move twice.
-    const bottom=parseFloat(getComputedStyle(shell).bottom);
-    const fixedBottom=Number.isFinite(bottom)?shell.getBoundingClientRect().bottom+bottom:h;
-    covered=Math.round(Math.max(0,fixedBottom-vv.offsetTop-vv.height));
-  }
-  const n=covered+"px", root=document.documentElement;
-  if(root.style.getPropertyValue("--r-dock-cut")!==n)root.style.setProperty("--r-dock-cut",n);
-  shell.toggleAttribute("data-dock-keyboard",rDockRaised);
-  shell.toggleAttribute("data-inline-keyboard",rDockInlineRaised);
-  $("view-today").toggleAttribute("data-inline-keyboard",rDockInlineRaised);
-}
-function queueDock(){if(!rDockFrame)rDockFrame=requestAnimationFrame(updateDock);}
-function dispatchDock(mode){
-  const field=$("rComposeText"), text=field.value.trim(), m=composeMeal();
-  if(mode==="send"&&(!text||rDockIme))return;
-  field.blur();openAdd(m,sel);
-  if(text){
-    $("askText").value=text;field.value="";rDockNotes.delete(rDockKey);
-    syncComposeControls();fitText();renderDockAction();
-  }
-  if(mode==="send")send();else $("micBtn").click();
-}
-$("rComposeText").maxLength=4000;
-$("rComposeText").oninput=()=>{
-  const text=$("rComposeText").value;
-  if(text)rDockNotes.set(rDockKey,text);else rDockNotes.delete(rDockKey);
-  for(const [k] of rDockNotes)if(rDockNotes.size>12&&k!==rDockKey)rDockNotes.delete(k);
-  renderDockAction();
-};
-$("rComposeText").addEventListener("compositionstart",()=>rDockIme=true);
-$("rComposeText").addEventListener("compositionend",()=>rDockIme=false);
-$("rComposeText").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing&&!rDockIme){e.preventDefault();dispatchDock("send");}};
-$("rComposeText").addEventListener("focus",queueDock);
-$("rComposeText").addEventListener("blur",queueDock);
-for(const type of ["focusin","focusout"]) document.addEventListener(type,e=>{if(e.target.matches?.(".r-inline input"))queueDock();});
-window.visualViewport?.addEventListener("resize",queueDock);
-window.visualViewport?.addEventListener("scroll",queueDock);
-window.addEventListener("resize",queueDock);
-$("rComposeSend").onclick=()=>dispatchDock("send");
-$("rComposeMic").onclick=()=>dispatchDock("voice");
-function openAdd(m, day=sel){
+function queueInlineViewport(){if(!inlineFrame)inlineFrame=requestAnimationFrame(updateInlineViewport);}
+for(const type of ["focusin","focusout"]) document.addEventListener(type,e=>{if(e.target.matches?.(".r-inline input"))queueInlineViewport();});
+window.visualViewport?.addEventListener("resize",queueInlineViewport);
+window.addEventListener("resize",queueInlineViewport);
+$("rComposeOpen").onclick=()=>openAdd(composeMeal(),sel,true);
+$("rComposeMic").onclick=()=>{openAdd(composeMeal(),sel);$("micBtn").click();};
+function openAdd(m, day=sel, typing=false){
   switchAskContext(day,m || mealByHour());
   $("askEntryContext").textContent = "Запись: " + dayName(askDay);
   renderAskRecents();
-  clearAskViewport(); askTracking=$("rDiaryCompose").hasAttribute("data-dock-keyboard"); setAttach(false);
-  $("askSheet").showModal();
+  clearAskViewport(); setAttach(false);
+  // Lock the diary before the native dialog focus step can scroll an absolute dialog into view.
+  lockBackground();
+  try { $("askSheet").showModal(); } catch(error) { lockPage(); throw error; }
   updateAskViewport(); fitText(); syncComposeControls();
+  // iOS allows showing the keyboard from the same user tap, not a later callback.
+  if(typing) focusTyping();
   $("chat").scrollTop = $("askConversation").childElementCount ? $("chat").scrollHeight : 0;
 }
 function recentEntryProducts(day){
@@ -3093,7 +3058,7 @@ function stopAskWork(){
 const askEditor = el => el?.matches("textarea,input:not([type]),input[type=text],input[type=number],[contenteditable=true]");
 function blurAskEditor(){
   const editor=document.activeElement;
-  if (askEditor(editor) && ($("askSheet").contains(editor) || editor===$("rComposeText"))) editor.blur();
+  if (askEditor(editor) && $("askSheet").contains(editor)) editor.blur();
 }
 function closeAsk(){
   if (!$("askSheet").open) return;
@@ -3218,71 +3183,88 @@ $("askSheet").addEventListener("close",()=>{ if (!$("askSheet").open) { stopAskW
 document.addEventListener("visibilitychange",()=>{ if (document.hidden) suspendAsk(); });
 window.addEventListener("pagehide",suspendAsk);
 document.addEventListener("freeze",suspendAsk);
-// iOS reports the space above the keyboard here, including its own pan of the layout viewport.
+// The app never follows visualViewport offsets or writes geometry during history scroll.
 const askViewport = window.visualViewport;
 const askTouch = matchMedia("(pointer:coarse)");
-let askFrame = 0, askFullHeight = 0, askLayoutWidth = 0, askTracking = false, askGeometry = "", askSize = "", askWidth = 0, askKeyboard = false;
+let askFrame=0, askFullHeight=0, askLayoutWidth=0, askKeyboard=false, askGeometry="";
+let askHistoryTouch=false, askSettleTimer=0;
 function updateAskViewport(){
-  askFrame = 0;
-  const dlg = $("askSheet");
-  if (!dlg.open) return;
-  const layoutH = Math.max(window.innerHeight,document.documentElement.clientHeight);
-  const layoutW = document.documentElement.clientWidth || window.innerWidth;
-  const h = Math.round(askViewport?.height || layoutH), w = Math.round(askViewport?.width || layoutW);
-  const focused = document.activeElement;
-  const editing = askTouch.matches && dlg.contains(focused) && askEditor(focused);
-  if (Math.abs(layoutW-askLayoutWidth)>32 || !askFullHeight) {
-    askLayoutWidth = layoutW; askFullHeight = Math.max(layoutH,h);
+  askFrame=0;
+  const dlg=$("askSheet");
+  if(!dlg.open || askHistoryTouch || askSettleTimer) return;
+  const layoutH=document.documentElement.clientHeight||innerHeight;
+  const layoutW=document.documentElement.clientWidth||innerWidth;
+  if(layoutW!==askLayoutWidth||!askFullHeight){askLayoutWidth=layoutW;askFullHeight=layoutH;}
+  const focus=document.activeElement, editing=askTouch.matches&&dlg.contains(focus)&&askEditor(focus);
+  if(!editing&&!askKeyboard) askFullHeight=Math.max(layoutH,askFullHeight);
+  const visualH=Math.min(layoutH,Math.round(askViewport?.height||layoutH));
+  const loss=editing||askKeyboard?Math.max(0,askFullHeight-visualH):0;
+  askKeyboard=loss>(askKeyboard?24:56);
+  if(!askKeyboard&&!editing) askFullHeight=layoutH;
+  // Newer browsers shrink the layout viewport natively: no scripted height in that case.
+  // Older iOS changes only the visual height; read that size (not offsetTop) on resize.
+  const legacyHeight=askKeyboard&&layoutH-visualH>2?visualH+"px":"";
+  const height=askKeyboard?visualH:layoutH;
+  const compact=askKeyboard&&height<244;
+  const rail=askKeyboard?0:1;
+  const props={"screen-height":legacyHeight,"rail":String(rail),
+    "tool-height":rail?"62px":"0px","tool-gap":rail?"10px":"0px",
+    "extras-limit":Math.min(130,Math.max(26,Math.round(height*.24)))+"px",
+    "input-limit":Math.min(120,Math.max(50,Math.round(height*.23)))+"px"};
+  const geometry=JSON.stringify(props)+compact+askKeyboard;
+  if(geometry===askGeometry) return;
+  askGeometry=geometry;
+  const chat=$("chat"), prior=chat.scrollTop, atBottom=chat.scrollHeight-chat.clientHeight-prior<=2;
+  for(const [k,v] of Object.entries(props)){
+    const name="--ask-"+k;
+    if(v){if(dlg.style.getPropertyValue(name)!==v)dlg.style.setProperty(name,v);}
+    else dlg.style.removeProperty(name);
   }
-  if (editing) askTracking = true;
-  askFullHeight = askTracking ? Math.max(askFullHeight,layoutH,h) : Math.max(layoutH,h);
-  const loss = askTracking ? Math.max(0,askFullHeight-h) : 0;
-  askKeyboard = loss > (askKeyboard ? 24 : 56);
-  if (!editing && !askKeyboard) askTracking = false;
-  const rail = 1-Math.min(1,(askKeyboard?loss:0)/156);
-  const width = Math.min(480,w), centered = (w-width)/2, left = Math.round((askViewport?.offsetLeft || 0)+centered);
-  const landscape = layoutW>layoutH && layoutH<=520;
-  const height = h - (landscape ? 0 : Math.round(h*.08*rail));
-  // Ignore address-bar/read-only pans. When a keyboard is truly up, follow its visual
-  // bottom without allowing a pan to interfere with the message scroll or text fit.
-  const top = Math.round((askKeyboard?(askViewport?.offsetTop || 0):0)+h-height), right = Math.max(0,layoutW-left-width);
-  const compact = askKeyboard && h<244;
-  const props = {"top":top+"px","left":left+"px","right":right+"px","height":height+"px","width":width+"px",
-    "rail":rail.toFixed(3),"tool-height":(rail*62).toFixed(1)+"px","tool-gap":(rail*10).toFixed(1)+"px",
-    "extras-limit":Math.min(130,Math.max(26,Math.round(h*.24)))+"px","input-limit":Math.min(120,Math.max(50,Math.round(h*.23)))+"px"};
-  const geometry = JSON.stringify(props)+compact+askKeyboard;
-  if (geometry===askGeometry) return;
-  askGeometry = geometry;
-  const size=JSON.stringify([height,width,rail,compact,props["input-limit"],props["extras-limit"]]);
-  const resized=size!==askSize, reflow=askWidth!==width, chat=$("chat");
-  const oldTop=resized?chat.scrollTop:0, atBottom=resized&&chat.scrollHeight-chat.clientHeight-oldTop<=2;
-  for (const [k,v] of Object.entries(props)) if(dlg.style.getPropertyValue("--ask-"+k)!==v)dlg.style.setProperty("--ask-"+k,v);
-  dlg.toggleAttribute("data-compact",compact); dlg.toggleAttribute("data-keyboard",askKeyboard);
-  $("askCatalog").hidden = false; $("askKeyboardDown").hidden = !askKeyboard;
-  const tools = $("askTools"), hidden = rail<.82;
-  if(askKeyboard && !tools.hidden) setAttach(false);
-  tools.inert = hidden;
-  if (hidden) tools.setAttribute("aria-hidden","true"); else tools.removeAttribute("aria-hidden");
-  if(resized){askSize=size;chat.scrollTop=atBottom?chat.scrollHeight:oldTop;}
-  if(reflow){askWidth=width;fitText();}
+  dlg.toggleAttribute("data-compact",compact);dlg.toggleAttribute("data-keyboard",askKeyboard);
+  $("askCatalog").hidden=false;$("askKeyboardDown").hidden=!askKeyboard;
+  const tools=$("askTools");
+  if(askKeyboard&&!tools.hidden)setAttach(false);
+  tools.inert=askKeyboard;
+  if(askKeyboard)tools.setAttribute("aria-hidden","true");else tools.removeAttribute("aria-hidden");
+  chat.scrollTop=atBottom?chat.scrollHeight:prior;
 }
 function queueAskViewport(){
-  if ($("askSheet").open && !askFrame) askFrame = requestAnimationFrame(updateAskViewport);
+  if($("askSheet").open&&!askFrame&&!askHistoryTouch&&!askSettleTimer)askFrame=requestAnimationFrame(updateAskViewport);
 }
 function clearAskViewport(){
-  if (askFrame) cancelAnimationFrame(askFrame);
-  if (fitAskFrame) cancelAnimationFrame(fitAskFrame); fitAskFrame=0;
-  askFrame = askFullHeight = askLayoutWidth = askWidth = 0; askTracking = askKeyboard = false; askGeometry = askSize = "";
-  const dlg = $("askSheet");
-  for (let n=dlg.style.length-1;n>=0;n--) { const k=dlg.style.item(n); if (k.startsWith("--ask-")) dlg.style.removeProperty(k); }
-  dlg.removeAttribute("data-compact"); dlg.removeAttribute("data-keyboard"); $("askCatalog").hidden = false; $("askKeyboardDown").hidden = true; $("askTools").inert = false; $("askTools").removeAttribute("aria-hidden");
+  if(askFrame)cancelAnimationFrame(askFrame);
+  if(fitAskFrame)cancelAnimationFrame(fitAskFrame);fitAskFrame=0;
+  clearTimeout(askSettleTimer);askSettleTimer=0;askHistoryTouch=false;
+  askFrame=askFullHeight=askLayoutWidth=0;askKeyboard=false;askGeometry="";
+  const dlg=$("askSheet");
+  for(let n=dlg.style.length-1;n>=0;n--){const k=dlg.style.item(n);if(k.startsWith("--ask-"))dlg.style.removeProperty(k);}
+  dlg.removeAttribute("data-compact");dlg.removeAttribute("data-keyboard");$("askCatalog").hidden=false;$("askKeyboardDown").hidden=true;$("askTools").inert=false;$("askTools").removeAttribute("aria-hidden");
 }
+$("chat").addEventListener("touchstart",()=>{
+  if(!askKeyboard)return;
+  askHistoryTouch=true;
+  if(askFrame)cancelAnimationFrame(askFrame);askFrame=0;
+  clearTimeout(askSettleTimer);askSettleTimer=0;
+},{passive:true});
+function finishAskHistoryTouch(e){
+  if(!askHistoryTouch||(e.type==="touchend"&&e.touches?.length))return;
+  askHistoryTouch=false;
+  // Some releases emit one more pseudo-resize at touchend. Commit only the settled size.
+  askSettleTimer=setTimeout(()=>{askSettleTimer=0;queueAskViewport();},96);
+}
+$("chat").addEventListener("touchend",finishAskHistoryTouch,{passive:true});
+$("chat").addEventListener("touchcancel",finishAskHistoryTouch,{passive:true});
 const focusTyping = () => { $("askText").focus({preventScroll:true}); queueAskViewport(); };
 $("askText").addEventListener("compositionstart",()=>{ composing=true; });
 $("askText").addEventListener("compositionend",()=>{ composing=false; });
+$("askText").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!composing&&e.keyCode!==229){
+    e.preventDefault();
+    if(!$("sendBtn").hidden&&!$("sendBtn").disabled)send();
+  }
+});
 $("askKeyboardDown").onclick = () => { const field=document.activeElement; if ($("askSheet").contains(field)) field.blur(); queueAskViewport(); };
 askViewport?.addEventListener("resize",queueAskViewport);
-askViewport?.addEventListener("scroll",queueAskViewport);
 window.addEventListener("resize",queueAskViewport);
 $("askSheet").addEventListener("focusin",queueAskViewport);
 $("askSheet").addEventListener("focusout",queueAskViewport);
@@ -3334,11 +3316,15 @@ function swipeClose(dlg){
 document.querySelectorAll("dialog").forEach(d => { if (d.id !== "camDlg") swipeClose(d); });
 // the page behind an open sheet stays where it is
 let lockY = null;
+function lockBackground(){
+  if(lockY!==null)return;
+  lockY=scrollY;document.body.style.top=-lockY+"px";document.body.classList.add("locked");
+}
 function lockPage(){
   const open = !!document.querySelector("dialog[open]"), b = document.body;
   // while a sheet is open the whole page background takes the sheet colour: a gap under the sheet then looks like part of it
   document.documentElement.classList.toggle("sheet", open);
-  if (open && lockY === null) { lockY = scrollY; b.style.top = -lockY+"px"; b.classList.add("locked"); }
+  if (open) lockBackground();
   else if (!open && lockY !== null) { b.classList.remove("locked"); b.style.top = ""; scrollTo(0, lockY); lockY = null; }
 }
 const lockWatch = new MutationObserver(lockPage);

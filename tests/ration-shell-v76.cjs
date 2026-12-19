@@ -187,13 +187,14 @@ async function keyboard(){
   await p.evaluate(()=>document.activeElement.blur());await p.evaluate(()=>vv(844));
   await p.waitForFunction(()=>!document.querySelector("#view-today").hasAttribute("data-inline-keyboard"));
   await tap(p,"#rSaveDiary");assert.equal((await same(p)).at(-1).g,45);
-  await p.locator("#rComposeText").fill("150 г риса");
-  await p.evaluate(()=>vv(530,36));await p.waitForFunction(()=>document.querySelector("#rDiaryCompose").hasAttribute("data-dock-keyboard"));
-  assert.equal(await p.locator("#rDiaryCompose").evaluate(e=>getComputedStyle(e).visibility),"visible");
-  const b=await p.locator("#rDiaryCompose").boundingBox();assert.ok(b.y+b.height<=566);
-  await p.evaluate(()=>vv(844));await p.getByRole("button",{name:"Отправить ассистенту",exact:true}).tap();await waitOpen(p,"#askSheet");
+  await tap(p,"#rComposeOpen");await waitOpen(p,"#askSheet");
+  await p.locator("#askText").fill("150 г риса");
+  await p.evaluate(()=>vv(530,36));await p.waitForFunction(()=>document.querySelector("#askSheet").hasAttribute("data-keyboard"));
+  assert.equal(await p.locator("#rDiaryCompose").evaluate(e=>getComputedStyle(e).visibility),"hidden");
+  const b=await p.locator("#askText").boundingBox();assert.ok(b.y+b.height<=530);
+  await tap(p,"#sendBtn");await p.evaluate(()=>vv(844));
   await noGreen(p,"#askMeals button[aria-pressed=true],#askManualQuick");
-  assert.deepEqual(p.errors,[]);console.log("PASS inline iOS-like visual viewport shifts, no composer overlap, pending draft intact, ordinary composer still tracks its own keyboard");
+  assert.deepEqual(p.errors,[]);console.log("PASS inline iOS-like visual viewport shifts, no composer overlap, pending draft intact, single chat composer fits its own keyboard");
  }finally{await c.close();}
 }
 async function exactDecimalAndLeave(){

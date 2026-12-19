@@ -160,8 +160,9 @@ async function explicitMemory(){
  try{
   const memo="Обычный творог для теста: 5%.";
   await p.evaluate(memo=>{GeminiAI.json=async()=>({reply:"Можно добавить заметку.",actions:[{type:"remember",note:memo},{type:"remember",note:memo}]});},memo);
-  await p.locator("#rComposeText").fill("Предложи короткое правило для моих завтраков");
-  await tap(p,"#rComposeSend");
+  await tap(p,"#rComposeOpen");
+  await p.locator("#askText").fill("Предложи короткое правило для моих завтраков");
+  await tap(p,"#sendBtn");
   const cards=p.getByRole("group",{name:"Предложение для памяти"});
   await cards.getByText(memo,{exact:true}).waitFor();assert.equal(await cards.count(),1);
   assert.deepEqual((await diary(p)).memory?.list||[],[]);
