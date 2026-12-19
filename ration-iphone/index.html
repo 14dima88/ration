@@ -749,7 +749,7 @@ body:has(#view-today:not([hidden])),body:has(#view-today:not([hidden])) #topbar{
 #view-today .day:disabled b{color:var(--fl-muted)}
 #view-today .day:disabled{opacity:.66}
 #view-today .day[aria-pressed="true"]{background:var(--fl-picked);color:var(--fl-picked-text)}
-#view-today .day[aria-pressed="true"] b,#view-today .day[aria-pressed="true"]>span{color:inherit}
+#view-today .day[aria-pressed="true"] b,#view-today .day[aria-pressed="true"]>span{color:inherit;background:transparent;border:0}
 #view-today .day[aria-current="date"] span{text-decoration:none}
 .foodlog-goals{display:grid;gap:6px;min-width:0}
 .foodlog-goal-head{display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 12px}
@@ -782,7 +782,7 @@ body:has(#view-today:not([hidden])),body:has(#view-today:not([hidden])) #topbar{
 #view-today #meals{gap:9px}
 #view-today #meals .meal{border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
 #view-today #meals .mealhead{min-height:49px;align-items:center;border:0;background:transparent}
-#view-today #meals .mealtoggle{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:49px;width:100%;padding:0 56px 0 12px;background:none;color:var(--fl-main);border-radius:12px;text-align:left}
+#view-today #meals .mealtoggle{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-height:49px;width:100%;padding:0 56px 0 12px;background:none;color:var(--fl-main);border-radius:12px;text-align:left}
 #view-today #meals .mealtoggle .chev{width:9px;height:9px;color:var(--fl-action);border-color:currentColor;opacity:1;transform:rotate(45deg);margin-right:7px}
 #view-today #meals .mealtoggle[aria-expanded="true"] .chev{transform:rotate(225deg)}
 #view-today #meals .meal-add{top:2px;right:4px;width:44px;height:44px;min-height:44px;background:transparent;color:var(--fl-action);box-shadow:none;border-radius:50%}
