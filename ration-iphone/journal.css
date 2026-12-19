@@ -288,3 +288,5 @@ body:has(#view-today:not([hidden])) main{padding-bottom:calc(clamp(132px,32vh,27
 
 
 .r-inline-result .r-icon-button[data-staged]{color:var(--r-c);opacity:1}
+
+.r-source-badge{align-self:flex-start;width:max-content;max-width:100%;margin:0;padding:3px 8px;border-radius:var(--r-pill);background:var(--r-meal-active);color:var(--r-active-ink);font-size:11px;font-weight:650}

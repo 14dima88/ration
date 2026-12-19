@@ -1,0 +1,166 @@
+/* Night sky and original layered glass surfaces. Pure CSS, no borrowed assets. */
+:root{
+  --nl-stars:radial-gradient(circle at 5% 14px,rgba(197,191,255,0.21) 0.4px,transparent 0.98px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 12% 77px,rgba(168,204,245,0.34) 0.5px,transparent 1.08px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 20% 107px,rgba(185,228,237,0.38) 0.65px,transparent 1.23px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 28% 50px,rgba(197,191,255,0.27) 0.44px,transparent 1.02px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 32% 134px,rgba(168,204,245,0.33) 0.8px,transparent 1.38px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 37% 93px,rgba(185,228,237,0.3) 0.45px,transparent 1.03px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 43% 26px,rgba(197,191,255,0.34) 0.6px,transparent 1.18px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 49% 111px,rgba(168,204,245,0.27) 0.43px,transparent 1.01px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 53% 67px,rgba(185,228,237,0.24) 0.5px,transparent 1.08px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 59% 152px,rgba(197,191,255,0.38) 0.68px,transparent 1.26px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 64% 39px,rgba(168,204,245,0.25) 0.45px,transparent 1.03px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 70% 55px,rgba(185,228,237,0.39) 0.75px,transparent 1.33px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 73% 123px,rgba(197,191,255,0.27) 0.53px,transparent 1.11px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 77% 91px,rgba(168,204,245,0.31) 0.38px,transparent 0.96px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 83% 161px,rgba(185,228,237,0.26) 0.45px,transparent 1.03px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 89% 117px,rgba(197,191,255,0.38) 0.75px,transparent 1.33px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 93% 65px,rgba(168,204,245,0.26) 0.4px,transparent 0.98px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 96% 154px,rgba(185,228,237,0.32) 0.5px,transparent 1.08px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 7% 188px,rgba(197,191,255,0.31) 0.55px,transparent 1.13px) center top / min(100%,520px) var(--nl-star-height) no-repeat,
+    radial-gradient(circle at 15% 153px,rgba(168,204,245,0.25) 0.42px,transparent 1.00px) center top / min(100%,520px) var(--nl-star-height) no-repeat;
+  --nl-star-height:224px;
+  --nl-night:#0a0a0c;
+  --nl-sky:radial-gradient(ellipse min(370px,95vw) 214px at 11% 127px,rgba(43,41,97,.27),transparent 91%),
+    radial-gradient(ellipse min(355px,89vw) 211px at 93% 142px,rgba(14,79,89,.205),transparent 91%),
+    linear-gradient(180deg,#0b0c11 0,#0e111c 120px,#0b0d13 252px,var(--nl-night) 325px);
+  --nl-profile-sky:radial-gradient(ellipse min(390px,99vw) 200px at 7% 144px,rgba(53,45,103,.26),transparent 90%),
+    radial-gradient(ellipse min(370px,96vw) 230px at 92% 136px,rgba(18,97,103,.25),transparent 93%),
+    linear-gradient(180deg,#0b0c11 0,#0c131c 144px,var(--nl-night) 325px);
+  --nl-glass:rgba(38,42,51,.49);
+  --nl-dock:rgba(29,31,37,.58);
+  --nl-pane:rgba(25,26,32,.72);
+  --nl-glint:rgba(239,245,255,.115);
+  --nl-reflect:rgba(197,218,250,.075);
+  --nl-rim:rgba(217,230,255,.16);
+  --nl-shadow:rgba(0,0,0,.26);
+  --nl-halo:rgba(255,176,68,.22);
+  --nl-warm-rim:rgba(255,192,87,.66);
+  --nl-warm-glint:rgba(255,249,224,.46);
+  --nl-warm-fill:rgba(255,184,66,.94);
+  --nl-warm-bottom:#ed981c;
+  --nl-panel:linear-gradient(155deg,rgba(38,41,48,.67) 0%,rgba(26,27,30,.86) 54%,rgba(22,22,25,.90) 100%);
+  --nl-goal:linear-gradient(155deg,rgba(36,40,49,.55) 0%,rgba(24,25,30,.66) 52%,rgba(10,11,14,.72) 100%);
+  --nl-section-rim:rgba(234,242,255,.10);
+  --nl-mast:rgba(10,11,15,.73);
+  --nl-active:linear-gradient(145deg,rgba(70,54,23,.66),rgba(47,39,23,.60));
+  --nl-drawer-shade:rgba(7,8,12,.48);
+}
+:root[data-theme=light]{
+  --r-kcal:#96500a;--nl-stars:linear-gradient(transparent,transparent) center top / 0 0 no-repeat;--nl-night:#f5f6fa;
+  --nl-sky:radial-gradient(ellipse 75% 310px at 2% 55px,#e6e2fcaa,transparent),
+    radial-gradient(ellipse 75% 300px at 97% 98px,#d2eee9a0,transparent),linear-gradient(180deg,#fbfcff,#f3f5fa 325px);
+  --nl-profile-sky:var(--nl-sky);--nl-glass:#ffffff83;--nl-dock:#f9fbffc9;--nl-pane:#f8f9fdeb;--nl-glint:#ffffffcf;
+  --nl-reflect:#ffffff4d;--nl-rim:#717b983e;--nl-shadow:#232a441e;--nl-halo:#c579171e;--nl-warm-rim:#a8690b80;
+  --nl-warm-glint:#ffffffaf;--nl-warm-fill:#f4ae3b;--nl-warm-bottom:#e98c18;
+  --nl-panel:linear-gradient(155deg,#ffffffed,#fcfcfee0 54%,#f0f2f8f5);
+  --nl-goal:linear-gradient(155deg,#ffffffdd,#f3f5fac7);
+  --nl-section-rim:#68759336;--nl-mast:#f7f8fde0;--nl-active:linear-gradient(145deg,#fff1d2,#f8e6c6d9);
+  --nl-drawer-shade:#19203755;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme=dark]){
+    --r-kcal:#96500a;--nl-stars:linear-gradient(transparent,transparent) center top / 0 0 no-repeat;--nl-night:#f5f6fa;
+    --nl-sky:radial-gradient(ellipse 75% 310px at 2% 55px,#e6e2fcaa,transparent),
+      radial-gradient(ellipse 75% 300px at 97% 98px,#d2eee9a0,transparent),linear-gradient(180deg,#fbfcff,#f3f5fa 325px);
+    --nl-profile-sky:var(--nl-sky);--nl-glass:#ffffff83;--nl-dock:#f9fbffc9;--nl-pane:#f8f9fdeb;--nl-glint:#ffffffcf;
+    --nl-reflect:#ffffff4d;--nl-rim:#717b983e;--nl-shadow:#232a441e;--nl-halo:#c579171e;--nl-warm-rim:#a8690b80;
+    --nl-warm-glint:#ffffffaf;--nl-warm-fill:#f4ae3b;--nl-warm-bottom:#e98c18;
+    --nl-panel:linear-gradient(155deg,#ffffffed,#fcfcfee0 54%,#f0f2f8f5);
+    --nl-goal:linear-gradient(155deg,#ffffffdd,#f3f5fac7);
+    --nl-section-rim:#68759336;--nl-mast:#f7f8fde0;--nl-active:linear-gradient(145deg,#fff1d2,#f8e6c6d9);
+    --nl-drawer-shade:#19203755;
+  }
+}
+body:has(#view-today:not([hidden])){
+  background:var(--nl-stars),var(--nl-sky);
+}
+body{background-color:var(--nl-night)}
+.r-mast,.r-drawer-top,.r-settings-top{
+  background:linear-gradient(180deg,var(--nl-mast),transparent);
+}
+.r-top-btn,.r-compose-icon,#askSheet :is(#rAttach,#askClose,#askTools button){
+  background:radial-gradient(ellipse 82% 55% at 29% -1%,var(--nl-glint),transparent 95%),
+    linear-gradient(160deg,var(--nl-reflect),transparent 54%),var(--nl-glass);
+  border:1px solid var(--nl-rim);
+  box-shadow:inset 0 1px 0 var(--nl-glint),inset 0 -2px 6px var(--nl-shadow),0 3px 12px var(--nl-shadow);
+}
+.r-top-btn{border-radius:39%}
+#view-today .r-date-button{
+  background:linear-gradient(155deg,var(--nl-glint),transparent 63%),var(--nl-glass);
+  border:1px solid var(--nl-rim);
+  box-shadow:inset 0 1px 0 var(--nl-glint),0 2px 7px var(--nl-shadow);
+}
+.r-compose-prompt,#askSheet #askText{
+  background:radial-gradient(ellipse 70% 55% at 15% 0%,var(--nl-reflect),transparent 95%),var(--nl-dock);
+  border-color:var(--nl-warm-rim);
+  box-shadow:inset 0 1px 0 var(--nl-glint),inset 0 -2px 7px var(--nl-shadow),0 3px 14px var(--nl-shadow),0 0 11px var(--nl-halo);
+}
+.r-compose-icon.r-compose-hot,#askSheet :is(#sendBtn,#micBtn:not([aria-pressed=true])){
+  background:radial-gradient(ellipse 82% 55% at 27% -5%,var(--nl-warm-glint),transparent 87%),
+    linear-gradient(155deg,var(--nl-warm-fill),var(--nl-warm-bottom));
+  border:1px solid var(--nl-warm-rim);color:var(--r-on-hot);
+  box-shadow:inset 0 1px 0 var(--nl-warm-glint),inset 0 -3px 7px #50230023,0 3px 11px var(--nl-shadow),0 0 12px var(--nl-halo);
+}
+#rDiaryCompose::before{
+  background:linear-gradient(180deg,transparent 0%,var(--nl-mast) 78%,var(--nl-night));
+}
+#view-today .food-goal-card,#view-today .food-goal-card[data-nutrient=kcal]{
+  background:var(--nl-goal);box-shadow:inset 0 1px 0 var(--nl-section-rim);
+}
+#view-today #meals .meal,.r-wellness-card,#set-menu>.r-profile-card,#set-menu .r-profile-group{
+  background:var(--nl-panel);
+  border-color:var(--nl-section-rim);
+  box-shadow:inset 0 1px 0 var(--nl-section-rim),0 5px 16px var(--nl-shadow);
+}
+#view-today #meals .meal[data-expanded] .mealhead,.r-wellness-card[data-expanded] .r-wellness-toggle{
+  background:var(--nl-active);
+}
+#view-today #meals .mealitems{
+  background:transparent;
+}
+.r-meal-icon,.r-meal-arrow,
+.r-profile-row>.r-icon:first-child,.r-quick button::before,.r-inline-result .r-icon-button{
+  background:radial-gradient(ellipse 75% 55% at 23% 0%,var(--nl-glint),transparent 90%),var(--nl-glass);
+  box-shadow:inset 0 1px 0 var(--nl-section-rim),inset 0 -2px 5px var(--nl-shadow),0 2px 7px var(--nl-shadow);
+}
+[data-expanded] .r-meal-arrow,.r-quick [data-item=goal]::before{
+  background:radial-gradient(ellipse 75% 55% at 23% 0%,var(--nl-halo),transparent 90%),var(--nl-active);
+}
+.r-meal-actions button,#view-today .r-inline-field input,.r-wellness-pane button{
+  background:var(--nl-dock);box-shadow:inset 0 1px 0 var(--nl-section-rim);
+}
+#journalDrawer .r-drawer-links{
+  background:linear-gradient(146deg,var(--nl-reflect),transparent 34%),var(--nl-pane);
+  box-shadow:inset 1px 1px 0 var(--nl-section-rim),-10px 12px 32px var(--nl-shadow);
+}
+#journalDrawer .r-drawer-links button[aria-current=page]{
+  background:linear-gradient(160deg,var(--nl-glint),transparent 86%),var(--nl-glass);
+  box-shadow:inset 0 1px 0 var(--nl-section-rim);
+}
+#journalDrawer::backdrop{background:var(--nl-drawer-shade)}
+#setDlg[open]{
+  background:var(--nl-stars),var(--nl-profile-sky);
+}
+#askSheet[open]{
+  background:var(--nl-profile-sky) center top / 100% 345px no-repeat,var(--nl-night);
+}
+#askSheet .msg,#askSheet .draft{background:var(--nl-panel);box-shadow:inset 0 1px 0 var(--nl-section-rim)}
+#askSheet .msg.me{background:var(--nl-active)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .r-top-btn,.r-compose-icon,.r-compose-prompt,#askSheet :is(#rAttach,#askText){
+    -webkit-backdrop-filter:blur(9px) saturate(135%);
+    backdrop-filter:blur(9px) saturate(135%);
+  }
+  #journalDrawer .r-drawer-links{
+    -webkit-backdrop-filter:blur(13px) saturate(122%);
+    backdrop-filter:blur(13px) saturate(122%);
+  }
+}
+:where(.r-top-btn,.r-compose-icon,.r-compose-prompt,.r-date-button,.r-inline-result .r-icon-button,#askSheet #askText):focus-visible{
+  outline:2px solid var(--r-kcal);outline-offset:2px
+}
+@media(prefers-contrast:more){
+  :root{--nl-glass:var(--r-card);--nl-dock:var(--r-card);--nl-pane:var(--r-drawer);--nl-rim:var(--r-field-edge)}
+}
