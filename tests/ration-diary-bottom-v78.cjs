@@ -34,7 +34,8 @@ const rectAtEnd = p => p.evaluate(async()=>{
     padding:parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom),
     keyboard:dock.hasAttribute("data-dock-keyboard"), dockShown:getComputedStyle(dock).visibility==="visible",
     visibleEnd:vv.offsetTop+vv.height, scrollY:window.scrollY, maxScroll:scroll.scrollHeight-scroll.clientHeight,
-    h:innerHeight,w:innerWidth,screenWidth:scroll.scrollWidth };
+    h:innerHeight,w:innerWidth,screenWidth:scroll.scrollWidth,
+    keyboardGap:parseFloat(getComputedStyle(dock).getPropertyValue("--r-keyboard-gap")) };
 });
 let browser, origin;
 async function setup({w,h,theme,standalone=false,version="new"}){
@@ -114,7 +115,7 @@ async function keyboardCase(){
       const open=await rectAtEnd(p);
       assert.ok(open.keyboard && open.dockShown && open.hit,JSON.stringify(open));
       near(open.gap,standard.gap,open);
-      near(open.visibleEnd-open.dockBottom,6,open);
+      near(open.visibleEnd-open.dockBottom,open.keyboardGap,open);
       near(open.scrollY,open.maxScroll,open);
     }
     await dockInput.evaluate(e=>e.blur());
