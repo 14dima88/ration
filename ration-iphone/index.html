@@ -2904,6 +2904,7 @@ if(window.RationRecipes){
   RationRecipes.install({
     products,read:()=>Array.isArray(store.recipes?.list)?store.recipes.list:[],
     save:list=>commitRecipeDocument("recipes",{list}),
+    notify:message=>{show("today");toast(message);},
     add:({day,meal,entry})=>{
       if(!okDate(day)||!okMeal(meal)||!entry||!num(entry.g))return false;
       const ok=commitRecipeDocument("d-"+day,{items:[...items(day),{...entry,id:newId(),meal}]});
