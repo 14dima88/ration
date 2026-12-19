@@ -1358,8 +1358,11 @@ function updateDock(){
   const keyHeight=vv?Math.max(0,rDockMax-vv.height):0;
   if(focused||keyHeight<=20)rDockInlineRaised=false;
   else if(inline)rDockInlineRaised=true;
-  const covered=focused?dockCovered:0;
-  shell.style.setProperty("--r-dock-cut",covered+"px");shell.toggleAttribute("data-dock-keyboard",covered>20);
+  const dockKeyboard=focused&&dockCovered>20;
+  // Share the occluded viewport strip between the fixed dock and the diary's scroll reserve.
+  const covered=dockKeyboard||rDockInlineRaised?dockCovered:0;
+  document.documentElement.style.setProperty("--r-dock-cut",covered+"px");
+  shell.toggleAttribute("data-dock-keyboard",dockKeyboard);
   shell.toggleAttribute("data-inline-keyboard",rDockInlineRaised);
   $("view-today").toggleAttribute("data-inline-keyboard",rDockInlineRaised);
 }
