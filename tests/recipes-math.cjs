@@ -1,0 +1,13 @@
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict"),path=require("node:path");
+const context={window:{}};vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,"../ration-iphone/recipes.js"),"utf8"),context);
+const {calculate,portion}=context.window.RationRecipes;
+const rice={name:"Рис",g:100,kcal:350,p:7,f:1,c:78},oil={name:"Масло",g:"10,0",kcal:880,p:0,f:100,c:0};
+const cooked={name:"Плов",mode:"cooked",cookedG:250,ingredients:[rice,oil]};
+assert.equal(calculate(cooked).per100.kcal,175.2);assert.equal(calculate(cooked).total.kcal,438);
+assert.equal(calculate({...cooked,mode:"raw"}).yieldG,110);
+assert.equal(calculate({...cooked,mode:"raw"}).total.kcal,438);
+assert.deepEqual(JSON.parse(JSON.stringify(portion(cooked,125))),{name:"Плов",g:125,kcal:219,p:3.5,f:5.5,c:39});
+for(const g of ["",0,-1,"12g",Infinity,2e5,null,{},NaN,"1e2"])assert.throws(()=>portion(cooked,g));
+for(const invalid of [{...cooked,ingredients:[]},{...cooked,ingredients:[{...rice,kcal:null}]},{...cooked,ingredients:[{...oil,f:101}]},{...cooked,cookedG:0},{...cooked,cookedG:1},{...cooked,mode:"unknown"},{...cooked,ingredients:[{...oil,name:" "}]},{...cooked,ingredients:new Array(101).fill(rice)}])assert.throws(()=>calculate(invalid));
+const water={mode:"raw",ingredients:[{name:"Вода",g:300,kcal:0,p:0,f:0,c:0}]};assert.equal(calculate(water).per100.kcal,0);
+console.log("PASS: cooked and raw yield, fractions/comma, portion rounding, manual zeroes, 18 invalid cases.");
