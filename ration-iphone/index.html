@@ -871,38 +871,30 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
 </style>
 <link rel="stylesheet" href="recipes.css">
 <link rel="stylesheet" href="wellness.css">
+<link rel="stylesheet" href="journal.css">
 </head>
 <body>
 <script>document.addEventListener("gesturestart", e => e.preventDefault());</script>
 <div id="topbar" aria-hidden="true"></div>
+<header class="r-mast" aria-label="Рацион">
+  <button type="button" class="r-top-btn" id="rBack" hidden aria-label="Назад к дневнику"><span class="r-icon" data-r74-icon="left" aria-hidden="true"></span></button><button type="button" class="r-top-btn" id="rHome" aria-label="Рацион: дневник"><span class="r-icon" data-r74-icon="brand" aria-hidden="true"></span></button><button type="button" class="r-top-btn" id="navGear" aria-label="Открыть профиль"><span class="r-icon" data-r74-icon="settings" aria-hidden="true"></span></button><span class="r-mast-spacer"></span><button type="button" class="r-top-btn" id="rMenu" aria-haspopup="dialog" aria-controls="journalDrawer" aria-label="Открыть меню"><span class="r-icon" data-r74-icon="menu" aria-hidden="true"></span></button>
+</header>
 <main>
   <div class="banner" id="banner" role="status" hidden></div>
 
   <div class="view" id="view-today">
-    <div class="diary-top">
-      <div class="diary-brandline">
-        <div class="foodlog-heading"><h1>Дневник</h1>
-          <div class="foodlog-dayline">
-            <div class="foodlog-date"><span id="dateLabel"></span><span id="dateDetail"></span></div>
-            <button id="prev" class="foodlog-daystep" aria-label="Предыдущий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
-            <button id="next" class="foodlog-daystep" aria-label="Следующий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-          </div>
-        </div>
-        <div class="diary-top-actions" role="group" aria-label="Быстрые действия">
-          <button class="round diary-top-action" id="diarySearch" aria-label="Поиск продуктов"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg></button>
-          <button class="round diary-top-action" id="diaryHistory" aria-label="Открыть историю питания"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 4v4m8-4v4M4 10h16m-11 5h.01m3 0h.01m3 0h.01"/></svg></button>
-          <button class="round diary-top-action" id="navGear" aria-label="Настройки и профиль"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01m7 0h.01m7 0h.01" stroke-width="3.1"/></svg></button>
-        </div>
-        <button class="avatar" id="setBtn" hidden aria-label="Настройки"></button>
-      </div>
-      <div class="week" id="week" role="group" aria-label="Ближайшие дни"></div>
+    <h1 class="diary-calorie-sr">Дневник питания</h1>
+    <div id="rPendingNotice" hidden><button type="button" id="rPendingJump"><strong>Есть несохранённые записи</strong><small id="rPendingAmount"></small></button></div>
+    <div class="r-calendar">
+      <div class="week" id="week" role="group" aria-label="Неделя"></div>
+      <button type="button" class="r-date-button" id="rSaveDiary" aria-label="Сохранить записи выбранной даты" disabled><span class="r-icon" data-r74-icon="check" aria-hidden="true"></span></button>
     </div>
-    <section class="foodlog-goals" aria-labelledby="dailyGoalTitle">
-      <header class="foodlog-goal-head"><h2 id="dailyGoalTitle">Цели</h2><button id="editDailyGoals" aria-label="Изменить дневные цели">Изменить</button></header>
+    <section class="foodlog-goals" aria-label="Дневные цели">
       <div class="foodlog-goal-grid" id="dailyGoals"></div>
     </section>
+    <div id="rQuick" class="r-quick" role="group" aria-label="Данные питания"></div>
     <div id="meals" aria-label="Приёмы пищи"></div>
-    <div class="wellness-launch" id="diaryWellness" role="group" aria-label="Журнал и замеры" hidden><button type="button" data-open-wellness="water">Вода</button><button type="button" data-open-wellness="measure">Замеры</button><button type="button" data-open-wellness="workout">Тренировки</button><button type="button" data-open-wellness="stats">Статистика</button></div>
+    <div id="diaryWellness" role="group" aria-label="Дополнительный журнал" hidden></div>
     <div class="streak small" id="streak" hidden></div>
   </div>
 
@@ -932,41 +924,55 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
   </div>
 </main>
 
-<nav class="diary-nav" aria-label="Разделы"><div>
-  <button data-view="catalog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.6"/><path d="m15 15 4.4 4.4"/></svg>Каталог</button>
-  <button id="diaryProfile" aria-label="Профиль"><svg class="solid-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4a1.5 1.5 0 0 1 1.5-1.5h15A1.5 1.5 0 0 1 21 4v7.5h-2v-7H5v12h6.5v2h-7A1.5 1.5 0 0 1 3 17z"/><path d="m5 11 3.1-.1 1.8-3.4 2.4 5.2 1.7-2.7h5v1.7h-3.8l-3.1 4.8-2.3-5.3-1 1.5H5z"/><path d="M15.9 13.5c1.05 0 1.8.65 2.1 1.25.32-.6 1.05-1.25 2.1-1.25 1.38 0 2.4 1.08 2.4 2.39 0 2.15-2.37 3.74-4.5 5.03-2.13-1.29-4.5-2.88-4.5-5.03 0-1.31 1.02-2.39 2.4-2.39z"/></svg>Профиль</button>
-  <button data-view="today" aria-current="page"><svg class="solid-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 2.25c.46 0 .83.37.83.83v4.17h1.04V3.08a.83.83 0 1 1 1.66 0v4.17h1.05V3.08a.83.83 0 1 1 1.66 0v5.39c0 1.28-.78 2.43-1.99 2.93l-.35.15-.17 9.18a1.17 1.17 0 1 1-2.34 0l-.17-9.18-.35-.15A3.17 3.17 0 0 1 4.4 8.47V3.08c0-.46.35-.83.8-.83Z"/><path d="M17.9 2c.83 0 1.58.65 1.58 1.47v17.40a1.16 1.16 0 0 1-2.32 0v-7.03h-2.74v-4.6C14.42 5.78 16.27 2 17.9 2Z"/></svg>Дневник</button>
-  <button data-view="history"><svg class="solid-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4.3" height="9" rx="1"/><rect x="9.85" y="3" width="4.3" height="18" rx="1"/><rect x="16.7" y="8.5" width="4.3" height="12.5" rx="1"/></svg>Отчёты</button>
-  <button id="goalBtn" hidden aria-hidden="true"></button>
-</div></nav>
+<dialog id="journalDrawer" aria-labelledby="rMenuTitle"><div>
+  <div class="r-drawer-top"><h2 class="diary-calorie-sr" id="rMenuTitle">Меню «Рацион»</h2><button class="r-top-btn r-menu-brand" type="button" id="rMenuHome" aria-label="Рацион: обратно в дневник"><span class="r-icon" data-r74-icon="brand" aria-hidden="true"></span></button><button class="r-top-btn" type="button" id="rMenuProfile" aria-label="Открыть профиль из меню"><span class="r-icon" data-r74-icon="settings" aria-hidden="true"></span></button><span class="r-mast-spacer"></span><button type="button" class="r-top-btn" id="rMenuClose" aria-label="Закрыть меню"><span class="r-icon" data-r74-icon="close" aria-hidden="true"></span></button></div>
+  <nav class="r-drawer-links" aria-label="Разделы">
+   <button type="button" id="rTheme"><span class="r-icon" data-r74-icon="theme" aria-hidden="true"></span><span>Тема</span><small id="rThemeLabel"></small></button>
+   <h3>Дневник</h3>
+   <button type="button" id="rDiary" data-view="today" aria-current="page"><span class="r-icon" data-r74-icon="bookmark" aria-hidden="true"></span><span>Питание</span></button>
+   <button type="button" id="rStats"><span class="r-icon" data-r74-icon="stats" aria-hidden="true"></span><span>Статистика</span></button>
+   <button type="button" id="diaryHistory" data-view="history"><span class="r-icon" data-r74-icon="history" aria-hidden="true"></span><span>История и копии</span></button>
+   <h3>Каталог</h3>
+   <button type="button" id="diarySearch" data-view="catalog"><span class="r-icon" data-r74-icon="box" aria-hidden="true"></span><span>Продукты</span></button>
+   <button type="button" id="rRecipes"><span class="r-icon" data-r74-icon="list" aria-hidden="true"></span><span>Мои рецепты</span></button>
+   <h3>Моё</h3>
+   <button type="button" id="rMenuWater"><span class="r-icon" data-r74-icon="water" aria-hidden="true"></span><span>Вода</span></button>
+   <button type="button" id="rMenuMeasure"><span class="r-icon" data-r74-icon="measure" aria-hidden="true"></span><span>Замеры</span></button>
+   <button type="button" id="rMenuTraining"><span class="r-icon" data-r74-icon="workout" aria-hidden="true"></span><span>Тренировки</span></button>
+   <button type="button" id="diaryProfile"><span class="r-icon" data-r74-icon="person" aria-hidden="true"></span><span>Профиль</span></button>
+   <button type="button" id="rDrawerGoals"><span class="r-icon" data-r74-icon="target" aria-hidden="true"></span><span>Дневные цели</span></button>
+  </nav>
+</div></dialog>
+<dialog id="rLeaveDlg" aria-labelledby="rLeaveHeading"><div>
+  <h2 id="rLeaveHeading">Сохранить черновики?</h2>
+  <p>В дневнике есть несохранённые продукты. Можно записать их, удалить черновики или вернуться к редактированию.</p>
+  <p role="status" id="rLeaveStatus" class="small"></p>
+  <button type="button" class="primary" id="rLeaveSave">Сохранить и продолжить</button>
+  <button type="button" id="rLeaveDiscard">Удалить только черновики</button>
+  <button type="button" id="rLeaveCancel">Вернуться к дневнику</button>
+</div></dialog>
+<dialog id="rDateDlg" aria-labelledby="rDateTitle"><div>
+  <div class="row"><h2 id="rDateTitle">Дата дневника</h2><button type="button" class="r-icon-button fit" id="rDateClose" aria-label="Закрыть календарь"><span class="r-icon" data-r74-icon="close" aria-hidden="true"></span></button></div>
+  <div class="r-date-steps">
+    <button type="button" class="r-icon-button" id="prev" aria-label="Предыдущий день"><span class="r-icon" data-r74-icon="left" aria-hidden="true"></span></button>
+    <strong><span id="dateLabel"></span><span id="dateDetail"></span></strong>
+    <button type="button" class="r-icon-button" id="next" aria-label="Следующий день"><span class="r-icon" data-r74-icon="right" aria-hidden="true"></span></button>
+  </div>
+  <form id="rDateForm"><label>Открыть дату<input type="date" id="rDateInput" required></label><div class="row"><button class="primary" type="submit">Перейти</button><button type="button" id="rToday">Сегодня</button></div></form>
+</div></dialog>
+<div id="rDiaryCompose" class="r-compose-shell" role="group" aria-label="Ассистент Рациона">
+  <button type="button" class="r-compose-icon" id="rComposeCam" aria-label="Добавить фото или штрихкод"><span class="r-icon" data-r74-icon="camera" aria-hidden="true"></span></button>
+  <label class="r-compose-prompt"><span id="rComposeMeal" class="r-icon" aria-hidden="true"></span><input id="rComposeText" type="text" aria-label="Написать ассистенту" autocomplete="off" enterkeyhint="send" placeholder="Что ты сегодня ел?"></label>
+  <button type="button" class="r-compose-icon r-compose-hot" id="rComposeMic" aria-label="Включить диктовку"><span class="r-icon" data-r74-icon="mic" aria-hidden="true"></span></button>
+  <button type="button" class="r-compose-icon r-compose-hot" id="rComposeSend" aria-label="Отправить ассистенту" hidden><span class="r-icon" data-r74-icon="send" aria-hidden="true"></span></button>
+</div>
+<button id="goalBtn" hidden aria-hidden="true"></button>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<dialog id="mealEntryDlg" aria-label="Добавить еду: способы записи"><div>
-  <div class="meal-entry-head"><div class="meal-entry-context"><span class="meal-entry-grab" aria-hidden="true"></span><strong id="mealEntryLabel"></strong></div><button id="mealEntryClose" type="button" class="round" aria-label="Закрыть способы записи">✕</button></div>
-  <section id="mealEntryActions" class="meal-entry-stack">
-    <button id="mealEntrySearch" class="meal-entry-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.1"/><path d="m15.1 15.1 5 5"/></svg><span>Искать продукты</span></button>
-    <div class="meal-entry-tiles" role="group" aria-label="Другие способы">
-      <button id="mealEntryBarcode" class="meal-entry-tile"><span class="meal-entry-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H4v4m13-4h3v4M7 21H4v-4m13 4h3v-4M7 7v10m3-10v10m3-10v10m4-10v10"/></svg></span><span>Штрихкод</span></button>
-      <button id="mealEntryPhoto" class="meal-entry-tile"><span class="meal-entry-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 10v7.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2H8l1.5-2h5L16 6h1.2"/><circle cx="11.5" cy="12.5" r="3.1"/><path d="M19 3v5m-2.5-2.5h5"/></svg></span><span>Фото / этикетка</span></button>
-      <button id="mealEntryVoice" class="meal-entry-tile"><span class="meal-entry-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m6.8-18v4m-2-2h4M5 5v3M3.5 6.5h3"/></svg></span><span>Голос / текст</span></button>
-    </div>
-    <div class="meal-recents-and-recipes">
-    <button id="mealEntryRecent" class="meal-entry-search meal-entry-recent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h11a2 2 0 0 1 2 2v13H7a3 3 0 0 1 0-6h12M6.5 4A2.5 2.5 0 0 0 4 6.5V16m5-7h6"/></svg><span>Недавние продукты</span></button>
-      <button type="button" id="mealEntryRecipes" class="meal-entry-search" hidden>Мои рецепты</button>
-    </div>
-  </section>
-  <section id="mealEntryRecentPane" class="meal-entry-stack" hidden>
-    <button id="mealEntryBack" class="fit">‹ К способам записи</button>
-    <div id="mealEntryRecentList"></div>
-    <p id="mealEntryEmpty" class="small" hidden>Тут появятся продукты, которые ты добавлял в дневник.</p>
-    <button id="mealEntryRecentSearch" class="meal-entry-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.1"/><path d="m15.1 15.1 5 5"/></svg><span>Открыть каталог</span></button>
-  </section>
-</div></dialog>
-
 <dialog id="askSheet" aria-label="Добавить еду"><div>
-  <div class="row"><div><h2>Добавить еду</h2><p class="small" id="askEntryContext"></p></div>
+  <div class="row r-ask-heading"><div><h2>Ассистент Рациона</h2><p class="small" id="askEntryContext"></p></div>
     <button class="fit round" id="askKeyboardDown" aria-label="Скрыть клавиатуру" hidden>⌄</button>
-    <button class="fit round" id="askClose" aria-label="Закрыть">✕</button>
+    <button class="fit" id="askClose" aria-label="Свернуть ассистента">Свернуть</button>
   </div>
   <div class="chips" id="askMeals" role="group" aria-label="Приём пищи"><button data-ask-meal="breakfast" aria-pressed="false">Завтрак</button><button data-ask-meal="lunch" aria-pressed="false">Обед</button><button data-ask-meal="dinner" aria-pressed="false">Ужин</button><button data-ask-meal="snack" aria-pressed="false">Перекус</button></div>
   <div id="chat">
@@ -984,9 +990,30 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
   <div id="askPic" hidden><div id="askThumbs"></div><span class="small" id="askPicNote"></span><button class="fit round" id="askPicDel" aria-label="Убрать все фото">✕</button></div>
   <div id="askVoice" hidden><span class="small">🎤 Голосовое готово, нажми «Отправить».</span><button class="fit round" id="askVoiceDel" aria-label="Убрать голосовое">✕</button></div>
   </div>
-  <div class="row composeRow"><textarea id="askText" rows="1" aria-label="Сообщение ассистенту" placeholder="Напиши или надиктуй…"></textarea><button class="fit primary" id="sendBtn" aria-label="Отправить">↑</button></div>
+  <div id="askTools" class="r-attach-tools" role="group" aria-label="Способы добавить еду" hidden>
+    <button id="askCam" type="button"><span class="r-icon" data-r74-icon="camera" aria-hidden="true"></span>Снять фото</button>
+    <button id="askGal" type="button"><span class="r-icon" data-r74-icon="photo" aria-hidden="true"></span>Из галереи</button>
+    <button id="askScan" type="button"><span class="r-icon" data-r74-icon="barcode" aria-hidden="true"></span>Штрихкод</button>
+    <button id="askCatalog" type="button" aria-label="Поиск в каталоге, без AI"><span class="r-icon" data-r74-icon="search" aria-hidden="true"></span>Найти продукт</button>
+  </div>
+  <div class="r-compose-shell r-compose-active">
+    <button type="button" class="r-compose-icon" id="rAttach" aria-haspopup="dialog" aria-controls="rPhotoDlg" aria-expanded="false" aria-label="Фото и штрихкод"><span class="r-icon" data-r74-icon="camera" aria-hidden="true"></span></button>
+    <textarea id="askText" rows="1" aria-label="Сообщение ассистенту" placeholder="Напиши или надиктуй…"></textarea>
+    <button type="button" class="r-compose-icon r-compose-hot" id="micBtn" aria-pressed="false" aria-label="Голосовое сообщение"><span class="r-icon" data-r74-icon="mic" aria-hidden="true"></span></button>
+    <button type="button" class="r-compose-icon r-compose-hot" id="sendBtn" hidden aria-label="Отправить"><span class="r-icon" data-r74-icon="send" aria-hidden="true"></span></button>
+  </div>
   <input type="file" id="askCamFile" accept="image/*" capture="environment" hidden><input type="file" id="askGalFile" accept="image/*" multiple hidden>
-  <div class="tools meal-tools" id="askTools" role="group" aria-label="Способы добавить еду"><button class="tool" id="micBtn" aria-label="Голосовое сообщение" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Голос</span></button><button class="tool" id="askCam" aria-label="Фото: снять еду"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Фото</span></button><button class="tool" id="askCatalog" aria-label="Поиск в каталоге, без AI"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg><span>Поиск</span></button><button class="tool" id="askGal" aria-label="Фото из галереи"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Галерея</span></button><button class="tool" id="askScan" aria-label="Штрихкод"><svg viewBox="0 0 24 24"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M8 8v8M12 8v8M16 8v8"/></svg><span>Штрихкод</span></button></div>
+  </div>
+</div></dialog>
+
+<dialog id="rPhotoDlg" aria-labelledby="rPhotoTitle"><div class="r-photo-frame">
+  <header><button type="button" class="r-icon-button" id="rPhotoClose" aria-label="Закрыть фото"><span class="r-icon" data-r74-icon="close" aria-hidden="true"></span></button><h2 id="rPhotoTitle">Фото еды</h2><button type="button" class="r-icon-button" id="rPhotoTorch" aria-label="Фонарик" aria-pressed="false" hidden><span class="r-icon" data-r74-icon="spark" aria-hidden="true"></span></button></header>
+  <div class="r-photo-view"><video id="rPhotoVideo" autoplay playsinline muted></video><span class="r-photo-guide" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+  <p id="rPhotoStatus" class="small" role="status"></p>
+  <div id="rPhotoOptions" class="r-photo-options">
+    <button type="button" id="rPhotoGallery"><span class="r-icon" data-r74-icon="photo" aria-hidden="true"></span><span>Галерея</span></button>
+    <button type="button" id="rPhotoTake"><span class="r-photo-shutter" aria-hidden="true"></span><span id="rPhotoTakeLabel">Снимок</span></button>
+    <button type="button" id="rPhotoBarcode"><span class="r-icon" data-r74-icon="barcode" aria-hidden="true"></span><span>Штрихкод</span></button>
   </div>
 </div></dialog>
 
@@ -1003,12 +1030,31 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
 </div></dialog>
 
 <dialog id="setDlg" aria-label="Настройки"><div>
-  <div class="row"><button class="fit round" id="setBack" aria-label="Назад" hidden>‹</button><h2 id="setTitle">Настройки</h2><button class="fit round" id="setClose" aria-label="Закрыть">✕</button></div>
+  <div class="r-settings-top">
+    <button class="r-top-btn" id="setBack" aria-label="К профилю" hidden><span class="r-icon" data-r74-icon="left" aria-hidden="true"></span></button>
+    <button class="r-top-btn" id="setClose" aria-label="Закрыть профиль и настройки"><span class="r-icon" data-r74-icon="left" aria-hidden="true"></span></button>
+    <button class="r-top-btn r-menu-brand" id="rSettingsHome" aria-label="Рацион: дневник"><span class="r-icon" data-r74-icon="brand" aria-hidden="true"></span></button>
+    <span class="r-mast-spacer"></span>
+    <button class="r-top-btn" id="rSettingsMenu" aria-label="Открыть меню из профиля"><span class="r-icon" data-r74-icon="menu" aria-hidden="true"></span></button>
+  </div>
+  <h2 id="setTitle">Профиль</h2>
   <div class="page" id="set-menu">
-    <div class="list menu"><button class="item" id="navProfile"><i class="avatar" id="avatar" aria-hidden="true"></i><span>Профиль<div class="small" id="navProfileSub"></div></span><b>›</b></button></div>
-    <div class="list menu"><button class="item" id="navGoal"><span>Цель на день<div class="small" id="navGoalSub"></div></span><b>›</b></button><button class="item" id="navTheme"><span>Тема<div class="small" id="navThemeSub"></div></span><b>›</b></button></div>
-    <div class="list menu"><button class="item" id="navApi"><span>AI-ассистент (API)<div class="small" id="navApiSub"></div></span><b>›</b></button><button class="item" id="navMemory"><span>Память AI<div class="small" id="navMemorySub"></div></span><b>›</b></button><button class="item" id="navSync"><span>Связь с Claude<div class="small" id="navSyncSub"></div></span><b>›</b></button></div>
-    <div class="list menu"><button class="item" id="navData"><span>Резервная копия<div class="small" id="navDataSub"></div></span><b>›</b></button></div>
+    <button class="r-profile-card" type="button" id="navProfile"><i class="avatar" id="avatar" aria-hidden="true"></i><span><b id="navProfileSub">Мой профиль</b><small>Данные на этом устройстве</small></span><span class="r-icon" data-r74-icon="right" aria-hidden="true"></span></button>
+    <h3>Личное</h3>
+    <div class="list menu r-profile-group">
+      <button type="button" class="item r-profile-row" id="navGoal" data-tone="amber"><span class="r-icon" data-r74-icon="person" aria-hidden="true"></span><span>Цели и расчёты<small id="navGoalSub"></small></span><span class="r-icon" data-r74-icon="right" aria-hidden="true"></span></button>
+      <button type="button" class="item r-profile-row" id="navTheme" data-tone="blue"><span class="r-icon" data-r74-icon="theme" aria-hidden="true"></span><span>Оформление<small id="navThemeSub"></small></span><span class="r-icon" data-r74-icon="right" aria-hidden="true"></span></button>
+    </div>
+    <h3>Помощник</h3>
+    <div class="list menu r-profile-group">
+      <button type="button" class="item r-profile-row" id="navApi" data-tone="indigo"><span class="r-icon" data-r74-icon="spark" aria-hidden="true"></span><span>Режим и распознавание<small id="navApiSub"></small></span><span class="r-icon" data-r74-icon="right" aria-hidden="true"></span></button>
+      <button type="button" class="item r-profile-row" id="navMemory" data-tone="indigo"><span class="r-icon" data-r74-icon="bookmark" aria-hidden="true"></span><span>Память<small id="navMemorySub"></small></span><span class="r-icon" data-r74-icon="right" aria-hidden="true"></span></button>
+    </div>
+    <h3>Данные</h3>
+    <div class="list menu r-profile-group">
+      <button type="button" class="item r-profile-row" id="navSync" data-tone="teal"><span class="r-icon" data-r74-icon="link" aria-hidden="true"></span><span>Синхронизация<small id="navSyncSub"></small></span><span class="r-icon" data-r74-icon="right" aria-hidden="true"></span></button>
+      <button type="button" class="item r-profile-row" id="navData" data-tone="blue"><span class="r-icon" data-r74-icon="history" aria-hidden="true"></span><span>Резервная копия<small id="navDataSub"></small></span><span class="r-icon" data-r74-icon="right" aria-hidden="true"></span></button>
+    </div>
   </div>
   <div class="page" id="set-profile" hidden>
     <div class="row"><label>Имя<input id="prName" autocomplete="given-name" maxlength="40"></label><label>Фамилия<input id="prLast" autocomplete="family-name" maxlength="40"></label></div>
@@ -1156,13 +1202,43 @@ function write(id, data){
   catch { banner("Не удалось сохранить: проверь, что на телефоне есть свободное место и выключен частный доступ."); }
 }
 
-const ICONS = {
-  breakfast:'<path d="M4 20h16M6 17a6 6 0 0 1 12 0M12 3v3M5 7l2 2m12-2-2 2"/><path d="M6.5 17a5.5 5.5 0 1 1 11 0Z" fill="currentColor" stroke="none"/>',
-  lunch:'<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/>',
-  dinner:'<path d="M5 14h14M4 17h16m-13 3h10M7 14a5 5 0 0 1 10 0M12 3v2M5.5 6l1.5 1.5M18.5 6 17 7.5"/>',
-  snack:'<path d="M15.9 3.2a8.8 8.8 0 1 0 4.7 14.5 8.9 8.9 0 0 1-4.7-14.5Z"/>'
+const R_ICONS={
+  brand:'<path d="M5 8h14a7 7 0 0 1-14 0m4 10h6M9 5c1-.7 1-1.6 0-2.5m5 2.5c1-.7 1-1.6 0-2.5"/><path d="M4 13h16"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="m9 3-.8 2.4-2.4 1-2.3-.9-1.5 2.6L3.8 10v3L2 15l1.5 2.6 2.6-.7 2.1 1.2.8 2.9h3l.8-2.6 2.4-1.2 2.8.8 1.5-2.6-1.8-2.2V10l1.8-1.9-1.5-2.6-2.5 1-2.7-1.1-.7-2.4Z" transform="translate(1 0)"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>', close:'<path d="m5 5 14 14m0-14L5 19"/>',
+  check:'<path d="m5 12 4 4L19 6"/>', left:'<path d="m15 5-7 7 7 7"/>', right:'<path d="m9 5 7 7-7 7"/>', down:'<path d="m5 9 7 7 7-7"/>',
+  camera:'<path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.3"/>',
+  photo:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m4 18 5-4 3 2 4-5 4 4"/>',
+  barcode:'<path d="M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4m4-8v8m5-8v8m5-8v8"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-3 0h6"/>',
+  send:'<path d="M12 19V5m-6 6 6-6 6 6"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+  breakfast:'<circle cx="12" cy="12" r="4.3"/><path d="M12 2.5V5m0 14v2.5M2.5 12H5m14 0h2.5M5.2 5.2 7 7m10 10 1.8 1.8m0-13.6L17 7M7 17l-1.8 1.8"/>',
+  lunch:'<path d="M5 4v6m4-6v6m4-6v6c0 3-2 4-4 4s-4-1-4-4m4 4v6m10 0V4c-3.1 1.8-3.6 6-3.6 9h3.6"/>',
+  dinner:'<path fill="currentColor" stroke="none" d="M15.9 2.9a9.3 9.3 0 1 0 5 14.6 9 9 0 0 1-5-14.6Z"/>',
+  snack:'<path d="M20 14a8 8 0 1 1-9-10c0 3 2 5 4 5 0 2 2.4 4.5 5 5Z"/><path d="M8 11h.01m1 4h.01m4 1h.01" stroke-width="2.8"/>',
+  water:'<path d="M5 3h14l-2 18H7L5 3Zm1 7c2 1 4 1 6 0s4-1 6 0"/>',
+  measure:'<path d="m3 15 12-12 6 6L9 21l-6-6Zm6-6 3 3m0-6 2 2m-8 4 2 2"/>',
+  workout:'<path d="M7 5v14m10-14v14M4 8v8m16-8v8M7 12h10M2 12h2m16 0h2"/>',
+  theme:'<circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4a8 8 0 0 0 0 16Z"/>',
+  bookmark:'<path d="M6 4h12v17l-6-4-6 4Z"/>',
+  stats:'<path d="M5 19V8m5 11V4m5 15v-7m5 7v-4"/>',
+  history:'<rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 4v4m8-4v4M4 10h16m-11 5h.01m3 0h.01m3 0h.01"/>',
+  box:'<path d="m4 7 8-4 8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4m-8 4v10"/>',
+  list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01m0 6h.01m0 6h.01"/>',
+  person:'<circle cx="12" cy="8" r="3.2"/><path d="M5 20v-1a7 5 0 0 1 14 0v1"/>',
+  target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.1"/><path d="M12 12h.01"/>',
+  spark:'<path d="M10 3c0 5-2 7-7 7 5 0 7 2 7 7 0-5 2-7 7-7-5 0-7-2-7-7Zm8 11c0 2-1 3-3 3 2 0 3 1 3 3 0-2 1-3 3-3-2 0-3-1-3-3Z"/>',
+  link:'<path d="m10 15-2 2a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 1 2-2a3.5 3.5 0 0 1 5 5l-4 4a3.5 3.5 0 0 1-5 0m-3-1 6-6"/>',
+  flame:'<path d="M12 2c1 6 6 7 6 13a6 6 0 1 1-12 0c0-2 1-4 3-5-.2 3 2 4 2 4 2-4 0-8 1-12Z"/>',
+  info:'<circle cx="12" cy="12" r="8"/><path d="M12 11v5m0-8h.01"/>'
 };
-const MEAL_COLOR = {breakfast:"#ba740b",lunch:"#1682b7",dinner:"#b65c39",snack:"#9259bc"};
+function rGlyph(name,node=el("span",{className:"r-icon",ariaHidden:"true"})){
+  node.classList.add("r-icon");
+  node.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(R_ICONS[name]||'')+'</svg>';
+  return node;
+}
+document.querySelectorAll("[data-r74-icon]").forEach(n=>rGlyph(n.dataset.r74Icon,n));
 // which meals are unfolded is remembered on this phone
 // only one meal stays open: opening another one closes the rest
 const openMeals = new Set((() => { try { const a = JSON.parse(localStorage.getItem("ration-open")); return Array.isArray(a) ? a.slice(-1) : []; } catch { return []; } })());
@@ -1185,26 +1261,85 @@ function renderHistory(g){
     el("b",{textContent:r0(x.kcal)+" ккал"}))));
   if (!rows.length) $("dayList").append(el("div",{className:"small",textContent:"Сохрани первую запись, и день появится здесь."}));
 }
-function show(view){
+function show(view,bypass=false){
+  if(view!=="today"&&!bypass&&!$("view-today").hidden&&pendingInline().length){leaveDiary(()=>show(view,true));return;}
   if (view !== "history") ++restoreRead;
   const context = $("catalogContext");
   context.hidden = view !== "catalog" || !addMeal;
   if (!context.hidden) context.textContent = "Добавить: "+MEALS.find(([id])=>id===addMeal)[1]+", "+dayName(sel)+".";
   for (const v of ["today","catalog","history"]) $("view-"+v).hidden = v!==view;
   document.querySelectorAll("nav [data-view]").forEach(b => b.dataset.view===view ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
+  $("rDiaryCompose").hidden=view!=="today";
+  $("rBack").hidden=view==="today";
+  if (lockY!==null && view!=="today"){lockY=0;document.body.style.top="0px";}
   window.scrollTo(0,0);
 }
 const mealByHour = () => { const h = new Date().getHours(); return h<11 ? "breakfast" : h<16 ? "lunch" : h<21 ? "dinner" : "snack"; };
 let addMeal = null;   // the meal chosen for what is being added
 let askDay = null, askManualPortion = 0;
 function setAskMeal(m){ addMeal = m; document.querySelectorAll("[data-ask-meal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.askMeal === m)); }
+const composeMeal=()=>[...openMeals][0] || $("meals").querySelector('[aria-expanded="true"]')?.dataset.meal || mealByHour();
+const rDockNotes=new Map;
+let rDockKey="",rDockFrame=0,rDockIme=false,rDockMax=0,rDockWidth=0;
+function refreshDiaryComposer(){
+  const m=composeMeal(), name=MEAL_NAME[m], field=$("rComposeText"), own=sel+"/"+m;
+  if(rDockKey!==own){rDockKey=own;field.value=rDockNotes.get(own)||"";}
+  rGlyph(m,$("rComposeMeal"));
+  field.placeholder="Записать: "+name.toLocaleLowerCase("ru");
+  field.setAttribute("aria-description",dayName(sel)+" · "+name);
+  renderDockAction();
+}
+function renderDockAction(){
+  const text=!!$("rComposeText").value.trim();
+  $("rComposeMic").hidden=text;
+  $("rComposeSend").hidden=!text;
+}
+function updateDock(){
+  rDockFrame=0;
+  const vv=window.visualViewport;
+  const shell=$("rDiaryCompose"), w=document.documentElement.clientWidth;
+  const h=Math.max(window.innerHeight,document.documentElement.clientHeight);
+  if(w!==rDockWidth){rDockWidth=w;rDockMax=h;}
+  const focused=document.activeElement===$("rComposeText");
+  if(focused)rDockMax=Math.max(rDockMax,h,vv?.height||0);else rDockMax=h;
+  const covered=focused&&vv?Math.max(0,rDockMax-vv.height-vv.offsetTop):0;
+  shell.style.setProperty("--r-dock-cut",covered+"px");shell.toggleAttribute("data-dock-keyboard",covered>20);
+}
+function queueDock(){if(!rDockFrame)rDockFrame=requestAnimationFrame(updateDock);}
+function dispatchDock(mode){
+  const field=$("rComposeText"), text=field.value.trim(), m=composeMeal();
+  if(mode==="send"&&(!text||rDockIme))return;
+  field.blur();openAdd(m,sel);
+  if(text){
+    $("askText").value=text;field.value="";rDockNotes.delete(rDockKey);
+    syncComposeControls();fitText();renderDockAction();
+  }
+  if(mode==="send")send();else $("micBtn").click();
+}
+$("rComposeText").maxLength=4000;
+$("rComposeText").oninput=()=>{
+  const text=$("rComposeText").value;
+  if(text)rDockNotes.set(rDockKey,text);else rDockNotes.delete(rDockKey);
+  for(const [k] of rDockNotes)if(rDockNotes.size>12&&k!==rDockKey)rDockNotes.delete(k);
+  renderDockAction();
+};
+$("rComposeText").addEventListener("compositionstart",()=>rDockIme=true);
+$("rComposeText").addEventListener("compositionend",()=>rDockIme=false);
+$("rComposeText").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing&&!rDockIme){e.preventDefault();dispatchDock("send");}};
+$("rComposeText").addEventListener("focus",()=>{rDockMax=Math.max(window.innerHeight,document.documentElement.clientHeight);queueDock();});
+$("rComposeText").addEventListener("blur",queueDock);
+window.visualViewport?.addEventListener("resize",queueDock);
+window.visualViewport?.addEventListener("scroll",queueDock);
+window.addEventListener("resize",queueDock);
+$("rComposeSend").onclick=()=>dispatchDock("send");
+$("rComposeMic").onclick=()=>dispatchDock("voice");
 function openAdd(m, day=sel){
   switchAskContext(day,m || mealByHour());
   $("askEntryContext").textContent = "Запись: " + dayName(askDay);
   renderAskRecents();
-  clearAskViewport();
+  clearAskViewport(); setAttach(false);
   $("askSheet").showModal();
-  updateAskViewport(); fitText();
+  updateAskViewport(); fitText(); syncComposeControls();
   $("chat").scrollTop = $("askConversation").childElementCount ? $("chat").scrollHeight : 0;
 }
 function recentEntryProducts(day){
@@ -1227,70 +1362,247 @@ function renderAskRecents(){
   })));
   $("askRecents").hidden = !recent.length;
 }
-let mealEntry = null;
-const entryDlg = $("mealEntryDlg");
-function openMealEntry(meal, opener){
-  mealEntry={day:sel,meal,opener};
-  entryDlg.returnValue="";
-  $("mealEntryLabel").textContent=MEALS.find(([v])=>v===meal)?.[1]+" · "+dayName(sel);
-  $("mealEntryActions").hidden=false;
-  $("mealEntryRecentPane").hidden=true;
-  entryDlg.showModal();
-  entryDlg.scrollTop=0;
+function openInlineCatalog(m,query=""){
+  leaveDiary(()=>{
+    addMeal=m;$("search").value=query;renderCatalog();show("catalog",true);
+    if (lockY!==null){lockY=0;document.body.style.top="0px";}
+    $("search").focus({preventScroll:true});
+  });
 }
-function chooseMealEntry(route){
-  if (!mealEntry || !entryDlg.open) return null;
-  const context=mealEntry;
-  entryDlg.close(route);
-  sel=context.day;
-  setAskMeal(context.meal);
-  return context;
+// Local, uncommitted manual rows are scoped by the selected diary date and meal.
+const inlineMealStates=new Map;
+const pendingInline=(day)=>[...inlineMealStates].filter(([k,s])=>s.pending.size&&(!day||k.startsWith(day+"/")));
+let afterLeave=null;
+function leaveDiary(run){
+  if(!pendingInline().length||$("view-today").hidden){run();return;}
+  afterLeave=run;$("rLeaveStatus").textContent="";
+  if(!$("rLeaveDlg").open)$("rLeaveDlg").showModal();
 }
-function entryCatalog(route){
-  if (!chooseMealEntry(route)) return false;
-  $("search").value=""; renderCatalog(); show("catalog");
-  if (lockY!==null) { lockY=0; document.body.style.top="0px"; }
-  return true;
-}
-$("mealEntrySearch").onclick=()=>entryCatalog("search");
-$("mealEntryRecipes").onclick=()=>{const c=chooseMealEntry("recipes");if(c)openRecipes(c.day,c.meal);};
-$("catalogRecipes").onclick=()=>openRecipes(sel,addMeal||mealByHour());
-$("mealEntryRecentSearch").onclick=()=>entryCatalog("recent-search");
-$("mealEntryBarcode").onclick=()=>{ if (entryCatalog("barcode")) startCamera(); };
-$("mealEntryVoice").onclick=()=>{ const c=chooseMealEntry("voice"); if (c) openAdd(c.meal,c.day); };
-$("mealEntryPhoto").onclick=()=>{
-  const c=chooseMealEntry("photo"); if (!c) return;
-  openAdd(c.meal,c.day);
-  // Stay within the original click: iOS may reject a picker opened by a timer or awaited action.
-  $("askCam").click();
-};
-$("mealEntryRecent").onclick=()=>{
-  if (!mealEntry) return;
-  const list=recentEntryProducts(mealEntry.day);
-  $("mealEntryRecentList").replaceChildren(...list.map(x=>el("button",{
-    textContent:x.name+" · "+displayAmount(x.portion)+" г",ariaLabel:"Недавнее: "+x.name,onclick:()=>{ if (chooseMealEntry("recent")) openUse(x); }
-  })));
-  $("mealEntryEmpty").hidden=!!list.length;
-  $("mealEntryActions").hidden=true; $("mealEntryRecentPane").hidden=false;
-  $("mealEntryBack").focus({preventScroll:true}); entryDlg.scrollTop=0;
-};
-$("mealEntryBack").onclick=()=>{
-  $("mealEntryActions").hidden=false; $("mealEntryRecentPane").hidden=true;
-  $("mealEntryRecent").focus({preventScroll:true}); entryDlg.scrollTop=0;
-};
-$("mealEntryClose").onclick=()=>entryDlg.close();
-entryDlg.addEventListener("click", e=>{
-  if (e.target!==entryDlg) return;
-  const b=entryDlg.getBoundingClientRect(); if (e.clientX<b.left || e.clientX>b.right || e.clientY<b.top || e.clientY>b.bottom) entryDlg.close();
-});
-entryDlg.addEventListener("close", ()=>{
-  if (entryDlg.open) return;
-  const saved=mealEntry; mealEntry=null;
-  if (!entryDlg.returnValue && saved && !document.querySelector("dialog[open]")){
-    const opener=saved.opener.isConnected?saved.opener:$("meals").querySelector('[data-meal="'+saved.meal+'"]')?.closest(".meal")?.querySelector(".meal-add");
-    opener?.focus({preventScroll:true});
+function inlineSave(target=sel){
+  const selected=pendingInline(target), byDay=new Map;
+  if(!selected.length)return true;
+  if(!ready||loadFailed)return false;
+  for(const [k,s] of selected){
+    const [day,meal]=k.split("/");
+    if(!okDate(day)||!okMeal(meal))return false;
+    const entries=byDay.get(day)||[];
+    for(const {product,grams} of s.pending.values()){
+      const amount=r1(enteredNumber(grams));if(!(amount>0))return false;
+      entries.push({...portionOf(product,amount),id:newId(),meal});
+    }
+    byDay.set(day,entries);
   }
-});
+  const next={...store};
+  for(const [day,entries] of byDay)next["d-"+day]={items:[...items(day),...entries]};
+  try{localStorage.setItem(KEY,JSON.stringify(next));}
+  catch{banner("Не удалось сохранить черновики. Проверь свободное место в браузере.");return false;}
+  store=next;for(const [k] of selected)inlineMealStates.delete(k);
+  render();RationSync.soon();banner("");toast("Записи сохранены");return true;
+}
+function renderInlineNotice(){
+  const rows=pendingInline(sel).flatMap(([,s])=>[...s.pending.values()]);
+  $("rSaveDiary").disabled=!rows.length;
+  $("rPendingNotice").hidden=!rows.length;
+  const valid=rows.map(({grams,product})=>{const g=r1(enteredNumber(grams));return g>0?portionOf(product,g).kcal:NaN;});
+  $("rPendingAmount").textContent=!rows.length?"":valid.some(n=>!Number.isFinite(n))?"Проверь вес в черновике":"После записи "+r0(total(items(sel)).kcal+valid.reduce((a,b)=>a+b,0))+" ккал · к галочке";
+}
+$("rPendingJump").onclick=()=>{$("rSaveDiary").scrollIntoView({block:"center"});$("rSaveDiary").focus({preventScroll:true});};
+$("rSaveDiary").onclick=()=>{if(!inlineSave())toast("Проверь вес и возможность записи.");};
+function showDiaryDate(){$("rDateInput").max=today;$("rDateInput").value=sel;$("rDateDlg").showModal();}
+function leaveResult(save){
+  if(save&&!inlineSave("")){$("rLeaveStatus").textContent="Не сохранилось. Проверь вес и свободное место.";return;}
+  if(!save){for(const [k] of pendingInline())inlineMealStates.delete(k);render();}
+  const go=afterLeave;afterLeave=null;$("rLeaveDlg").close();go?.();
+}
+$("rLeaveSave").onclick=()=>leaveResult(true);
+$("rLeaveDiscard").onclick=()=>leaveResult(false);
+$("rLeaveCancel").onclick=()=>$("rLeaveDlg").close();
+$("rLeaveDlg").addEventListener("close",()=>{if(!$("rLeaveDlg").open)afterLeave=null;});
+function buildInlineMeal(day,meal,mealName){
+  const k=day+"/"+meal;
+  if(!inlineMealStates.has(k)) inlineMealStates.set(k,{query:"",pending:new Map,opened:false});
+  const state=inlineMealStates.get(k);
+  // Remove only empty inactive search contexts; unsaved portions are kept while the page is open.
+  if(inlineMealStates.size>20)for(const [id,x] of inlineMealStates){
+    if(inlineMealStates.size<=20)break;
+    if(id!==k&&!x.pending.size)inlineMealStates.delete(id);
+  }
+  const input=el("input",{type:"search",value:state.query,placeholder:"Найти продукт…",ariaLabel:"Найти продукт: "+mealName,autocomplete:"off"});
+  input.setAttribute("enterkeyhint","search");input.dataset.inlineMeal=meal;
+  const results=el("div",{className:"r-inline-results",hidden:true,ariaLabel:"Найденные продукты"});
+  const pending=el("div",{className:"r-inline-pending",hidden:true,ariaLabel:"Черновик: "+mealName});
+  const label=el("label",{className:"r-inline-field"},rGlyph("search"),input);
+  const create=el("button",{type:"button",ariaLabel:"Создать продукт: "+mealName,onclick:()=>{addMeal=meal;openProduct({portion:100});}},rGlyph("plus"),el("span",{textContent:"Создать"}));
+  function refreshPending(){
+    pending.hidden=!state.pending.size;
+    if(pending.hidden){pending.replaceChildren();renderInlineNotice();return;}
+    const rows=el("div",{className:"r-inline-rows"});
+    const save=el("button",{type:"button",className:"r-inline-save",textContent:"Сохранить в дневник"});
+    const totals=el("span",{className:"small",role:"status"});
+    const readyRows=()=>[...state.pending.values()].map(({product,grams})=>{
+      const g=r1(enteredNumber(grams));return g>0?portionOf(product,g):null;
+    });
+    function updateSummary(){
+      const entries=readyRows(), valid=entries.every(Boolean);save.disabled=!valid;
+      totals.textContent=valid?r0(total(entries).kcal)+" ккал · "+dayName(day):"Введи вес от 0,1 до 20 000 г.";
+      renderInlineNotice();
+    }
+    for(const [id,row] of state.pending){
+      const size=el("input",{type:"text",inputMode:"decimal",value:row.grams,ariaLabel:"Граммы: "+row.product.name});
+      const kcal=el("small");
+      const paint=()=>{
+        const g=r1(enteredNumber(row.grams));size.setAttribute("aria-invalid",String(!(g>0)));
+        kcal.textContent=g>0?portionOf(row.product,g).kcal+" ккал":"Нет веса";
+      };
+      size.dataset.inlineDraftId=id;
+      size.oninput=()=>{row.grams=size.value;paint();updateSummary();};
+      const del=el("button",{type:"button",className:"r-icon-button",ariaLabel:"Убрать из черновика: "+row.product.name,onclick:()=>{
+        state.pending.delete(id);refreshPending();refreshResults();
+        (pending.querySelector("input")||input).focus({preventScroll:true});
+      }},rGlyph("close"));
+      rows.append(el("div",{className:"r-inline-row"},el("span",{},el("b",{textContent:row.product.name}),kcal),el("label",{},size,"г"),del));paint();
+    }
+    save.onclick=()=>{
+      if(sel!==day||!save.isConnected||save.disabled||!state.pending.size)return;
+      if(inlineSave())$("meals").querySelector('[data-meal="'+meal+'"]')?.focus({preventScroll:true});
+    };
+    const cancel=el("button",{type:"button",textContent:"Отменить черновик",onclick:()=>{
+      state.pending.clear();refreshPending();refreshResults();input.focus({preventScroll:true});
+    }});
+    pending.replaceChildren(rows,el("div",{className:"r-inline-unsaved"},
+      el("strong",{textContent:"Изменения не сохранены"}),totals,el("div",{},save,cancel)));
+    updateSummary();
+  }
+  function refreshResults(){
+    const q=String(state.query).trim().toLowerCase().slice(0,120);
+    const pool=products().filter(p=>p?.id&&typeof p.name==="string"&&p.name.trim());
+    const matches=q?pool.filter(p=>p.name.toLowerCase().includes(q)||String(p.code||"").includes(q)):recentEntryProducts(day).map(r=>pool.find(p=>p.name===r.name)).filter(Boolean);
+    results.hidden=!state.opened;
+    if(results.hidden){results.replaceChildren();return;}
+    const list=matches.slice(0,6).map(product=>{
+      const chosen=state.pending.has(product.id);
+      const add=el("button",{type:"button",className:"r-icon-button",disabled:chosen,ariaLabel:"В черновик: "+product.name,onclick:()=>{
+        if(state.pending.has(product.id)||!ready||loadFailed)return;
+        state.pending.set(product.id,{product,grams:String(num(product.portion)||100)});
+        state.opened=true;refreshResults();refreshPending();
+        const field=[...pending.querySelectorAll("input")].find(x=>x.dataset.inlineDraftId===product.id);
+        field?.focus({preventScroll:true});field?.select();
+      }},rGlyph(chosen?"check":"plus"));
+      return el("div",{className:"r-inline-result"},el("span",{},el("b",{textContent:product.name}),el("small",{textContent:displayAmount(product.kcal)+" ккал на 100 г"})),add);
+    });
+    const tail=el("button",{type:"button",className:"r-inline-more",onclick:()=>openInlineCatalog(meal,q)},q?"Искать по всему каталогу":"Открыть каталог и сканер");
+    results.replaceChildren(...list,...(q&&!list.length?[el("p",{className:"small",textContent:"В локальном каталоге нет совпадений."})]:[]),tail);
+  }
+  input.maxLength=120;
+  input.onfocus=()=>{state.opened=true;refreshResults();};
+  input.oninput=()=>{state.query=input.value;state.opened=true;refreshResults();};
+  input.onkeydown=e=>{
+    if(e.key==="Escape"){e.preventDefault();e.stopPropagation();state.opened=false;input.blur();refreshResults();}
+    if(e.key==="Enter"){e.preventDefault();input.blur();pending.hidden?results.querySelector("button")?.focus({preventScroll:true}):pending.querySelector("input")?.focus({preventScroll:true});}
+  };
+  refreshResults();refreshPending();
+  return el("div",{className:"r-inline"},pending,el("div",{className:"r-meal-actions"},label,create),results);
+}
+function setAttach(open){
+  $("askTools").hidden=!open;
+  $("rAttach").setAttribute("aria-expanded",String(open));
+  if(open)queueAskViewport();
+}
+function syncComposeControls(){
+  const right=$("sendBtn"), busy=right.dataset.mic && right.dataset.mic!=="idle";
+  const send=!busy && (right.disabled || !!($("askText").value.trim() || !$("askPic").hidden || !$("askVoice").hidden));
+  $("micBtn").hidden=send;right.hidden=!send;
+}
+const photoDlg=$("rPhotoDlg");
+let photoContext=null, photoStream=null, photoEpoch=0, photoTaking=false;
+function stopPhotoPreview(){
+  ++photoEpoch;photoTaking=false;
+  for(const track of photoStream?.getTracks()||[])track.stop();
+  photoStream=null;$("rPhotoVideo").srcObject=null;
+  $("rPhotoTorch").hidden=true;$("rPhotoTorch").setAttribute("aria-pressed","false");
+  $("rPhotoTake").disabled=false;
+}
+function closePhotoPreview(){
+  stopPhotoPreview();if(photoDlg.open)photoDlg.close();
+  $("rAttach").setAttribute("aria-expanded","false");
+}
+function photoTarget(){
+  if(!photoContext||!photoDlg.open)return null;
+  const c=photoContext;closePhotoPreview();
+  if(!$("askSheet").open)openAdd(c.meal,c.day);
+  return c;
+}
+async function previewPhotoCamera(){
+  const c=photoContext, epoch=photoEpoch;
+  if(!canImages){
+    $("rPhotoTakeLabel").textContent="Ввести КБЖУ";
+    $("rPhotoStatus").textContent="Без ключа Gemini этикетку можно заполнить вручную.";
+    return;
+  }
+  $("rPhotoTakeLabel").textContent="Снимок";
+  if(!navigator.mediaDevices?.getUserMedia){
+    $("rPhotoStatus").textContent="Предпросмотр недоступен. Можно открыть камеру iPhone или галерею.";return;
+  }
+  $("rPhotoStatus").textContent="Включаю камеру…";
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+    if(epoch!==photoEpoch||c!==photoContext||!photoDlg.open){for(const t of stream.getTracks())t.stop();return;}
+    photoStream=stream;const video=$("rPhotoVideo");video.srcObject=stream;video.play().catch(()=>{});
+    $("rPhotoStatus").textContent="Помести в рамку этикетку или блюдо.";
+    const track=stream.getVideoTracks()[0];
+    $("rPhotoTorch").hidden=!track?.getCapabilities?.().torch;
+  }catch{
+    if(epoch===photoEpoch&&photoDlg.open)$("rPhotoStatus").textContent="Нет доступа к камере. Можно выбрать фото из галереи или попробовать системную камеру.";
+  }
+}
+function openPhotoCamera(fromAsk){
+  if(photoDlg.open)return;
+  stopPhotoPreview();
+  photoContext={day:fromAsk?askDay:sel,meal:fromAsk?addMeal:composeMeal()};
+  $("rPhotoGallery").hidden=!canImages;$("rPhotoStatus").textContent="";
+  if(fromAsk){$("askText").blur();$("rAttach").setAttribute("aria-expanded","true");}
+  photoDlg.showModal();$("rPhotoClose").focus({preventScroll:true});previewPhotoCamera();
+}
+$("rComposeCam").onclick=()=>openPhotoCamera(false);
+$("rAttach").onclick=()=>openPhotoCamera(true);
+$("rPhotoClose").onclick=closePhotoPreview;
+photoDlg.addEventListener("cancel",e=>{e.preventDefault();closePhotoPreview();});
+photoDlg.addEventListener("close",()=>{if(!photoDlg.open){stopPhotoPreview();$("rAttach").setAttribute("aria-expanded","false");}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&photoDlg.open)closePhotoPreview();});
+window.addEventListener("pagehide",()=>{if(photoDlg.open)closePhotoPreview();});
+$("rPhotoGallery").onclick=()=>{if(photoTarget())$("askGal").click();};
+$("rPhotoTake").onclick=()=>{
+  if(!photoDlg.open||photoTaking)return;
+  if(!canImages){if(photoTarget())$("askManualQuick").click();return;}
+  const video=$("rPhotoVideo");
+  if(!video.videoWidth||!video.videoHeight){if(photoTarget())$("askCam").click();return;}
+  photoTaking=true;$("rPhotoTake").disabled=true;
+  const epoch=photoEpoch, canvas=document.createElement("canvas");
+  const scale=Math.min(1,1920/Math.max(video.videoWidth,video.videoHeight));
+  canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+  const c=canvas.getContext("2d");
+  try{c.drawImage(video,0,0,canvas.width,canvas.height);}catch{if(photoTarget())$("askCam").click();return;}
+  canvas.toBlob(blob=>{
+    if(epoch!==photoEpoch||!photoDlg.open)return;
+    if(!blob){photoTaking=false;$("rPhotoTake").disabled=false;$("rPhotoStatus").textContent="Не получилось снять. Попробуй ещё раз.";return;}
+    if(!photoTarget())return;
+    if(askPhotos.length>=4){$("askStatus").textContent="До 4 фото за один запрос.";return;}
+    setAskPhotos([...askPhotos,{blob,url:canvas.toDataURL("image/jpeg",.7)}]);
+  },"image/jpeg",.86);
+};
+$("rPhotoBarcode").onclick=()=>{
+  const c=photoContext;if(!photoDlg.open||!c)return;
+  closePhotoPreview();if($("askSheet").open)closeAsk();
+  leaveDiary(()=>{sel=c.day;setAskMeal(c.meal);show("catalog",true);startCamera();});
+};
+$("rPhotoTorch").onclick=async()=>{
+  const t=photoStream?.getVideoTracks()[0], epoch=photoEpoch, b=$("rPhotoTorch");
+  if(!t?.getCapabilities?.().torch)return;
+  const torch=b.getAttribute("aria-pressed")!=="true";
+  try{await t.applyConstraints({advanced:[{torch}]});if(epoch===photoEpoch)b.setAttribute("aria-pressed",String(torch));}
+  catch{if(epoch===photoEpoch)$("rPhotoStatus").textContent="Фонарик недоступен на этой камере.";}
+};
+$("catalogRecipes").onclick=()=>openRecipes(sel,addMeal||mealByHour());
 function offerAskSetup(message, label=false){
   $("askStatus").textContent = message;
   $("askKey").hidden = false;
@@ -1307,13 +1619,29 @@ const goalCards=NUTRIENTS.map(([k,label,unit])=>{
   const actual=el("span",{className:"diary-calorie-sr"});
   const number=el("span",{ariaHidden:"true"}), suffix=el("span"), desc=el("div",{className:"food-goal-residual"},actual,number,suffix);
   const consumed=el("span",{className:"food-goal-eaten"});
+  const limit=el("small",{className:"r-goal-limit"});
+  const eatenName=el("small",{textContent:"съедено"}), remainName=el("small",{className:"r-remain-name",textContent:"осталось"});
   const fill=el("i");const bar=el("span",{className:"food-goal-bar",ariaHidden:"true"},fill);
-  const card=el("article",{className:"food-goal-card"},el("div",{className:"food-goal-copy"},el("h3",{textContent:label}),k==="kcal"?consumed:desc,k==="kcal"?desc:consumed),bar,progress);
+  let card;
+  if(k==="kcal"){
+    card=el("article",{className:"food-goal-card"},el("div",{className:"r-kcal-values"},
+      el("div",{},consumed,eatenName),el("div",{},desc,remainName)),bar,limit,progress);
+  } else {
+    const short={p:"БЕЛКИ",f:"ЖИРЫ",c:"УГЛЕВ."};
+    card=el("article",{className:"food-goal-card"},el("div",{className:"r-macro-head"},el("h3",{textContent:short[k]}),rGlyph("info")),
+      el("div",{className:"r-macro-values"},consumed,limit),bar,desc,progress);
+  }
   card.dataset.nutrient=k;
-  return {k,unit,progress,actual,number,suffix,card,fill,consumed};
+  return {k,unit,progress,actual,number,suffix,card,fill,consumed,limit,remainName};
 });
-$("dailyGoals").replaceChildren(...goalCards.map(c=>c.card));
-$("editDailyGoals").onclick=()=>$("goalBtn").click();
+$("dailyGoals").replaceChildren(...["kcal","p","f","c"].map(k=>goalCards.find(x=>x.k===k).card));
+const quickData=[["p","Белки","spark"],["f","Жиры","flame"],["c","Углеводы","box"],["date","Дата","history"],["goal","Цели","target"]];
+const quickStats=new Map;
+for(const [k,label,ic] of quickData){
+  const count=el("span",{textContent:label});
+  const b=el("button",{type:"button",ariaLabel:label,onclick:()=>k==="goal"?$("goalBtn").click():k==="date"?showDiaryDate():leaveDiary(()=>openWellness("stats"))},rGlyph(ic),count);
+  b.dataset.item=k;$("rQuick").append(b);quickStats.set(k,{b,count,label});
+}
 const calmCalories=matchMedia("(prefers-reduced-motion: reduce)");
 let goalFrame=0, goalView=null, drawnGoals=null;
 const goalValue=(k,x)=>k==="kcal"?r0(x):r1(x);
@@ -1330,7 +1658,14 @@ function renderGoalRings(day,total,goals){
   const next=goalCards.map(c=>{
     const v=total[c.k], g=goals[c.k], remaining=goalValue(c.k,g-v);
     c.progress.max=g; c.progress.value=Math.min(v,g);
-    c.consumed.textContent=printed(goalValue(c.k,v))+" / "+printed(g)+" "+c.unit;
+    c.consumed.textContent=printed(goalValue(c.k,v));
+    c.limit.textContent=c.k==="kcal"?printed(g)+" ккал":"/"+printed(g);
+    c.remainName.textContent=remaining<0?"сверх цели":"осталось";
+    if(quickStats.has(c.k)){
+      const q=quickStats.get(c.k);
+      q.count.textContent=printed(goalValue(c.k,v))+" г";
+      q.b.setAttribute("aria-label",q.label+": "+printed(goalValue(c.k,v))+" г, открыть статистику");
+    }
     c.progress.setAttribute("aria-valuetext",printed(goalValue(c.k,v))+" из "+printed(g)+" "+c.unit+(remaining<0?", выше цели":""));
     c.actual.textContent=printed(Math.abs(remaining));
     c.suffix.textContent=" "+c.unit+(remaining<0?" сверх цели":" осталось");
@@ -1361,6 +1696,7 @@ if(calmCalories.addEventListener)calmCalories.addEventListener("change",followGo
 else calmCalories.addListener?.(followGoalMotion);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)settleGoals();});
 function render(){
+  const queryFocus=document.activeElement?.dataset.inlineMeal;
   const g = goal(), list = items(sel), t = total(list);
   const near=sel===today||sel===shift(today,-1), selected=new Date(sel+"T12:00:00");
   $("dateLabel").textContent=dayName(sel).replace(/^./u,ch=>ch.toUpperCase());
@@ -1378,11 +1714,13 @@ function render(){
       const active=$("meals").querySelector('[data-meal="'+m+'"]');
       if(!open)active.closest(".meal").querySelector(".mealitems").classList.add("reveal");
       if(hadFocus)active.focus({preventScroll:true});
-    }},el("h2",{textContent:name}),el("span",{className:"food-meal-count"},own.length?el("span",{textContent:r0(kcal)+" ккал"}):"",el("i",{className:"chev",ariaHidden:"true"})));
+    }},
+      rGlyph(m,el("span",{className:"r-meal-icon",ariaHidden:"true"})),
+      el("span",{className:"r-meal-label"},el("h2",{textContent:name}),el("small",{textContent:own.length?own.length+" "+(own.length===1?"запись":own.length<5?"записи":"записей"):"Нет записей"})),
+      el("span",{className:"food-meal-count"},el("b",{textContent:r0(kcal)})," ккал"),
+      rGlyph("down",el("span",{className:"r-meal-arrow",ariaHidden:"true"})));
     toggle.setAttribute("aria-expanded",open);
     toggle.dataset.meal=m;
-    const plus=el("button",{className:"meal-add",ariaLabel:"Добавить: "+name,onclick:e=>openMealEntry(m,e.currentTarget)});
-    plus.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
     const body=el("div",{className:"mealitems",hidden:!open});
     for(const i of own)body.append(el("button",{className:"item log-item",onclick:()=>openEdit(i.id)},
       el("span",{className:"log-main"},el("span",{className:"log-name",textContent:String(i.name)}),el("small",{className:"log-grams",textContent:displayAmount(i.g)+" г"}),
@@ -1391,8 +1729,23 @@ function render(){
           chip.dataset.nutrient=k;return chip;
         }))),
       el("i",{className:"chev",ariaHidden:"true"})));
-    if(!own.length)body.append(el("div",{className:"item small",textContent:"Пока пусто. Нажми «+», чтобы добавить."}));
-    return el("section",{className:"card meal"},el("div",{className:"mealhead"},toggle,plus),body);
+    if(open)body.append(buildInlineMeal(sel,m,name));
+    if(open&&!own.length){
+      const day=sel, from=shift(day,-1), previous=items(from).filter(x=>x.meal===m&&String(x.name||"").trim());
+      if(previous.length&&previous.length<=20) body.append(el("button",{type:"button",className:"r-repeat-meal",ariaLabel:"Повторить: "+name+" с предыдущего дня",onclick:()=>{
+        openAdd(m,day);
+        const proposed=previous.map(x=>{
+          const e={name:String(x.name),g:num(x.g),kcal:num(x.kcal),p:num(x.p),f:num(x.f),c:num(x.c),day,meal:m};
+          return {...e,seen:{...e}};
+        });
+        if(draft?.card.isConnected&&!draft.settled) closeDraft(draft,"Заменён вариантом из дневника.");
+        const date=new Date(from+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
+        showDraft(proposed,bubble("Из дневника за "+date+". Порции можно изменить до записи."),null);toEnd();
+      }},rGlyph("history"),el("span",{textContent:"Повторить с прошлого дня"})));
+    }
+    const section=el("section",{className:"card meal"},el("div",{className:"mealhead"},toggle),body);
+    section.toggleAttribute("data-expanded",open);
+    return section;
   }));
   // days in a row with at least one entry; an empty today does not break the row yet
   let run = 0; for (let d = items(today).length ? today : shift(today,-1); items(d).length && run < 999; d = shift(d,-1)) run++;
@@ -1412,6 +1765,9 @@ function render(){
     if(d===today)b.setAttribute("aria-current","date");
     b.setAttribute("aria-pressed", d===sel); return b;
   }));
+  if(queryFocus&&!document.querySelector("dialog[open]"))$("meals").querySelector('input[data-inline-meal="'+queryFocus+'"]')?.focus({preventScroll:true});
+  refreshDiaryComposer();renderWellnessCards();renderInlineNotice();
+  if($("rDateDlg").open) $("rDateInput").value=sel;
   renderHistory(g);
   renderCatalog();
   $("goalBtn").disabled = $("eSave").disabled = $("eDel").disabled = !ready;
@@ -1733,7 +2089,7 @@ $("pDel").onclick = () => {
   write("catalog", {items: prodId.startsWith("b") ? [...rest, {id:prodId, hidden:true}] : rest}); $("prodDlg").close();
 };
 
-document.querySelectorAll("nav [data-view]").forEach(b => b.onclick = () => { addMeal = null; show(b.dataset.view); });
+document.querySelectorAll("nav [data-view]").forEach(b => b.onclick = () => { closeDrawer(b.dataset.view); addMeal = null; show(b.dataset.view); });
 
 
 
@@ -2201,13 +2557,13 @@ function showDraft(list, box, pic){
       }}));
     outer.append(row);
     if(e.label){
-      const fields=el("fieldset",{className:"dlabel"},el("legend",{textContent:"С этикетки, на 100 г"}));
+      const fields=el("fieldset",{className:"dlabel"},el("legend",{className:"diary-calorie-sr",textContent:"Данные на 100 г"}));
       for(const [k,name,limit] of [["kcal","Ккал",1000],["p","Белки",100],["f","Жиры",100],["c","Углеводы",100]]){
         const input=el("input",{inputMode:"decimal",value:e.label[k],ariaLabel:name+" на 100 г: "+e.name});
         input.oninput=()=>{ const v=enteredNumber(input.value), bad=!Number.isFinite(v)||v>limit; mark(input,bad); if(!bad)e.label[k]=v; recalc(); };
         fields.append(el("label",{},name,input));
       }
-      outer.append(fields);
+      outer.append(el("details",{className:"r-label-details"},el("summary",{textContent:"Уточнить данные на 100 г"}),fields));
     }
     paint(); rows.append(outer);
   }
@@ -2230,8 +2586,8 @@ function showDraft(list, box, pic){
     history_.push({user:"(подтвердил запись)",assistant:"Записано: "+done.join("; ")});
   };
   d.card.append(el("div",{className:"small",textContent:list.some(e=>e.label)?"Сверь значения на 100 г с этикеткой и проверь вес порции.":pic?"Оценка по фото. Проверь продукты и вес перед записью.":"Проверь продукты и вес. Пока это черновик."}),rows);
-  if (group) d.card.append(meal);
-  d.card.append(total,check,save,el("button",{textContent:"Не записывать",onclick:()=>closeDraft(d,"Не записано.")}));
+  if (group) d.card.append(el("details",{className:"r-label-details"},el("summary",{textContent:"Сменить приём пищи"}),meal));
+  d.card.append(total,check,el("div",{className:"r-draft-actions"},save,el("button",{textContent:"Не записывать",onclick:()=>closeDraft(d,"Не записано.")})));
   sum(); box.append(d.card); draft=d;
 }
 function say(node, text){
@@ -2417,6 +2773,7 @@ let dictBase = "", micBase = "", micText = false;
 let speechCtl = null, dictEdited = false, previewText = null;
 const CHECK_TEXT = "Проверь текст, поправь, если нужно, и нажми «Отправить»."; let fitAskFrame=0, composing=false;
 function fitText(){
+  syncComposeControls();
   if (!$("askSheet").open || fitAskFrame) return;
   fitAskFrame=requestAnimationFrame(()=>{
     fitAskFrame=0; if (!$("askSheet").open) return;
@@ -2432,7 +2789,7 @@ function cancelSpeech(){
   speechCtl?.abort(); speechCtl = null; dictation?.cancel(); clearInterval(recTimer);
   if (previewText !== null && $("askText").value === previewText) { $("askText").value = dictBase; fitText(); }
   previewText = null; switchNote = ""; switching = false;
-  $("micBtn").setAttribute("aria-pressed","false"); $("micCancel").hidden = true; $("sendBtn").dataset.mic = "idle";
+  $("micBtn").setAttribute("aria-pressed","false"); $("micCancel").hidden = true; $("sendBtn").dataset.mic = "idle";syncComposeControls();
   if (wasActive) $("askStatus").textContent = "";
 }
 function stopAskWork(){
@@ -2478,7 +2835,7 @@ function wireDictation(d){
     $("micCancel").hidden = state==="idle"; clearInterval(recTimer);
     if (state==="listening") { const from = Date.now(); const tick = () => { const n = Math.floor((Date.now()-from)/1000); $("askStatus").textContent = switchNote+"Записываю 0:"+String(Math.min(n,59)).padStart(2,"0")+". Нажми на микрофон, чтобы остановить."; }; tick(); recTimer = setInterval(tick, 500); }
     if (state==="processing") $("askStatus").textContent = "Распознаю речь…";
-    $("sendBtn").dataset.mic = state;
+    $("sendBtn").dataset.mic = state;syncComposeControls();
     if (state==="listening") switching = false;
     if (state==="idle" && !switching) switchNote = "";
     if (state==="idle") { $("askStatus").textContent = reason === "done" && micText ? CHECK_TEXT : MIC_ERR[reason] || ""; }
@@ -2498,9 +2855,9 @@ $("micBtn").onclick = () => {
     dictation.start().catch(e=>{ if (gen===askGeneration && $("askSheet").open && MIC_ERR[e.code]) $("askStatus").textContent=MIC_ERR[e.code]; });
   }
 };
-$("diarySearch").onclick = () => { addMeal=null; $("search").value=""; renderCatalog(); show("catalog"); };
-$("diaryHistory").onclick = () => { addMeal=null; show("history"); };
-$("diaryProfile").onclick = () => { $("setBtn").click(); setPage("profile"); };
+$("diarySearch").onclick = () => { closeDrawer("catalog");addMeal=null; $("search").value=""; renderCatalog(); show("catalog"); };
+$("diaryHistory").onclick = () => { closeDrawer("history");addMeal=null; show("history"); };
+$("diaryProfile").onclick = () => { closeDrawer();leaveDiary(()=>showSettings("menu")); };
 $("askCatalog").onclick = () => { closeAsk(); sel=askDay; $("search").value=""; renderCatalog(); show("catalog"); };
 $("askManualQuick").onclick = $("askLabelManual").onclick = () => {
   const weight = spokenGrams($("askText").value) || askManualPortion || 100;
@@ -2549,8 +2906,9 @@ function updateAskViewport(){
   const chat = $("chat"), oldTop = chat.scrollTop, atBottom = chat.scrollHeight-chat.clientHeight-oldTop<24;
   for (const [k,v] of Object.entries(props)) dlg.style.setProperty("--ask-"+k,v);
   dlg.toggleAttribute("data-compact",compact); dlg.toggleAttribute("data-keyboard",hasKeyboard);
-  $("askCatalog").hidden = hasKeyboard; $("askKeyboardDown").hidden = !hasKeyboard;
+  $("askCatalog").hidden = false; $("askKeyboardDown").hidden = !hasKeyboard;
   const tools = $("askTools"), hidden = rail<.82;
+  if(hasKeyboard && !tools.hidden) setAttach(false);
   tools.inert = hidden;
   if (hidden) tools.setAttribute("aria-hidden","true"); else tools.removeAttribute("aria-hidden");
   chat.scrollTop = atBottom ? chat.scrollHeight : oldTop;
@@ -2578,12 +2936,13 @@ $("askSheet").addEventListener("focusin",queueAskViewport);
 $("askSheet").addEventListener("focusout",queueAskViewport);
 $("askSheet").addEventListener("close",() => { if (!$("askSheet").open) clearAskViewport(); });
 $("sendBtn").onclick = () => send();
+new MutationObserver(syncComposeControls).observe($("sendBtn"),{attributes:true,attributeFilter:["disabled"]});
 $("askText").addEventListener("input", () => {
   fitText();
   if (dictation?.active() || speechCtl) dictEdited = true;
   if (!$("askText").value.trim()) micText = false;
 });
-function setAskVoice(v){ askVoice = v; $("askVoice").hidden = !v; }
+function setAskVoice(v){ askVoice = v; $("askVoice").hidden = !v; syncComposeControls(); }
 $("askVoiceDel").onclick = () => setAskVoice(null);
 $("micCancel").onclick = cancelSpeech;
 // a sheet can be pulled down by its top strip (the grabber and the title) to close it
@@ -2635,7 +2994,7 @@ document.querySelectorAll("dialog").forEach(d => lockWatch.observe(d, {attribute
 document.addEventListener("touchstart", () => {}, {passive:true});
 let askPickRun = 0, askPhotoWork = 0;
 function setAskPhotos(list){
-  askPhotos = list.slice(); $("askPic").hidden = !askPhotos.length;
+  askPhotos = list.slice(); $("askPic").hidden = !askPhotos.length;syncComposeControls();
   const box = $("askThumbs"); box.replaceChildren();
   askPhotos.forEach((ph, i) => {
     const x = el("button",{type:"button", ariaLabel:"Убрать это фото", textContent:"✕"});
@@ -2667,6 +3026,7 @@ async function pickAskPhoto(input){
 }
 for (const [btn,input] of [["askCam","askCamFile"],["askGal","askGalFile"]]) {
   $(btn).onclick=()=> {
+    setAttach(false);
     if (!canImages) offerAskSetup("Для AI-разбора фото нужен Gemini. Данные с этикетки можно ввести вручную без ключа.",true);
     else if (askPhotos.length>=4) $("askStatus").textContent="До 4 фото за один запрос. Убери одно, чтобы добавить другое.";
     else if (!askPhotoWork && !askCtl && !groqChat) { $(input).dataset.askGeneration=askGeneration; $(input).click(); }
@@ -2749,9 +3109,10 @@ $("groqSave").onclick = async () => {
 $("groqDel").onclick = () => { GeminiAI.setGroqKey(""); showGroq(); $("groqStatus").textContent = "Ключ Groq удалён."; };
 $("keyDel").onclick = () => { GeminiAI.setKey(""); showKey(); $("keyStatus").textContent = "Ключ удалён."; };
 document.querySelectorAll(".toKey").forEach(b => b.onclick = () => { closeAsk(); $("setDlg").showModal(); setPage("api"); $("groqCard").scrollIntoView({block:"start"}); });
-$("setBtn").onclick = () => { setPage("menu"); $("setDlg").showModal(); };
-$("navGear").onclick = () => $("setBtn").click();
+function showSettings(page){setPage(page);$("setDlg").showModal();}
+$("navGear").onclick = () => leaveDiary(()=>showSettings("menu"));
 $("setClose").onclick = () => $("setDlg").close();
+$("setDlg").addEventListener("close",()=>{if(!$("setDlg").open&&!document.querySelector("dialog[open]"))$("navGear").focus({preventScroll:true});});
 showKey();
 wireDictation(GeminiAI.dictation());
 
@@ -2783,13 +3144,13 @@ $("srvSave").onclick = () => {
 $("srvOff").onclick = () => { RationSync.save({...RationSync.config(), on:false}); showSync(); $("srvStatus").textContent = "Отключено. Записи на телефоне остались."; };
 showSync();
 
-const TITLES = {menu:"Настройки", profile:"Профиль", theme:"Тема", api:"AI-ассистент (API)", sync:"Связь с Claude", memory:"Память AI"};
+const TITLES = {menu:"Профиль", profile:"Профиль", theme:"Тема", api:"AI-ассистент (API)", sync:"Связь с Claude", memory:"Память AI"};
 const THEMES = {light:"Светлая", dark:"Тёмная", auto:"Как на iPhone"};
 const profile = () => store.profile || {};
 function themeNow(){ const t = document.documentElement.dataset.theme; return t === "light" || t === "dark" ? t : "auto"; }
 function paintBar(){
   const scheme=getComputedStyle(document.documentElement);
-  document.querySelector('meta[name="theme-color"]').content=(scheme.getPropertyValue("--v64-paper") || scheme.getPropertyValue("--bg")).trim();
+  document.querySelector('meta[name="theme-color"]').content=(scheme.getPropertyValue("--r-bg") || scheme.getPropertyValue("--bg")).trim();
 }
 function paintTheme(){ document.querySelectorAll("[data-theme-pick]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themePick === themeNow())); paintBar(); }
 function setTheme(t){
@@ -2807,7 +3168,7 @@ document.addEventListener("visibilitychange",()=>{ if (!document.hidden) followP
 function paintMenu(){
   const p = profile(), g = goal(), name = [p.name, p.last].filter(Boolean).join(" ");
   $("avatar").textContent = ((p.name || "")[0] || "") + ((p.last || "")[0] || "") || "Я";
-  $("navProfileSub").textContent = name || "Имя, рост, вес";
+  $("navProfileSub").textContent = name || "Мой профиль";
   $("navGoalSub").textContent = g.kcal+" ккал · Б "+g.p+" · Ж "+g.f+" · У "+g.c;
   $("navThemeSub").textContent = THEMES[themeNow()];
   $("navApiSub").textContent = GeminiAI.key() ? "Gemini включён" : GeminiAI.groqKey?.() ? "Текст и диктовка через Groq" : "Ключ не введён";
@@ -2825,7 +3186,10 @@ function fillProfile(){
 const readProfile = () => Object.fromEntries(Object.entries(PROFILE).map(([id,k]) => [k, $(id).value.trim()]));
 function setPage(page){
   for (const k in TITLES) $("set-"+k).hidden = k !== page;
-  $("setTitle").textContent = TITLES[page]; $("setBack").hidden = page === "menu";
+  $("setTitle").textContent = TITLES[page];
+  $("setBack").hidden = page === "menu";
+  $("setClose").classList.toggle("r-secondary-close",page!=="menu");
+  rGlyph(page==="menu"?"left":"close",$("setClose").querySelector(".r-icon"));
   if (page === "menu") paintMenu();
   if (page === "profile") fillProfile();
   if (page === "theme") paintTheme();
@@ -2838,7 +3202,7 @@ function paintMode(){ document.querySelectorAll("[data-ai-mode]").forEach(b => b
 document.querySelectorAll("[data-ai-mode]").forEach(b => b.onclick = () => { GeminiAI.setMode(b.dataset.aiMode); paintMode(); });
 function paintVoice(){
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === GeminiAI.voice()));
-  $("screenInfo").textContent = "Версия 67";
+  $("screenInfo").textContent = "Версия 74";
   $("voiceLog").textContent = (GeminiAI.voiceLog?.() || []).slice().reverse().join("\n") || "Пока пусто.";
   if (!GeminiAI.appleSpeech() && !$("voiceNote").textContent.includes("Apple здесь недоступен.")) $("voiceNote").textContent += " Apple здесь недоступен.";
 }
@@ -2886,9 +3250,40 @@ function openRecipes(day,meal,id){
   window.RationRecipes?.open({day,meal,id});
   observeModuleDialog("rationRecipesDlg");
 }
+let rWellnessOpen="";
+function renderWellnessCards(){
+  if(!window.RationWellness)return;
+  let day=[], waterGoal=null, readable=true;
+  try {const w=RationWellness.snapshot();day=w.entries.filter(x=>x.date===sel);waterGoal=w.goal;}catch{readable=false;}
+  const water=day.filter(x=>x.kind==="water").reduce((n,x)=>n+x.ml,0), weight=day.find(x=>x.kind==="measure"&&x.field==="kg");
+  const count=kind=>day.filter(x=>x.kind===kind).length;
+  const rows=[
+    ["water","Вода",waterGoal?Math.round(water/waterGoal*100)+"% дневной цели":"Дневная цель не задана",water+" мл","Открыть журнал воды"],
+    ["measure","Замеры",count("measure")?count("measure")+" за день":"Вес и объёмы",weight?displayAmount(weight.value)+" кг":"","Добавить или изменить замер"],
+    ["workout","Тренировки",count("workout")?count("workout")+" за день":"Журнал активности","","Добавить или изменить тренировку"]
+  ];
+  $("diaryWellness").replaceChildren(...rows.map(([t,title,detail,amount,action])=>{
+    const open=t===rWellnessOpen;
+    const toggle=el("button",{className:"r-wellness-toggle",ariaExpanded:String(open),onclick:()=>{
+      rWellnessOpen=open?"":t;renderWellnessCards();
+      $("well-"+t)?.focus({preventScroll:true});
+    },id:"well-"+t},rGlyph(t,el("span",{className:"r-meal-icon",ariaHidden:"true"})),
+    el("span",{className:"r-meal-label"},el("b",{textContent:title}),el("small",{textContent:readable?detail:"Не удалось прочитать журнал"})),
+    el("span",{className:"food-meal-count",textContent:readable?amount:""}),rGlyph("down",el("span",{className:"r-meal-arrow",ariaHidden:"true"})));
+    const pane=el("div",{className:"r-wellness-pane",hidden:!open},el("button",{type:"button",textContent:action,onclick:()=>leaveDiary(()=>openWellness(t))}));
+    const section=el("section",{className:"r-wellness-card"},toggle,pane);
+    section.toggleAttribute("data-expanded",open);return section;
+  }));
+}
 function openWellness(tab){
   window.RationWellness?.open({date:sel,tab,nutrition:day=>{const list=items(day);return list.length?total(list):null;}});
   observeModuleDialog("ration-wellness");
+  $("ration-wellness")?.addEventListener("close",()=>{
+    if($("ration-wellness").open)return;
+    const restore=$("diaryWellness").contains(document.activeElement);
+    renderWellnessCards();
+    if(restore) $("well-"+rWellnessOpen)?.focus({preventScroll:true});
+  },{once:true});
 }
 function commitRecipeDocument(id,data){
   if(!ready||loadFailed)return false;
@@ -2912,12 +3307,39 @@ if(window.RationRecipes){
       return ok;
     }
   });
-  $("mealEntryRecipes").hidden=$("catalogRecipes").hidden=false;
+  $("catalogRecipes").hidden=false;
 }
-if(window.RationWellness){
-  $("diaryWellness").hidden=false;
-  $("diaryWellness").querySelectorAll("[data-open-wellness]").forEach(b=>b.onclick=()=>openWellness(b.dataset.openWellness));
+if(window.RationWellness) $("diaryWellness").hidden=false;
+Object.assign($("rRecipes"),{onclick:()=>{closeDrawer();leaveDiary(()=>openRecipes(sel,composeMeal()));}});
+$("rRecipes").hidden=!window.RationRecipes;
+$("rStats").hidden=!window.RationWellness;
+$("rStats").onclick=()=>{closeDrawer();leaveDiary(()=>openWellness("stats"));};
+$("rDrawerGoals").onclick=()=>{closeDrawer();$("goalBtn").click();};
+$("rTheme").onclick=()=>{closeDrawer();leaveDiary(()=>showSettings("theme"));};
+$("rMenu").onclick=()=>{
+  $("rThemeLabel").textContent=THEMES[themeNow()];
+  $("journalDrawer").returnValue="";
+  $("journalDrawer").showModal();$("rMenuClose").focus({preventScroll:true});
+};
+$("rMenuClose").onclick=()=>closeDrawer();
+$("rMenuHome").onclick=()=>{closeDrawer("today");$("rHome").click();};
+$("rMenuProfile").onclick=()=>{closeDrawer();leaveDiary(()=>showSettings("menu"));};
+$("rSettingsHome").onclick=()=>{$("setDlg").close();$("rHome").click();};
+$("rSettingsMenu").onclick=()=>{$("setDlg").close();$("rMenu").click();};
+for(const [id,tab] of [["rMenuWater","water"],["rMenuMeasure","measure"],["rMenuTraining","workout"]]){
+  $(id).hidden=!window.RationWellness;
+  $(id).onclick=()=>{closeDrawer();leaveDiary(()=>openWellness(tab));};
 }
+$("journalDrawer").addEventListener("close",()=>{if(!$("journalDrawer").open&&!document.querySelector("dialog[open]"))$("rMenu").focus({preventScroll:true});});
+$("journalDrawer").addEventListener("click",e=>{
+  if(!e.target.closest(".r-drawer-links,.r-drawer-top button"))closeDrawer();
+});
+function closeDrawer(route){if($("journalDrawer").open)$("journalDrawer").close(route||"");}
+$("rHome").onclick=$("rBack").onclick=()=>{addMeal=null;show("today");};
+
+$("rDateClose").onclick=()=>$("rDateDlg").close();
+$("rToday").onclick=()=>{sel=today;render();$("rDateDlg").close();};
+$("rDateForm").onsubmit=e=>{e.preventDefault();const d=$("rDateInput").value;if(!okDate(d)||d>today)return;sel=d;render();$("rDateDlg").close();};
 render();
 navigator.storage?.persist?.().catch(()=>{});
 RationSync.start({
