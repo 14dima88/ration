@@ -864,7 +864,13 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
  #view-today .food-goal-card[data-nutrient=kcal] .food-goal-eaten,#view-today .food-goal-card[data-nutrient=kcal] .food-goal-residual{font-size:10px}
 }
 
+#view-today .wellness-launch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:4px 0}
+#view-today .wellness-launch button{min-width:0;min-height:44px;background:var(--cl-card);color:var(--cl-ink);border:1px solid var(--cl-edge);font-size:11px;padding:5px 2px;border-radius:12px}
+#mealEntryDlg .meal-recents-and-recipes{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:7px}
+#mealEntryDlg .meal-recents-and-recipes .meal-entry-search{min-height:48px;justify-content:center;text-align:center;padding:5px;line-height:1.13;font-size:13px;border-radius:15px}
 </style>
+<link rel="stylesheet" href="recipes.css">
+<link rel="stylesheet" href="wellness.css">
 </head>
 <body>
 <script>document.addEventListener("gesturestart", e => e.preventDefault());</script>
@@ -896,11 +902,12 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
       <div class="foodlog-goal-grid" id="dailyGoals"></div>
     </section>
     <div id="meals" aria-label="Приёмы пищи"></div>
+    <div class="wellness-launch" id="diaryWellness" role="group" aria-label="Журнал и замеры" hidden><button type="button" data-open-wellness="water">Вода</button><button type="button" data-open-wellness="measure">Замеры</button><button type="button" data-open-wellness="workout">Тренировки</button><button type="button" data-open-wellness="stats">Статистика</button></div>
     <div class="streak small" id="streak" hidden></div>
   </div>
 
   <div class="view" id="view-catalog" hidden>
-    <h1>Каталог еды</h1>
+    <div class="row"><h1>Каталог еды</h1><button type="button" class="fit" id="catalogRecipes" hidden>Рецепты</button></div>
     <div class="small" id="catalogContext" hidden></div>
     <input type="file" id="codeFile" accept="image/jpeg,image/png,image/webp" hidden>
     <button class="primary" id="scanBtn">Сканировать камерой</button>
@@ -919,7 +926,7 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
     <div class="stats"><section class="card"><b id="sKcal">–</b><span class="small">средние ккал в день</span></section><section class="card"><b id="sDays">0</b><span class="small">дней с записями из 14</span></section></div>
     <section class="card"><h2>Последние 14 дней</h2><div class="chart" id="chart"></div><div class="small" id="avg"></div></section>
     <div class="list" id="dayList"></div>
-    <section class="card"><h2>Резервная копия</h2><div class="small">Дневник хранится только на этом телефоне. Сохраняй копию хотя бы раз в неделю.</div>
+    <section class="card"><h2>Резервная копия</h2><div class="small">В эту копию входят дневник и рецепты. Воду, замеры и тренировки можно сохранить отдельной копией в разделе «Статистика».</div>
       <button id="exportBtn">Сохранить копию</button><button id="importBtn">Восстановить из копии</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden><div class="small" id="backupStatus" role="status"></div></section>
   </div>
@@ -943,7 +950,10 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
       <button id="mealEntryPhoto" class="meal-entry-tile"><span class="meal-entry-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 10v7.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2H8l1.5-2h5L16 6h1.2"/><circle cx="11.5" cy="12.5" r="3.1"/><path d="M19 3v5m-2.5-2.5h5"/></svg></span><span>Фото / этикетка</span></button>
       <button id="mealEntryVoice" class="meal-entry-tile"><span class="meal-entry-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m6.8-18v4m-2-2h4M5 5v3M3.5 6.5h3"/></svg></span><span>Голос / текст</span></button>
     </div>
+    <div class="meal-recents-and-recipes">
     <button id="mealEntryRecent" class="meal-entry-search meal-entry-recent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h11a2 2 0 0 1 2 2v13H7a3 3 0 0 1 0-6h12M6.5 4A2.5 2.5 0 0 0 4 6.5V16m5-7h6"/></svg><span>Недавние продукты</span></button>
+      <button type="button" id="mealEntryRecipes" class="meal-entry-search" hidden>Мои рецепты</button>
+    </div>
   </section>
   <section id="mealEntryRecentPane" class="meal-entry-stack" hidden>
     <button id="mealEntryBack" class="fit">‹ К способам записи</button>
@@ -1114,6 +1124,8 @@ body:has(#view-today:not([hidden])) #topbar{background:var(--cl-page)}
 <script src="ai.js"></script>
 <script>if (typeof GeminiAI === "undefined") window.GeminiAI = {key:() => "", setKey:() => false, json:async () => { throw Object.assign(new Error("offline"), {code:"offline"}); }, dictation:() => null, transcribe:async () => "", peek:() => "", model:() => "", mode:() => "fast", setMode(){}, voice:() => "gemini", setVoice(){}, appleSpeech:() => false};</script>
 <script src="sync.js"></script>
+<script src="recipes.js"></script>
+<script src="wellness.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const MEALS = [["breakfast","Завтрак"],["lunch","Обед"],["dinner","Ужин"],["snack","Перекус"]];
@@ -1241,6 +1253,8 @@ function entryCatalog(route){
   return true;
 }
 $("mealEntrySearch").onclick=()=>entryCatalog("search");
+$("mealEntryRecipes").onclick=()=>{const c=chooseMealEntry("recipes");if(c)openRecipes(c.day,c.meal);};
+$("catalogRecipes").onclick=()=>openRecipes(sel,addMeal||mealByHour());
 $("mealEntryRecentSearch").onclick=()=>entryCatalog("recent-search");
 $("mealEntryBarcode").onclick=()=>{ if (entryCatalog("barcode")) startCamera(); };
 $("mealEntryVoice").onclick=()=>{ const c=chooseMealEntry("voice"); if (c) openAdd(c.meal,c.day); };
@@ -1440,7 +1454,7 @@ const BASIC = [["Рисовый хлебец",385,8,3,80,8],["Рис белый,
 function products(){
   const raw = store.catalog?.items, own = (Array.isArray(raw) ? raw : []).filter(x => x && typeof x === "object");
   const ids = new Set(own.map(x=>x.id));
-  return [...own, ...BASIC.filter(x=>!ids.has(x.id))].filter(x=>!x.hidden);
+  return [...own, ...(window.RationRecipes?.products()||[]), ...BASIC.filter(x=>!ids.has(x.id))].filter(x=>!x.hidden);
 }
 const ownItems = () => Array.isArray(store.catalog?.items) ? store.catalog.items.filter(x => x && typeof x === "object") : [];
 let showAll = false, using = null, prodId = null;
@@ -1449,7 +1463,7 @@ function renderCatalog(){
   const found = products().filter(x => !q || String(x.name).toLowerCase().includes(q) || String(x.code||"").includes(q));
   const shown = showAll || q ? found : found.slice(0,5);
   $("catalog").replaceChildren(...shown.map(x => el("button",{className:"item",onclick:()=>openUse(x)},
-    el("span",{}, String(x.name), el("div",{className:"small",textContent:(x.basic?"Базовый, значения примерные":"Мой продукт")})),
+    el("span",{}, String(x.name), el("div",{className:"small",textContent:(x.fromRecipe?"Мой рецепт":x.basic?"Базовый, значения примерные":"Мой продукт")})),
     el("b",{textContent:r0(num(x.kcal))+" ккал / 100 г"}))));
   if (!found.length) $("catalog").append(el("div",{className:"small",textContent:"Ничего не найдено. Нажми «Новый», чтобы добавить продукт."}));
   $("moreBtn").hidden = !!q || found.length <= 5;
@@ -1458,6 +1472,7 @@ function renderCatalog(){
 const portionOf = (x,g) => ({name:x.name, g, kcal:r0(num(x.kcal)*g/100), p:r1(num(x.p)*g/100), f:r1(num(x.f)*g/100), c:r1(num(x.c)*g/100)});
 function sum(){ const d = portionOf(using, num($("uG").value)); $("uSum").textContent = d.kcal+" ккал · Б "+d.p+" · Ж "+d.f+" · У "+d.c; }
 function openUse(x){
+  if(x.fromRecipe && !x.fromRecent && window.RationRecipes){openRecipes(sel,addMeal||mealByHour(),x.recipeId);return;}
   using = x; $("uName").textContent = x.name;
   $("uPer").textContent = "На 100 г: "+num(x.kcal)+" ккал · Б "+num(x.p)+" · Ж "+num(x.f)+" · У "+num(x.c);
   $("uG").value = num(x.portion) || 100; $("uMeal").value = addMeal || mealByHour(); $("uAdd").disabled = $("uEdit").disabled = !ready; $("uEdit").hidden = !!x.fromRecent; sum(); $("useDlg").showModal();
@@ -2002,7 +2017,22 @@ function proposeDiaryChange(entry,day,meal,g){
   };
   box.append(card);toEnd();
 }
+function localDietReadout(message,day){
+  const text=foodNorm(message);
+  if(!/^(?:сколько|что по)\s+/u.test(text)||/за\s+(?:недел|месяц)|средн|рекоменд|должен|посоветуй/u.test(text))return false;
+  const left=/остал|до цели|до норм/u.test(text), eaten=/съел|съела|съедено|набрал|сегодня|вчера/u.test(text);
+  if(!left&&!eaten)return false;
+  const k=/белк/u.test(text)?"p":/углевод/u.test(text)?"c":/жир/u.test(text)?"f":/калори|ккал|сколько\s+съел/u.test(text)?"kcal":"";
+  if(!k)return false;
+  const target=/(?:^|\s)сегодня(?=$|[\s?.!])/u.test(text)?today:historicalDate(text,day)||day;
+  const [,,unit]=NUTRIENTS.find(([n])=>n===k), amount=total(items(target))[k], limit=goal()[k], rest=goalValue(k,limit-amount);
+  const title={kcal:"Калории",p:"Белки",f:"Жиры",c:"Углеводы"}[k];
+  logLocalInput(message);
+  bubble(title+", "+dayName(target)+": "+printed(goalValue(k,amount))+" из "+printed(limit)+" "+unit+". "+printed(Math.abs(rest))+" "+unit+(rest<0?" сверх цели.":" осталось."));
+  return true;
+}
 function handleLocalConversation(message,day,meal){
+  if(localDietReadout(message,day))return true;
   const text=foodNorm(message), intent=weightIntent(text), current=draft?.card.isConnected&&!draft.settled?draft:null;
   if(intent&&localPending&&intent.kind==="changed"){
     const p=localPending;
@@ -2077,15 +2107,15 @@ function recentWithoutKey(message,day,meal){
   if(matching.length===1)open(matching[0]);else showLocalChoices(matching,e=>e.name+" · "+e.g+" г",open);
   return true;
 }
-function catalogWithoutKey(message,day,meal){
+function catalogWithoutKey(message,day,meal,recipesOnly=false){
   const weight=spokenGrams(message);
   if(!weight)return false;
-  const matches=products().filter(p=>foodNorm(p.name).length>=3&&hasFoodName(message,p.name));
+  const matches=products().filter(p=>(!recipesOnly||p.fromRecipe)&&foodNorm(p.name).length>=3&&hasFoodName(message,p.name));
   if(!matches.length)return false;
   logLocalInput(message);
   const open=p=>{
     const e={...portionOf(p,weight),day,meal};
-    showDraft([{...e,seen:{...e}}],bubble("Взял значения из каталога, без обращения к AI."),null);
+    showDraft([{...e,seen:{...e}}],bubble(p.fromRecipe?"Взял значения из сохранённого рецепта, без обращения к AI.":"Взял значения из каталога, без обращения к AI."),null);
   };
   if(matches.length===1)open(matches[0]);else showLocalChoices(matches,p=>p.name,open);
   return true;
@@ -2276,6 +2306,7 @@ async function send(arg){
   const byMic = arg === true || micText, inputMicBase=micBase;
   const msg = $("askText").value.trim(), pic = askPhotos.length ? {photos: askPhotos.slice(), blob: askPhotos[0].blob, url: askPhotos[0].url} : null, voice = askVoice; if ((!msg && !pic && !voice) || $("sendBtn").disabled) return;
   if (!pic && msg && handleLocalConversation(msg,askDay || sel,addMeal || mealByHour())) return;
+  if (!pic && msg && window.RationRecipes && catalogWithoutKey(msg,askDay || sel,addMeal || mealByHour(),true)) return;
   if (!pic && msg && !sample && !GeminiAI.groqKey?.() &&
       (recentWithoutKey(msg,askDay || sel,addMeal || mealByHour()) || catalogWithoutKey(msg,askDay || sel,addMeal || mealByHour()))) return;
   if (!sample && GeminiAI.groqKey?.()) {
@@ -2847,9 +2878,45 @@ $("prUse").onclick = () => {
 };
 paintTheme();
 
+function observeModuleDialog(id){
+  const dialog=$(id);if(!dialog)return;
+  lockWatch.observe(dialog,{attributes:true,attributeFilter:["open"]});lockPage();
+}
+function openRecipes(day,meal,id){
+  window.RationRecipes?.open({day,meal,id});
+  observeModuleDialog("rationRecipesDlg");
+}
+function openWellness(tab){
+  window.RationWellness?.open({date:sel,tab,nutrition:day=>{const list=items(day);return list.length?total(list):null;}});
+  observeModuleDialog("ration-wellness");
+}
+function commitRecipeDocument(id,data){
+  if(!ready||loadFailed)return false;
+  const next={...store,[id]:data};
+  try{localStorage.setItem(KEY,JSON.stringify(next));}
+  catch{banner("Не удалось сохранить. Освободи место в браузере.");return false;}
+  store=next;render();RationSync.soon();return true;
+}
 let loadFailed = false;
 try { const saved = JSON.parse(localStorage.getItem(KEY) || "{}"); if (saved && typeof saved === "object") store = saved; }
 catch { loadFailed = true; banner("Не удалось прочитать дневник. Восстанови его из копии в разделе «История»."); }
+if(window.RationRecipes){
+  RationRecipes.install({
+    products,read:()=>Array.isArray(store.recipes?.list)?store.recipes.list:[],
+    save:list=>commitRecipeDocument("recipes",{list}),
+    add:({day,meal,entry})=>{
+      if(!okDate(day)||!okMeal(meal)||!entry||!num(entry.g))return false;
+      const ok=commitRecipeDocument("d-"+day,{items:[...items(day),{...entry,id:newId(),meal}]});
+      if(ok){openMeal(meal);render();}
+      return ok;
+    }
+  });
+  $("mealEntryRecipes").hidden=$("catalogRecipes").hidden=false;
+}
+if(window.RationWellness){
+  $("diaryWellness").hidden=false;
+  $("diaryWellness").querySelectorAll("[data-open-wellness]").forEach(b=>b.onclick=()=>openWellness(b.dataset.openWellness));
+}
 render();
 navigator.storage?.persist?.().catch(()=>{});
 RationSync.start({
