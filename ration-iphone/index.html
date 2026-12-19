@@ -723,6 +723,105 @@ nav.diary-nav button[aria-current="page"] svg{color:var(--v65-glyph)}
 @media (prefers-reduced-transparency:reduce),(forced-colors:active){
  #mealEntryDlg[open]{background:var(--entry-panel);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+/* Food log: original vectors, real diary data and accessible controls. */
+:root{--fl-page:#121319;--fl-card:#22232b;--fl-main:#f6f5f8;--fl-muted:#acaab7;--fl-cut:#3c3a45;--fl-action:#ff9b67;--fl-picked:#fa7b35;--fl-picked-text:#181016;--fl-chip:#2e2e38}
+:root[data-theme="light"]{--fl-page:#f0eff4;--fl-card:#fff;--fl-main:#19191d;--fl-muted:#62616d;--fl-cut:#dfdee6;--fl-action:#b6400b;--fl-picked:#cf4308;--fl-picked-text:#fff;--fl-chip:#f6f5fa}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--fl-page:#f0eff4;--fl-card:#fff;--fl-main:#19191d;--fl-muted:#62616d;--fl-cut:#dfdee6;--fl-action:#b6400b;--fl-picked:#cf4308;--fl-picked-text:#fff;--fl-chip:#f6f5fa}}
+body:has(#view-today:not([hidden])),body:has(#view-today:not([hidden])) #topbar{background:var(--fl-page)}
+#view-today{--ink:var(--fl-main);--mute:var(--fl-muted);color:var(--fl-main);gap:13px;padding:4px 5px 0}
+#view-today .diary-top{padding:0;margin:0;background:none}
+#view-today .diary-top::before{display:none}
+#view-today .diary-brandline{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:start;gap:8px;margin:0 0 3px}
+.foodlog-heading{min-width:0}
+.foodlog-heading h1{margin:0;line-height:1.04;font-size:clamp(23px,6.6vw,30px);letter-spacing:-.043em;font-weight:840}
+.foodlog-dayline{display:flex;align-items:center;margin-top:-3px}
+.foodlog-date{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--fl-muted);font-weight:550}
+#view-today .foodlog-daystep{flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:transparent;color:var(--fl-muted);border-radius:50%}
+#view-today .foodlog-daystep svg{width:16px;height:16px}
+#view-today .foodlog-daystep:disabled{opacity:.34}
+#view-today .diary-top-actions{order:initial;margin:0;gap:0;padding:1px 2px;background:var(--fl-chip);border:1px solid var(--fl-cut);border-radius:999px;box-shadow:none}
+#view-today .diary-top-actions .diary-top-action{width:44px;height:44px;min-height:44px;color:var(--fl-main);border-radius:50%}
+#view-today .diary-top-actions svg{width:21px;height:21px;stroke-width:1.9}
+#view-today .week{margin:0;padding:0;gap:1px}
+#view-today .day{min-height:52px;padding:3px 1px;display:grid;align-content:center;justify-items:center;gap:2px;color:var(--fl-muted);border:0;border-radius:15px;background:transparent}
+#view-today .day span{font-size:11px;font-weight:560}
+#view-today .day b{width:auto;height:auto;display:block;background:transparent;border:0;color:var(--fl-main);font-size:20px;line-height:1.05;font-weight:630;letter-spacing:-.02em}
+#view-today .day:disabled b{color:var(--fl-muted)}
+#view-today .day:disabled{opacity:.66}
+#view-today .day[aria-pressed="true"]{background:var(--fl-picked);color:var(--fl-picked-text)}
+#view-today .day[aria-pressed="true"] b,#view-today .day[aria-pressed="true"]>span{color:inherit}
+#view-today .day[aria-current="date"] span{text-decoration:none}
+.foodlog-goals{display:grid;gap:6px;min-width:0}
+.foodlog-goal-head{display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 12px}
+.foodlog-goal-head h2,#meals .mealtoggle h2{margin:0;line-height:1.1;font-size:21px;font-weight:780;letter-spacing:-.033em}
+#editDailyGoals{min-width:44px;min-height:44px;padding:0 5px;background:none;color:var(--fl-action);border-radius:10px;font-size:14px;font-weight:670}
+.foodlog-goal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.food-goal-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 38px;align-items:center;gap:4px;min-height:68px;padding:9px 11px 9px 14px;border:0;border-radius:21px;background:var(--fl-card);color:var(--fl-main)}
+.food-goal-copy{min-width:0;display:grid;gap:4px}
+.food-goal-copy h3{margin:0;font-size:15px;line-height:1.13;font-weight:770;letter-spacing:-.018em;overflow-wrap:anywhere}
+.food-goal-residual{font-size:11.5px;line-height:1.16;color:var(--fl-muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.food-ring{display:grid;place-items:center;width:38px;height:38px}
+.food-ring svg{width:38px;height:38px;fill:none;stroke-width:6.5}
+.food-ring-track{stroke:var(--food-ring);opacity:.2}
+.food-ring-arc{stroke:var(--food-ring);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
+[data-nutrient="kcal"]{--food-ring:#d72b50;--food-mark:#ad1840}
+[data-nutrient="c"]{--food-ring:#008cbc;--food-mark:#006a91}
+[data-nutrient="f"]{--food-ring:#29a65e;--food-mark:#12723e}
+[data-nutrient="p"]{--food-ring:#e87a1c;--food-mark:#a34b08}
+:root[data-theme="dark"] [data-nutrient="kcal"]{--food-ring:#ff557d}
+:root[data-theme="dark"] [data-nutrient="c"]{--food-ring:#43bcf0}
+:root[data-theme="dark"] [data-nutrient="f"]{--food-ring:#4ec380}
+:root[data-theme="dark"] [data-nutrient="p"]{--food-ring:#ff9f4d}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme="light"]) [data-nutrient="kcal"]{--food-ring:#ff557d}
+ :root:not([data-theme="light"]) [data-nutrient="c"]{--food-ring:#43bcf0}
+ :root:not([data-theme="light"]) [data-nutrient="f"]{--food-ring:#4ec380}
+ :root:not([data-theme="light"]) [data-nutrient="p"]{--food-ring:#ff9f4d}
+}
+.food-goal-card[data-over] .food-goal-residual{color:var(--fl-action);font-weight:610}
+#view-today #meals{gap:9px}
+#view-today #meals .meal{border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+#view-today #meals .mealhead{min-height:49px;align-items:center;border:0;background:transparent}
+#view-today #meals .mealtoggle{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:49px;width:100%;padding:0 56px 0 12px;background:none;color:var(--fl-main);border-radius:12px;text-align:left}
+#view-today #meals .mealtoggle .chev{width:9px;height:9px;color:var(--fl-action);border-color:currentColor;opacity:1;transform:rotate(45deg);margin-right:7px}
+#view-today #meals .mealtoggle[aria-expanded="true"] .chev{transform:rotate(225deg)}
+#view-today #meals .meal-add{top:2px;right:4px;width:44px;height:44px;min-height:44px;background:transparent;color:var(--fl-action);box-shadow:none;border-radius:50%}
+#view-today #meals .meal-add:active{background:var(--fl-chip)}
+#view-today #meals .meal-add svg{width:21px;height:21px;stroke-width:2.4}
+#view-today #meals .mealitems{padding:0 13px;overflow:hidden;background:var(--fl-card);border-radius:21px}
+#view-today #meals .mealitems .log-item{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 18px;gap:4px;align-items:center;min-height:80px;padding:9px 3px;border:0;border-radius:0;border-top:1px solid var(--fl-cut);background:transparent;color:var(--fl-main)}
+#view-today #meals .mealitems .log-item:first-child{border-top:0}
+#view-today #meals .log-item:focus-visible{outline-offset:-2px}
+#view-today #meals .log-main{padding:0;min-width:0;display:grid;gap:2px}
+#view-today #meals .log-name{font-size:15px;font-weight:760;overflow-wrap:anywhere}
+#view-today #meals .log-grams{font-size:12.5px;font-weight:510;color:var(--fl-muted)}
+#view-today #meals .log-macros{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:4px 7px;line-height:1.1;font-size:11px;color:var(--fl-muted)}
+.food-nutrient{display:inline-flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+.food-nutrient-mark{display:grid;place-items:center;border-radius:50%;width:13px;height:13px;background:var(--food-mark);color:#fff;font-size:8px;font-weight:800;line-height:1}
+#view-today #meals .log-item>.chev{border-color:var(--fl-muted);opacity:.64}
+#view-today .streak{padding:6px 12px;color:var(--fl-muted)}
+body:has(#view-today:not([hidden])) nav.diary-nav button[aria-current="page"],body:has(#view-today:not([hidden])) nav.diary-nav button[aria-current="page"] svg{color:var(--fl-action)}
+@media(max-width:359px){
+ #view-today{padding-inline:1px}
+ #view-today .diary-top-actions{padding-inline:0}
+ #dateDetail{display:none}
+ #view-today .foodlog-daystep{flex-basis:44px}
+ .food-goal-card{padding-inline:10px;grid-template-columns:minmax(0,1fr) 32px}
+ .food-ring,.food-ring svg{width:32px;height:32px}
+ .food-goal-copy h3{font-size:14px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #view-today{gap:7px;padding-top:0}
+ #view-today .diary-brandline{margin-bottom:0}
+ .foodlog-heading h1{font-size:20px}
+ .foodlog-goal-head h2,#meals .mealtoggle h2{font-size:18px}
+ .foodlog-goal-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .food-goal-card{min-height:56px;padding:6px 7px;grid-template-columns:minmax(0,1fr) 24px;border-radius:15px;gap:2px}
+ .food-ring,.food-ring svg{width:24px;height:24px}
+ .food-goal-copy h3{font-size:12px}
+ .food-goal-residual{font-size:10px}
+}
+
 </style>
 </head>
 <body>
@@ -734,30 +833,28 @@ nav.diary-nav button[aria-current="page"] svg{color:var(--v65-glyph)}
   <div class="view" id="view-today">
     <div class="diary-top">
       <div class="diary-brandline">
-        <div class="diary-top-actions">
+        <div class="foodlog-heading"><h1>Дневник</h1>
+          <div class="foodlog-dayline">
+            <div class="foodlog-date"><span id="dateLabel"></span><span id="dateDetail"></span></div>
+            <button id="prev" class="foodlog-daystep" aria-label="Предыдущий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+            <button id="next" class="foodlog-daystep" aria-label="Следующий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="diary-top-actions" role="group" aria-label="Быстрые действия">
           <button class="round diary-top-action" id="diarySearch" aria-label="Поиск продуктов"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg></button>
           <button class="round diary-top-action" id="diaryHistory" aria-label="Открыть историю питания"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 4v4m8-4v4M4 10h16m-11 5h.01m3 0h.01m3 0h.01"/></svg></button>
+          <button class="round diary-top-action" id="navGear" aria-label="Настройки и профиль"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01m7 0h.01m7 0h.01" stroke-width="3.1"/></svg></button>
         </div>
-        <div class="diary-brand"><button class="round diary-top-action" id="navGear" aria-label="Настройки и профиль"><svg class="solid-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.7"/><path d="M5 19c0-3.8 3.2-6 7-6s7 2.2 7 6v1H5z"/></svg></button><span>Рацион</span></div>
-        <button class="avatar" id="setBtn" hidden aria-label="Настройки"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        <button class="avatar" id="setBtn" hidden aria-label="Настройки"></button>
       </div>
-      <header class="diary-date"><button id="prev" aria-label="Предыдущий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h1 id="dateLabel"></h1><button id="next" aria-label="Следующий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></header>
       <div class="week" id="week" role="group" aria-label="Ближайшие дни"></div>
-      <div class="streak small" id="streak" hidden></div>
     </div>
-    <section class="diary-summary" aria-label="Итого за день">
-      <progress class="diary-calorie-sr" id="calorieProgress" aria-label="Дневная цель по калориям"></progress>
-      <div class="diary-calorie-ring" id="calorieRing" aria-hidden="true">
-        <svg viewBox="0 0 60 60" focusable="false"><circle class="ring-track" cx="30" cy="30" r="25"/><circle id="calorieArc" cx="30" cy="30" r="25" pathLength="100" transform="rotate(-90 30 30)"/></svg>
-        <span id="calorieRingText"></span>
-      </div>
-      <div class="diary-calorie-copy">
-        <div class="diary-calorie-left"><strong id="left" class="diary-calorie-sr"></strong><strong id="leftVisual" aria-hidden="true"></strong> <span id="leftLabel"></span></div>
-        <div id="eaten">Съедено <span id="eatenValue"></span> из <span id="calorieGoal"></span> ккал</div>
-      </div>
-      <div class="diary-numbers" id="macros"></div>
+    <section class="foodlog-goals" aria-labelledby="dailyGoalTitle">
+      <header class="foodlog-goal-head"><h2 id="dailyGoalTitle">Цели</h2><button id="editDailyGoals" aria-label="Изменить дневные цели">Изменить</button></header>
+      <div class="foodlog-goal-grid" id="dailyGoals"></div>
     </section>
     <div id="meals" aria-label="Приёмы пищи"></div>
+    <div class="streak small" id="streak" hidden></div>
   </div>
 
   <div class="view" id="view-catalog" hidden>
@@ -1015,7 +1112,9 @@ const MEAL_COLOR = {breakfast:"#ba740b",lunch:"#1682b7",dinner:"#b65c39",snack:"
 // which meals are unfolded is remembered on this phone
 // only one meal stays open: opening another one closes the rest
 const openMeals = new Set((() => { try { const a = JSON.parse(localStorage.getItem("ration-open")); return Array.isArray(a) ? a.slice(-1) : []; } catch { return []; } })());
-function keepOpen(){ try { localStorage.setItem("ration-open", JSON.stringify([...openMeals])); } catch {} }
+let mealExpansionChosen=false;
+try { mealExpansionChosen=localStorage.getItem("ration-open")!==null; } catch {}
+function keepOpen(){ mealExpansionChosen=true; try { localStorage.setItem("ration-open",JSON.stringify([...openMeals])); } catch {} }
 function openMeal(m){ openMeals.clear(); openMeals.add(m); keepOpen(); }
 function renderHistory(g){
   const days = [...Array(14)].map((_,n) => shift(today, n-13)), sums = days.map(d => total(items(d)));
@@ -1145,95 +1244,99 @@ let toastTimer;
 function toast(msg){ $("toast").textContent = msg; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(()=>$("toast").hidden=true, 2500); }
 
 const displayAmount = x => String(r1(num(x))).replace(".",",");
+const NUTRIENTS=[["kcal","Калории","ккал","К"],["c","Углеводы","г","У"],["f","Жиры","г","Ж"],["p","Белки","г","Б"]];
+const GOAL_RING='<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle class="food-ring-track" cx="24" cy="24" r="18"/><circle class="food-ring-arc" cx="24" cy="24" r="18" pathLength="100" transform="rotate(-90 24 24)"/></svg>';
+const goalCards=NUTRIENTS.map(([k,label,unit])=>{
+  const progress=el("progress",{className:"diary-calorie-sr",ariaLabel:"Дневная цель: "+label});
+  if(k==="kcal") progress.id="calorieProgress";
+  const actual=el("span",{className:"diary-calorie-sr"});
+  const number=el("span",{ariaHidden:"true"}), suffix=el("span"), desc=el("div",{className:"food-goal-residual"},actual,number,suffix);
+  const icon=el("span",{className:"food-ring",ariaHidden:"true"}); icon.innerHTML=GOAL_RING;
+  const arc=icon.querySelector(".food-ring-arc");
+  const card=el("article",{className:"food-goal-card"},el("div",{className:"food-goal-copy"},el("h3",{textContent:label}),desc),icon,progress);
+  card.dataset.nutrient=k;
+  return {k,unit,progress,actual,number,suffix,card,arc};
+});
+$("dailyGoals").replaceChildren(...goalCards.map(c=>c.card));
+$("editDailyGoals").onclick=()=>$("goalBtn").click();
 const calmCalories=matchMedia("(prefers-reduced-motion: reduce)");
-let calorieFrame=0, calorieView=null, shownCalories=null;
-function paintCalories(ratio,remaining){
-  const count=String(Math.abs(Math.round(remaining)));
-  const arc=$("calorieArc"), number=$("leftVisual");
-  arc.style.strokeDashoffset=(100-100*ratio).toFixed(3);
-  arc.style.opacity=ratio>0?"1":"0";
-  if (number.textContent!==count) number.textContent=count;
-  shownCalories={ratio,remaining};
+let goalFrame=0, goalView=null, drawnGoals=null;
+const goalValue=(k,x)=>k==="kcal"?r0(x):r1(x);
+const printed=x=>String(x).replace(".",",");
+function drawGoalRings(values){
+  for(let i=0;i<goalCards.length;i++){
+    const c=goalCards[i], value=values[i], text=printed(Math.abs(goalValue(c.k,value.remaining)));
+    c.arc.style.strokeDashoffset=(100-100*value.ratio).toFixed(3);
+    c.arc.style.opacity=value.ratio>0?"1":"0";
+    if(c.number.textContent!==text)c.number.textContent=text;
+  }
+  drawnGoals=values;
 }
-function syncCalorieRing(day,mealKcal,goalKcal,remaining){
-  const ratio=Math.max(0,Math.min(1,mealKcal/goalKcal));
-  const old=calorieView, percentage=Math.round(100*mealKcal/goalKcal);
-  if (old?.day===day && old.ratio===ratio && old.remaining===remaining && old.percentage===percentage) return;
-  if (calorieFrame) cancelAnimationFrame(calorieFrame); calorieFrame=0;
-  calorieView={day,ratio,remaining,percentage};
-  $("calorieRingText").textContent=percentage>999?"999%+":percentage+"%";
-  $("calorieRing").toggleAttribute("data-over",remaining<0);
-  if (!old || old.day!==day || calmCalories.matches || document.hidden) { paintCalories(ratio,remaining); return; }
-  const from=shownCalories;
-  // Do not display a remaining value with the wrong side of the goal label.
-  const fromLeft=(from.remaining<0)===(remaining<0)?from.remaining:remaining;
+function renderGoalRings(day,total,goals){
+  const next=goalCards.map(c=>{
+    const v=total[c.k], g=goals[c.k], remaining=goalValue(c.k,g-v);
+    c.progress.max=g; c.progress.value=Math.min(v,g);
+    c.progress.setAttribute("aria-valuetext",printed(goalValue(c.k,v))+" из "+printed(g)+" "+c.unit+(remaining<0?", выше цели":""));
+    c.actual.textContent=printed(Math.abs(remaining));
+    c.suffix.textContent=" "+c.unit+(remaining<0?" сверх цели":" осталось");
+    c.card.toggleAttribute("data-over",remaining<0);
+    return {ratio:Math.max(0,Math.min(1,v/g)),remaining};
+  });
+  const old=goalView;
+  if(old?.day===day && next.every((v,i)=>v.ratio===old.next[i].ratio && v.remaining===old.next[i].remaining))return;
+  if(goalFrame)cancelAnimationFrame(goalFrame);goalFrame=0;
+  goalView={day,next};
+  if(!old||old.day!==day||calmCalories.matches||document.hidden){drawGoalRings(next);return;}
+  const from=drawnGoals.map((v,i)=>({ratio:v.ratio,remaining:(v.remaining<0)===(next[i].remaining<0)?v.remaining:next[i].remaining}));
+  if(from.some((v,i)=>v.remaining!==drawnGoals[i].remaining))drawGoalRings(from);
   const start=performance.now();
   function tick(now){
     const t=Math.max(0,Math.min(1,(now-start)/245)), ease=1-(1-t)**3;
-    paintCalories(t===1?ratio:from.ratio+(ratio-from.ratio)*ease,t===1?remaining:fromLeft+(remaining-fromLeft)*ease);
-    calorieFrame=t<1?requestAnimationFrame(tick):0;
+    drawGoalRings(t===1?next:next.map((v,i)=>({ratio:from[i].ratio+(v.ratio-from[i].ratio)*ease,remaining:from[i].remaining+(v.remaining-from[i].remaining)*ease})));
+    goalFrame=t<1?requestAnimationFrame(tick):0;
   }
-  if (fromLeft!==from.remaining) paintCalories(from.ratio,fromLeft);
-  calorieFrame=requestAnimationFrame(tick);
+  goalFrame=requestAnimationFrame(tick);
 }
-function settleCalories(){
-  if (!calorieFrame || !calorieView) return;
-  cancelAnimationFrame(calorieFrame); calorieFrame=0;
-  paintCalories(calorieView.ratio,calorieView.remaining);
+function settleGoals(){
+  if(!goalFrame||!goalView)return;
+  cancelAnimationFrame(goalFrame);goalFrame=0;drawGoalRings(goalView.next);
 }
-const followCalorieMotion=()=>{ if (calmCalories.matches) settleCalories(); };
-if (calmCalories.addEventListener) calmCalories.addEventListener("change",followCalorieMotion);
-else calmCalories.addListener?.(followCalorieMotion);
-document.addEventListener("visibilitychange",()=>{ if (document.hidden) settleCalories(); });
+const followGoalMotion=()=>{if(calmCalories.matches)settleGoals();};
+if(calmCalories.addEventListener)calmCalories.addEventListener("change",followGoalMotion);
+else calmCalories.addListener?.(followGoalMotion);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)settleGoals();});
 function render(){
   const g = goal(), list = items(sel), t = total(list);
-  $("dateLabel").textContent = (sel===today ? "Сегодня" : sel===shift(today,-1) ? "Вчера" : new Date(sel+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long"}));
-  $("next").disabled = sel >= today;
-  const left = r0(g.kcal - t.kcal);
-  $("left").textContent = Math.abs(left);
-  $("leftLabel").textContent = left >= 0 ? "ккал осталось" : "ккал сверх цели";
-  $("eatenValue").textContent = r0(t.kcal);
-  $("calorieGoal").textContent = g.kcal;
-  const progress = $("calorieProgress");
-  progress.max = g.kcal;
-  progress.value = Math.min(t.kcal,g.kcal);
-  progress.toggleAttribute("data-over",left<0);
-  progress.setAttribute("aria-valuetext",r0(t.kcal)+" из "+g.kcal+" ккал"+(left<0?", выше цели":""));
-  syncCalorieRing(sel,t.kcal,g.kcal,left);
-  $("macros").replaceChildren(...[["Жиры","f"],["Угл.","c"],["Белки","p"]].map(([name,k]) =>
-    el("div",{className:"macro",ariaLabel:displayAmount(t[k])+" из "+g[k]+" грамм"},el("span",{textContent:name}),el("b",{textContent:displayAmount(t[k])}))));
-  $("meals").replaceChildren(...MEALS.map(([m,name]) => {
-    const own = list.filter(i => i.meal===m), ico = el("span",{className:"mealicon"}), open = openMeals.has(m);
-    ico.innerHTML = '<svg viewBox="0 0 24 24">'+ICONS[m]+'</svg>'; // fixed icons only
-    ico.style.color = MEAL_COLOR[m];
-    const sum = total(own);
-    const toggle = el("button",{className:"mealtoggle",onclick:e=>{
-        const hadFocus = document.activeElement === e.currentTarget;
-        if (open) { openMeals.delete(m); keepOpen(); } else openMeal(m);
-        render();
-        const active = $("meals").querySelector('[data-meal="'+m+'"]');
-        if (!open) active.closest(".meal").querySelector(".mealitems").classList.add("reveal");
-        if (hadFocus) active.focus({preventScroll:true});
-      }},
-      el("div",{className:"meal-titleline"},ico,el("h2",{textContent:name}),own.length
-        ? el("div",{className:"meal-energy"},el("b",{textContent:r0(sum.kcal)}),el("small",{textContent:"ккал"}))
-        : el("i",{className:"chev meal-empty-chevron",ariaHidden:"true"})));
-    if (own.length) toggle.append(el("div",{className:"meal-band"},
-      ...[["Жиры","f"],["Углеводы","c"],["Белки","p"]].map(([label,k])=>el("span",{ariaLabel:label+" "+displayAmount(sum[k])+" грамм",textContent:displayAmount(sum[k])})),
-      el("span",{ariaLabel:"Доля нормы калорий",textContent:Math.round(sum.kcal/g.kcal*100)+"%"}),
+  const near=sel===today||sel===shift(today,-1), selected=new Date(sel+"T12:00:00");
+  $("dateLabel").textContent=dayName(sel).replace(/^./u,ch=>ch.toUpperCase());
+  $("dateDetail").textContent=near?", "+selected.toLocaleDateString("ru-RU",{day:"numeric",month:"short"}):"";
+  $("next").disabled=sel>=today;
+  renderGoalRings(sel,t,g);
+  const initialMeal=openMeals.size===0 && !mealExpansionChosen ? MEALS.find(([m])=>list.some(i=>i.meal===m))?.[0] : null;
+  $("meals").replaceChildren(...MEALS.map(([m,name])=>{
+    const own=list.filter(i=>i.meal===m), open=openMeals.has(m)||initialMeal===m;
+    const toggle=el("button",{className:"mealtoggle",onclick:e=>{
+      const hadFocus=document.activeElement===e.currentTarget;
+      if(open){openMeals.delete(m);keepOpen();}else openMeal(m);
+      render();
+      const active=$("meals").querySelector('[data-meal="'+m+'"]');
+      if(!open)active.closest(".meal").querySelector(".mealitems").classList.add("reveal");
+      if(hadFocus)active.focus({preventScroll:true});
+    }},el("h2",{textContent:name}),el("i",{className:"chev",ariaHidden:"true"}));
+    toggle.setAttribute("aria-expanded",open);
+    toggle.dataset.meal=m;
+    const plus=el("button",{className:"meal-add",ariaLabel:"Добавить: "+name,onclick:e=>openMealEntry(m,e.currentTarget)});
+    plus.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    const body=el("div",{className:"mealitems",hidden:!open});
+    for(const i of own)body.append(el("button",{className:"item log-item",onclick:()=>openEdit(i.id)},
+      el("span",{className:"log-main"},el("span",{className:"log-name",textContent:String(i.name)}),el("small",{className:"log-grams",textContent:displayAmount(i.g)+" г"}),
+        el("span",{className:"log-macros"},...NUTRIENTS.map(([k,label,unit,symbol])=>{
+          const value=displayAmount(i[k]), chip=el("span",{className:"food-nutrient",ariaLabel:label+" "+value+" "+unit},el("span",{className:"food-nutrient-mark",ariaHidden:"true",textContent:symbol}),el("span",{textContent:value}));
+          chip.dataset.nutrient=k;return chip;
+        }))),
       el("i",{className:"chev",ariaHidden:"true"})));
-    toggle.setAttribute("aria-expanded",open); toggle.dataset.meal=m;
-    const plus = el("button",{className:"meal-add",onclick:e=>openMealEntry(m,e.currentTarget)});
-    plus.setAttribute("aria-label","Добавить: "+name);
-    plus.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'; // fixed icon only
-    const body = el("div",{className:"mealitems",hidden:!open});
-    for (const i of own) body.append(el("button",{className:"item log-item",onclick:()=>openEdit(i.id)},
-      el("span",{className:"log-main"},el("span",{className:"log-name",textContent:String(i.name)}),el("small",{className:"log-grams",textContent:displayAmount(i.g)+" г"})),
-      el("b",{className:"log-kcal",ariaLabel:r0(num(i.kcal))+" килокалорий",textContent:r0(num(i.kcal))}),el("i",{className:"chev",ariaHidden:"true"}),
-      el("span",{className:"log-macros"},...[["Жиры","f"],["Углеводы","c"],["Белки","p"]].map(([label,k])=>el("span",{ariaLabel:label+" "+displayAmount(i[k])+" грамм",textContent:displayAmount(i[k])})),
-        el("span",{ariaLabel:"Доля нормы калорий",textContent:Math.round(num(i.kcal)/g.kcal*100)+"%"}))));
-    if (!own.length) body.append(el("div",{className:"item small",textContent:"Пока пусто. Нажми «+», чтобы добавить."}));
-    return el("section",{className:"card meal"}, el("div",{className:"mealhead"}, toggle, plus), body);
+    if(!own.length)body.append(el("div",{className:"item small",textContent:"Пока пусто. Нажми «+», чтобы добавить."}));
+    return el("section",{className:"card meal"},el("div",{className:"mealhead"},toggle,plus),body);
   }));
   // days in a row with at least one entry; an empty today does not break the row yet
   let run = 0; for (let d = items(today).length ? today : shift(today,-1); items(d).length && run < 999; d = shift(d,-1)) run++;
@@ -1243,12 +1346,11 @@ function render(){
   const offset=(new Date(sel+"T12:00:00").getDay()+6)%7, start=shift(sel,-offset);
   const days = [...Array(7)].map((_,n)=>shift(start,n));
   $("week").replaceChildren(...days.map(d=>{
-    const logged=items(d).length>0, future=d>today, date=new Date(d+"T12:00:00"), num_=el("b",{ariaHidden:"true",textContent:future?"":date.getDate()});
-    if (logged&&!future) num_.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>'; // fixed icon only
+    const logged=items(d).length>0, future=d>today, date=new Date(d+"T12:00:00"), num_=el("b",{ariaHidden:"true",textContent:date.getDate()});
     const b = el("button",{className:"day",disabled:future,onclick:e=>{
       const hadFocus = document.activeElement === e.currentTarget; sel=d;render();
       if (hadFocus) $("week").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
-    }},num_,el("span",{textContent:date.toLocaleDateString("ru-RU",{weekday:"short"})}));
+    }},el("span",{textContent:date.toLocaleDateString("ru-RU",{weekday:"short"})}),num_);
     b.toggleAttribute("data-logged",logged&&!future);
     b.setAttribute("aria-label",date.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+(logged&&!future?", есть записи":""));
     if(d===today)b.setAttribute("aria-current","date");
