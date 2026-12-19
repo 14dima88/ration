@@ -1,20 +1,114 @@
-/* Styles are scoped; switching themes never changes the food diary. */
-#ration-wellness { --w-page:#f1f3f5;--w-card:#fff;--w-ink:#19232a;--w-soft:#4e6067;--w-line:#d8e0df;--w-main:#006c5f;--w-tint:#d6f1e8;--w-water:#cdeff8;--w-sport:#ffe2cc;--w-danger:#9b2b35;--w-hero:#123f40; color-scheme:light; }
-:root[data-theme="dark"] #ration-wellness {--w-page:#111819;--w-card:#1c2526;--w-ink:#edf5ee;--w-soft:#b3c4c0;--w-line:#3b4c49;--w-main:#9de6c6;--w-tint:#1d443b;--w-water:#123e4d;--w-sport:#453126;--w-danger:#ffadad;--w-hero:#d9f6ec;color-scheme:dark;}
-@media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) #ration-wellness {--w-page:#111819;--w-card:#1c2526;--w-ink:#edf5ee;--w-soft:#b3c4c0;--w-line:#3b4c49;--w-main:#9de6c6;--w-tint:#1d443b;--w-water:#123e4d;--w-sport:#453126;--w-danger:#ffadad;--w-hero:#d9f6ec;color-scheme:dark;} }
+/* Wellness uses the same night-glass surfaces and amber actions as the diary. All selectors stay local to the modal. */
+#ration-wellness {
+  --w-page:var(--nl-night,#0a0a0c);
+  --w-card:var(--r-card,#1c1e22);
+  --w-panel:var(--nl-panel,linear-gradient(155deg,#262930,#1a1b1e 54%,#161619));
+  --w-field:var(--r-surface,#15171a);
+  --w-glass:var(--nl-glass,rgba(38,42,51,.49));
+  --w-rim:var(--nl-rim,rgba(217,230,255,.16));
+  --w-line:var(--nl-section-rim,#383b44);
+  --w-field-line:var(--r-field-edge,#686975);
+  --w-ink:var(--r-ink,#f5f6f7);
+  --w-soft:var(--r-muted,#aaaeb7);
+  --w-main:var(--r-kcal,#ffb848);
+  --w-cta:var(--r-hot,#ffb848);
+  --w-on-cta:var(--r-on-hot,#201607);
+  --w-tint:var(--nl-active,linear-gradient(145deg,#352b1e,#25211c));
+  --w-hero:var(--r-ink,#f5f6f7);
+  --w-frost:var(--r-p,#80d2f3);
+  --w-violet:var(--r-purple,#c6a9ff);
+  --w-water:linear-gradient(155deg,#213247,#1b2634);
+  --w-sport:linear-gradient(155deg,#332a40,#211d28);
+  --w-danger:#ffadad;
+  --w-shadow:0 -16px 70px #0009;
+  --w-shade:rgba(3,5,10,.64);
+  --w-glint:rgba(237,242,255,.08);
+  color-scheme:dark;
+}
+:root[data-theme="light"] #ration-wellness {
+  --w-page:var(--nl-night,#f5f6fa);
+  --w-card:var(--r-card,#fff);
+  --w-panel:var(--nl-panel,linear-gradient(155deg,#fff,#fcfcfe 54%,#f0f2f8));
+  --w-field:var(--r-surface,#edeef2);
+  --w-rim:var(--nl-rim,rgba(113,123,152,.25));
+  --w-line:var(--nl-section-rim,#d5d9e3);
+  --w-field-line:var(--r-field-edge,#81838c);
+  --w-ink:var(--r-ink,#20232b);
+  --w-soft:var(--r-muted,#535765);
+  --w-main:var(--r-kcal,#96500a);
+  --w-cta:var(--r-hot,#df8b13);
+  --w-on-cta:var(--r-on-hot,#201707);
+  --w-tint:var(--nl-active,linear-gradient(145deg,#fff1d2,#f8e6c6));
+  --w-hero:var(--r-ink,#20232b);
+  --w-frost:var(--r-p,#116686);
+  --w-violet:var(--r-purple,#66449a);
+  --w-water:linear-gradient(155deg,#e1f1fb,#f2f8fc);
+  --w-sport:linear-gradient(155deg,#eee7f8,#f8f3fc);
+  --w-danger:#9b2b35;
+  --w-shadow:0 -16px 58px #202a492e;
+  --w-shade:rgba(24,28,40,.37);
+  --w-glint:rgba(255,255,255,.78);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:light) {
+  :root:not([data-theme="dark"]) #ration-wellness {
+    --w-page:var(--nl-night,#f5f6fa);
+    --w-card:var(--r-card,#fff);
+    --w-panel:var(--nl-panel,linear-gradient(155deg,#fff,#fcfcfe 54%,#f0f2f8));
+    --w-field:var(--r-surface,#edeef2);
+    --w-rim:var(--nl-rim,rgba(113,123,152,.25));
+    --w-line:var(--nl-section-rim,#d5d9e3);
+    --w-field-line:var(--r-field-edge,#81838c);
+    --w-ink:var(--r-ink,#20232b);
+    --w-soft:var(--r-muted,#535765);
+    --w-main:var(--r-kcal,#96500a);
+    --w-cta:var(--r-hot,#df8b13);
+    --w-on-cta:var(--r-on-hot,#201707);
+    --w-tint:var(--nl-active,linear-gradient(145deg,#fff1d2,#f8e6c6));
+    --w-hero:var(--r-ink,#20232b);
+    --w-frost:var(--r-p,#116686);
+    --w-violet:var(--r-purple,#66449a);
+    --w-water:linear-gradient(155deg,#e1f1fb,#f2f8fc);
+    --w-sport:linear-gradient(155deg,#eee7f8,#f8f3fc);
+    --w-danger:#9b2b35;
+    --w-shadow:0 -16px 58px #202a492e;
+    --w-shade:rgba(24,28,40,.37);
+    --w-glint:rgba(255,255,255,.78);
+    color-scheme:light;
+  }
+}
 #ration-wellness, #ration-wellness * {box-sizing:border-box;}
-#ration-wellness {position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);max-width:100%;height:min(84vh,730px);height:min(84dvh,730px);max-height:100%;padding:0 0 max(6px,env(safe-area-inset-bottom));border:1px solid var(--w-line);border-bottom:0;border-radius:26px 26px 0 0;background:var(--w-page);color:var(--w-ink);box-shadow:0 -10px 60px #10231c24;overflow:hidden;font:normal 16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:normal;}
-#ration-wellness[open]{display:flex;flex-direction:column;animation:rw-in .18s ease-out;}#ration-wellness:not([open]){display:none;}#ration-wellness::backdrop{background:rgba(12,21,22,.55);}
+#ration-wellness {position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);max-width:100%;height:min(84vh,730px);height:min(84dvh,730px);max-height:100%;padding:0 0 max(6px,env(safe-area-inset-bottom));border:1px solid var(--w-rim);border-bottom:0;border-radius:26px 26px 0 0;background:var(--w-panel),var(--w-page);color:var(--w-ink);box-shadow:inset 0 1px 0 var(--w-glint),var(--w-shadow);overflow:hidden;font:normal 16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:normal;}
+#ration-wellness[open]{display:flex;flex-direction:column;animation:rw-in .18s ease-out;}#ration-wellness:not([open]){display:none;}#ration-wellness::backdrop{background:var(--w-shade);}
 #ration-wellness :is(h2,h3,p,ul){margin:0;}#ration-wellness h2{color:var(--w-ink);font:730 24px/1.15 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.7px;}#ration-wellness h3{font-size:17px;font-weight:700;letter-spacing:-.3px;color:inherit;}#ration-wellness p{color:var(--w-soft);font-size:14px;line-height:1.45;}#ration-wellness button,#ration-wellness input,#ration-wellness select,#ration-wellness summary{font-family:inherit;touch-action:manipulation;}
-#ration-wellness button{position:static;width:auto;margin:0;padding:0 11px;min-height:44px;border:0;border-radius:13px;font-size:14px;font-weight:650;background:var(--w-card);color:var(--w-ink);cursor:pointer;line-height:1.2;box-shadow:none;}#ration-wellness button:active{opacity:.79;}#ration-wellness button:disabled{opacity:.45;}#ration-wellness :is(button,input,select,summary):focus-visible{outline:2px solid var(--w-main);outline-offset:-2px;}
+#ration-wellness button{position:static;width:auto;margin:0;padding:0 11px;min-height:44px;border:1px solid transparent;border-radius:13px;font-size:14px;font-weight:650;background:var(--w-card);color:var(--w-ink);cursor:pointer;line-height:1.2;box-shadow:none;}#ration-wellness button:active{opacity:.79;}#ration-wellness button:disabled{opacity:.45;}#ration-wellness :is(button,input,select,summary):focus-visible{outline:2px solid var(--w-main);outline-offset:-2px;}
 #ration-wellness .rw-head{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 8px;gap:8px;}#ration-wellness .rw-kicker{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:750;letter-spacing:1.25px;color:var(--w-soft);margin-bottom:4px;}#ration-wellness .rw-x{width:44px;height:44px;font-size:25px;border:1px solid var(--w-line);border-radius:50%;padding:0;}
-#ration-wellness .rw-date{display:flex;align-items:center;justify-content:center;gap:4px;margin:0 14px;}#ration-wellness .rw-date button{width:44px;background:transparent;font-size:27px;color:var(--w-main);}#ration-wellness :is(input,select){max-width:100%;min-width:0;width:100%;min-height:44px;border:1px solid var(--w-line);border-radius:12px;padding:8px 12px;color:var(--w-ink);background:var(--w-page);font-size:16px;box-shadow:none;}#ration-wellness .rw-date input{width:auto;text-align:center;background:transparent;border-color:transparent;font-weight:600;}
-#ration-wellness .rw-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px;margin:3px 14px 6px;background:var(--w-card);border:1px solid var(--w-line);border-radius:16px;}#ration-wellness .rw-nav button{min-width:0;display:grid;place-items:center;gap:2px;padding:4px;font-size:11px;background:transparent;color:var(--w-soft);}#ration-wellness .rw-nav button[aria-pressed=true]{color:var(--w-main);background:var(--w-tint);}
-#ration-wellness .rw-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:7px 14px 20px;}#ration-wellness .rw-scroll > * + *{margin-top:10px;}#ration-wellness .rw-hero,#ration-wellness .rw-card,#ration-wellness .rw-grid>div{border:1px solid var(--w-line);border-radius:19px;padding:14px;background:var(--w-card);}#ration-wellness .rw-hero{display:grid;gap:4px;background:var(--w-tint);color:var(--w-hero);border-color:transparent;}#ration-wellness .rw-hero :is(.rw-kicker,p){color:inherit;}#ration-wellness .rw-hero h3{font-size:22px;}#ration-wellness .rw-hero strong{font-size:34px;line-height:1.05;font-variant-numeric:tabular-nums;}#ration-wellness .rw-hero small{font-size:17px;}#ration-wellness .rw-aqua{background:var(--w-water);}#ration-wellness .rw-peach{background:var(--w-sport);}#ration-wellness progress{display:block;width:100%;height:7px;border:0;border-radius:20px;margin-top:3px;accent-color:var(--w-main);overflow:hidden;}#ration-wellness progress::-webkit-progress-bar{background:var(--w-card);}#ration-wellness progress::-webkit-progress-value{background:var(--w-main);}
-#ration-wellness .rw-pills{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0;}#ration-wellness .rw-pills button{background:var(--w-tint);color:var(--w-main);flex:auto;}#ration-wellness .rw-form{display:grid;align-items:end;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:9px;}#ration-wellness .rw-lab{display:grid;gap:4px;color:var(--w-soft);font-size:13px;font-weight:600;}#ration-wellness .rw-primary{background:var(--w-main);color:var(--w-card);}#ration-wellness .rw-del,#ration-wellness .rw-danger{color:var(--w-danger);}#ration-wellness .rw-notice{margin:8px 0 0;padding:8px;border:1px solid var(--w-line);border-radius:12px;}#ration-wellness .rw-notice button{margin-right:4px;}#ration-wellness .rw-list{list-style:none;padding:0;}#ration-wellness .rw-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--w-line);min-height:44px;}#ration-wellness .rw-list li:last-child{border:0;}#ration-wellness .rw-list span{overflow-wrap:anywhere;}
+#ration-wellness .rw-date{display:flex;align-items:center;justify-content:center;gap:4px;margin:0 14px;}#ration-wellness .rw-date button{width:44px;background:transparent;font-size:27px;color:var(--w-main);}#ration-wellness :is(input,select){max-width:100%;min-width:0;width:100%;min-height:44px;border:1px solid var(--w-field-line);border-radius:12px;padding:8px 12px;color:var(--w-ink);background:var(--w-field);font-size:16px;box-shadow:inset 0 1px 0 var(--w-glint);}#ration-wellness .rw-date input{width:auto;text-align:center;background:transparent;border-color:transparent;font-weight:600;box-shadow:none;}
+#ration-wellness .rw-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px;margin:3px 14px 6px;background:var(--w-field);border:1px solid var(--w-rim);border-radius:16px;}#ration-wellness .rw-nav button{min-width:0;display:grid;place-items:center;gap:2px;padding:4px;font-size:11px;background:transparent;color:var(--w-soft);}#ration-wellness .rw-nav button[aria-pressed=true]{color:var(--w-main);background:var(--w-tint);border-color:var(--w-line);box-shadow:inset 0 1px 0 var(--w-glint);}
+#ration-wellness .rw-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:7px 14px 20px;}#ration-wellness .rw-scroll > * + *{margin-top:10px;}#ration-wellness .rw-hero,#ration-wellness .rw-card,#ration-wellness .rw-grid>div{border:1px solid var(--w-line);border-radius:19px;padding:14px;background:var(--w-panel),var(--w-card);box-shadow:inset 0 1px 0 var(--w-glint);}#ration-wellness .rw-hero{display:grid;gap:4px;background:var(--w-tint);color:var(--w-hero);border-color:var(--w-rim);}#ration-wellness .rw-hero :is(.rw-kicker,p){color:inherit;}#ration-wellness .rw-hero h3{font-size:22px;}#ration-wellness .rw-hero strong{font-size:34px;line-height:1.05;font-variant-numeric:tabular-nums;}#ration-wellness .rw-hero small{font-size:17px;}#ration-wellness .rw-aqua{background:var(--w-water);}#ration-wellness .rw-peach{background:var(--w-sport);}#ration-wellness progress{display:block;width:100%;height:7px;border:0;border-radius:20px;margin-top:3px;accent-color:var(--w-cta);overflow:hidden;background:var(--w-field);}#ration-wellness progress::-webkit-progress-bar{background:var(--w-field);}#ration-wellness progress::-webkit-progress-value{background:var(--w-cta);}#ration-wellness progress::-moz-progress-bar{background:var(--w-cta);}
+#ration-wellness .rw-pills{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0;}#ration-wellness .rw-pills button{background:var(--w-tint);color:var(--w-main);flex:auto;}#ration-wellness .rw-form{display:grid;align-items:end;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:9px;}#ration-wellness .rw-lab{display:grid;gap:4px;color:var(--w-soft);font-size:13px;font-weight:600;}#ration-wellness .rw-primary{background:var(--w-cta);color:var(--w-on-cta);}#ration-wellness .rw-del,#ration-wellness .rw-danger{color:var(--w-danger);}#ration-wellness .rw-notice{margin:8px 0 0;padding:8px;border:1px solid var(--w-line);border-radius:12px;}#ration-wellness .rw-notice button{margin-right:4px;}#ration-wellness .rw-list{list-style:none;padding:0;}#ration-wellness .rw-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--w-line);min-height:44px;}#ration-wellness .rw-list li:last-child{border:0;}#ration-wellness .rw-list span{overflow-wrap:anywhere;}
 #ration-wellness .rw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}#ration-wellness .rw-grid>div{display:grid;gap:4px;padding:11px;}#ration-wellness .rw-grid>div:last-child{grid-column:span 2;}#ration-wellness .rw-grid span,#ration-wellness .rw-grid small,#ration-wellness .rw-empty{color:var(--w-soft);font-size:13px;}#ration-wellness .rw-grid strong{font-size:20px;}#ration-wellness .rw-table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 0;}#ration-wellness .rw-table :is(th,td){color:var(--w-ink);text-align:right;padding:8px 2px;border-bottom:1px solid var(--w-line);}#ration-wellness .rw-table th:first-child{text-align:left;}#ration-wellness summary{cursor:pointer;min-height:44px;line-height:44px;font-weight:650;}#ration-wellness details.rw-card{padding-top:2px;padding-bottom:2px;}#ration-wellness details[open].rw-card{padding-bottom:12px;}#ration-wellness .rw-status{font-size:14px;color:var(--w-main);margin-top:8px;}#ration-wellness [hidden]{display:none!important;}
 @keyframes rw-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){#ration-wellness[open]{animation:none;}}@media(max-height:500px){#ration-wellness{height:100vh;height:100dvh;}#ration-wellness .rw-head{padding-top:5px;}#ration-wellness .rw-nav svg{display:none;}}@media(min-width:650px) and (min-height:550px){#ration-wellness{inset:0;margin:auto auto;border:1px solid var(--w-line);border-radius:26px;}}
-#ration-wellness .rw-period button{flex:0 1 auto;border:1px solid var(--w-line);background:var(--w-card);}#ration-wellness .rw-period button[aria-pressed=true]{background:var(--w-main);color:var(--w-card);}#ration-wellness .rw-table{font-variant-numeric:tabular-nums;}
+#ration-wellness .rw-period button{flex:0 1 auto;border:1px solid var(--w-line);background:var(--w-card);}#ration-wellness .rw-period button[aria-pressed=true]{background:var(--w-cta);color:var(--w-on-cta);}#ration-wellness .rw-table{font-variant-numeric:tabular-nums;}
 @media print{ :root.rw-printing,:root.rw-printing body{height:auto!important;overflow:visible!important;margin:0!important;background:white!important;} :root.rw-printing body>:not(#ration-wellness){display:none!important;} :root.rw-printing #ration-wellness[open]{--w-ink:#111;--w-soft:#333;--w-hero:#111;--w-page:white;--w-card:white;display:block!important;position:static!important;height:auto!important;max-height:none!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:white!important;color:#111!important;} :root.rw-printing #ration-wellness::backdrop{background:transparent!important;} :root.rw-printing #ration-wellness :is(.rw-date,.rw-nav,.rw-period,.rw-print-control,.rw-status,details,button){display:none!important;} :root.rw-printing #ration-wellness .rw-scroll{display:block;overflow:visible;height:auto;padding:0;} :root.rw-printing #ration-wellness .rw-card,:root.rw-printing #ration-wellness .rw-hero{background:white;color:#111;border-color:#aaa;} :root.rw-printing #ration-wellness .rw-table tr{break-inside:avoid;} }
 /* The legacy host sets dialog>div to a flex column. Keep the date row horizontal and the journal pane intrinsically scrollable. */
 #ration-wellness::before{content:none;}#ration-wellness .rw-head,#ration-wellness .rw-date{flex-direction:row;}#ration-wellness .rw-scroll{display:block;}
+
+/* Echo the diary's original activity colors without using green as the main UI accent. */
+#ration-wellness .rw-aqua .rw-kicker{color:var(--w-frost);}
+#ration-wellness .rw-peach .rw-kicker{color:var(--w-violet);}
+#ration-wellness .rw-date button,#ration-wellness .rw-x{width:44px;min-width:44px;flex-shrink:0;}
+#ration-wellness .rw-x,#ration-wellness .rw-table thead,#ration-wellness .rw-notice{background:var(--w-field);}
+#ration-wellness .rw-grid>div:first-child strong{color:var(--w-frost);}
+#ration-wellness .rw-grid>div:nth-child(2) strong{color:var(--w-violet);}
+#ration-wellness .rw-grid>div:last-child strong{color:var(--w-main);}
+#ration-wellness .rw-pills button[aria-pressed]:not([aria-pressed="true"]){background:var(--w-field);color:var(--w-ink);}
+#ration-wellness .rw-notice{border-color:var(--w-field-line);}
+#ration-wellness .rw-danger{border-color:currentColor;}
+@media (prefers-contrast:more) {
+  #ration-wellness{--w-line:var(--w-field-line);--w-rim:var(--w-field-line);--w-panel:var(--w-card);}
+}
+@media print {
+  :root.rw-printing #ration-wellness :is(.rw-grid strong,.rw-kicker,.rw-aqua .rw-kicker,.rw-peach .rw-kicker){color:#111!important;}
+  :root.rw-printing #ration-wellness .rw-grid>div,:root.rw-printing #ration-wellness .rw-table thead{background:#fff!important;border-color:#aaa!important;box-shadow:none!important;}
+}
