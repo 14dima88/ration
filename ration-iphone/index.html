@@ -1543,10 +1543,16 @@ function setAttach(open){
   $("rAttach").setAttribute("aria-expanded",String(open));
   if(open)queueAskViewport();
 }
+function voiceBusy(){
+  return !!(speechCtl || dictation?.active() || $("micBtn").getAttribute("aria-pressed")==="true");
+}
 function syncComposeControls(){
-  const right=$("sendBtn"), busy=right.dataset.mic && right.dataset.mic!=="idle";
-  const send=!busy && (right.disabled || !!($("askText").value.trim() || !$("askPic").hidden || !$("askVoice").hidden));
-  $("micBtn").hidden=send;right.hidden=!send;
+  const right=$("sendBtn"), photo=askPhotos.length>0, busy=voiceBusy();
+  const send=photo||(!busy&&(right.disabled||!!($("askText").value.trim()||askVoice)));
+  // A photo is a local draft ready to submit, not a reason to take away dictation.
+  $("micBtn").hidden=!photo&&send;
+  right.hidden=!send;
+  right.setAttribute("aria-disabled",String(right.disabled||busy||!!askPhotoWork));
 }
 const photoDlg=$("rPhotoDlg");
 let photoContext=null, photoStream=null, photoEpoch=0, photoTaking=false;
@@ -2911,9 +2917,8 @@ function restoreAskInput(ticket){
 // byMic: the words came from the phone's own recognition, so there is no recording to tell by
 async function send(arg){
   if (!$("askSheet").open || askCtl || groqChat || askPhotoWork || composing) return;
-  // Stopping the mic is not permission to send provisional words or add diary entries.
-  if (dictation?.active()) { dictation.stop().catch(()=>{}); return; }
-  if (speechCtl) { $("askStatus").textContent = "Дождись расшифровки и проверь текст перед отправкой."; return; }
+  // Finish or cancel dictation with its own controls; Send never stops it or submits interim words.
+  if (voiceBusy()) return;
   // Finish keyboard typing before sending, independently of the selected voice provider.
   $("askText").blur();
   const byMic = arg === true || micText, inputMicBase=micBase;
@@ -3080,7 +3085,7 @@ function wireDictation(d){
     if (!wav) { GeminiAI.log?.("запись пустая"); $("askStatus").textContent = MIC_ERR.silent; return; }
     const base = dictBase, ctl = speechCtl = new AbortController();
     const current = () => !document.hidden && $("askSheet").open && speechCtl === ctl && !ctl.signal.aborted;
-    $("askStatus").textContent = "Распознаю речь…"; $("micCancel").hidden = false;
+    $("askStatus").textContent = "Распознаю речь…"; $("micCancel").hidden = false; syncComposeControls();
     try {
       const text = await GeminiAI.transcribe(wav, ctl.signal, true);
       if (!current()) return;
@@ -3091,7 +3096,7 @@ function wireDictation(d){
       if (!current()) return;
       if (GeminiAI.groqRecording?.()) { $("askStatus").textContent = "Whisper не ответил. Попробуй ещё раз (подробности в «Журнале голоса»)."; return; }
       previewText = null; setAskVoice(wav); $("askStatus").textContent = "Текст не получился. Голосовое приложено: нажми «Отправить».";
-    } finally { if (speechCtl === ctl) { speechCtl = null; $("micCancel").hidden = true; } }
+    } finally { if (speechCtl === ctl) { speechCtl = null; $("micCancel").hidden = true; syncComposeControls(); } }
   });
   // the phone's words plus the recording: Gemini checks the words against what was really said
   d.onFinal(({text, audio}) => {
@@ -3260,7 +3265,8 @@ $("askText").addEventListener("compositionend",()=>{ composing=false; });
 $("askText").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!composing&&e.keyCode!==229){
     e.preventDefault();
-    if(!$("sendBtn").hidden&&!$("sendBtn").disabled)send();
+    const button=$("sendBtn");
+    if(!button.hidden&&!button.disabled&&button.getAttribute("aria-disabled")!=="true")send();
   }
 });
 $("askKeyboardDown").onclick = () => { const field=document.activeElement; if ($("askSheet").contains(field)) field.blur(); queueAskViewport(); };
@@ -3269,7 +3275,7 @@ window.addEventListener("resize",queueAskViewport);
 $("askSheet").addEventListener("focusin",queueAskViewport);
 $("askSheet").addEventListener("focusout",queueAskViewport);
 $("askSheet").addEventListener("close",() => { if (!$("askSheet").open) clearAskViewport(); });
-$("sendBtn").onclick = () => send();
+$("sendBtn").onclick = () => { if ($("sendBtn").getAttribute("aria-disabled")!=="true") send(); };
 new MutationObserver(syncComposeControls).observe($("sendBtn"),{attributes:true,attributeFilter:["disabled"]});
 $("askText").addEventListener("input", () => {
   fitText();
@@ -3340,13 +3346,13 @@ function setAskPhotos(list){
     x.onclick = () => { askPickRun++; askPhotoWork=0; setAskPhotos(askPhotos.filter((_, j) => j !== i)); $("askStatus").textContent=""; };
     box.append(el("div",{className:"th"}, el("img",{src:ph.url, alt:"Выбранное фото "+(i+1)}), x));
   });
-  $("askPicNote").textContent = askPhotos.length ? (askPhotos.length === 1 ? "Можно добавить ещё фото, слова или сразу отправить." : "Фото: "+askPhotos.length+". Можно добавить ещё или отправить.") : "";
+  $("askPicNote").textContent = askPhotos.length ? (askPhotos.length === 1 ? "Назови продукт и вес или сразу отправь фото." : "Фото: "+askPhotos.length+". Можно надиктовать продукт и вес.") : "";
 }
 const setAskPhoto = p => setAskPhotos(p ? [p] : []);
 async function pickAskPhoto(input){
   const files=[...input.files].slice(0,Math.max(0,4-askPhotos.length)); input.value="";
   if (!files.length || !$("askSheet").open || askPhotoWork) return;
-  const run=++askPickRun, gen=askGeneration; askPhotoWork=run; let failed=false;
+  const run=++askPickRun, gen=askGeneration; askPhotoWork=run; let failed=false; syncComposeControls();
   const active=()=>run===askPickRun && gen===askGeneration && $("askSheet").open;
   $("askStatus").textContent="Готовлю фото…";
   try {
@@ -3361,7 +3367,7 @@ async function pickAskPhoto(input){
       } catch { failed=true; }
     }
     if (active()) $("askStatus").textContent=failed?"Не удалось открыть часть фото. Выбери их ещё раз.":"";
-  } finally { if (askPhotoWork===run) askPhotoWork=0; }
+  } finally { if (askPhotoWork===run) { askPhotoWork=0; syncComposeControls(); } }
 }
 for (const [btn,input] of [["askCam","askCamFile"],["askGal","askGalFile"]]) {
   $(btn).onclick=()=> {
