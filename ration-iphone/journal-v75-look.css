@@ -103,6 +103,15 @@ body{background-color:var(--nl-night)}
   border:1px solid var(--nl-warm-rim);color:var(--r-on-hot);
   box-shadow:inset 0 1px 0 var(--nl-warm-glint),inset 0 -3px 7px #50230023,0 3px 11px var(--nl-shadow),0 0 12px var(--nl-halo);
 }
+/* One composer row; when a photo is attached both controls stay visible. */
+#askSheet .r-compose-active:has(#micBtn:not([hidden])):has(#sendBtn:not([hidden])){
+  grid-template-columns:var(--r-composer) minmax(0,1fr) repeat(2,var(--r-composer));gap:6px
+}
+#askSheet .r-compose-active:has(#sendBtn:not([hidden])) #micBtn:not([aria-pressed=true]){
+  background:var(--nl-dock);color:var(--r-ink);border:1px solid var(--nl-warm-rim);
+  box-shadow:inset 0 1px 0 var(--nl-glint)
+}
+#askSheet #sendBtn[aria-disabled=true]{opacity:.64;cursor:default}
 #rDiaryCompose::before{
   background:linear-gradient(180deg,transparent 0%,var(--nl-mast) 78%,var(--nl-night));
 }
